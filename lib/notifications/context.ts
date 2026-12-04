@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { EmailContext } from '@/emails/components';
+import { BRAND_EMBLEM } from '@/lib/brand';
 import { getPrivateSetting, getSiteSettings } from '@/lib/data/settings';
 import type { SiteSettings } from '@/lib/data/settings-schema';
 import { SITE_URL, serverEnv } from '@/lib/env';
@@ -73,11 +74,9 @@ export function emailContext(
 ): EmailContext {
   const { brand, contact } = base.settings;
   const whatsapp = realPhone(contact.whatsapp);
-  const logo = brand.logo_url
-    ? brand.logo_url.startsWith('/')
-      ? `${SITE_URL}${brand.logo_url}`
-      : brand.logo_url
-    : null;
+  // uploaded logo, else the built-in emblem (the e-mail header is ink, which the emblem needs)
+  const logoPath = brand.logo_url ?? BRAND_EMBLEM.src;
+  const logo = logoPath.startsWith('/') ? `${SITE_URL}${logoPath}` : logoPath;
   const hasAddress = /[1-9]/.test(contact.pincode);
   return {
     locale,

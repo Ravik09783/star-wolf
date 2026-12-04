@@ -1,4 +1,5 @@
 import { Mail, MapPin, Phone } from 'lucide-react';
+import Image from 'next/image';
 import { getTranslations } from 'next-intl/server';
 import { CookieSettingsButton } from '@/components/analytics/CookieSettingsButton';
 import {
@@ -9,6 +10,7 @@ import {
   YoutubeIcon,
 } from '@/components/blocks/shared/icons';
 import { SmartLink } from '@/components/blocks/shared/parts';
+import { BRAND_EMBLEM } from '@/lib/brand';
 import { getCategories } from '@/lib/data/catalog';
 import { getNavigation } from '@/lib/data/content';
 import type { SiteSettings } from '@/lib/data/settings-schema';
@@ -59,6 +61,15 @@ export async function Footer({ locale, settings }: { locale: Locale; settings: S
       <div className="container">
         <div className="grid gap-12 lg:grid-cols-[1.3fr_2.7fr] lg:gap-20">
           <div>
+            <Image
+              src={brand.logo_url ?? BRAND_EMBLEM.src}
+              alt=""
+              width={BRAND_EMBLEM.width}
+              height={BRAND_EMBLEM.height}
+              sizes="140px"
+              className="mb-6 h-16 w-auto lg:h-20"
+              unoptimized={brand.logo_url?.endsWith('.svg')}
+            />
             <p className="font-display text-4xl font-medium leading-none tracking-tight lg:text-5xl">
               {brand.name}
             </p>

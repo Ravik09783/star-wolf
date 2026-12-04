@@ -1,5 +1,8 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 import { z } from 'zod';
+import { BRAND_EMBLEM } from '@/lib/brand';
 import { getSiteSettings } from '@/lib/data/settings';
 import { SITE_URL } from '@/lib/env';
 import { configuredLocation } from '@/lib/seo/catalog-facts';
@@ -44,8 +47,25 @@ function clean(raw: string | null, max: number): string {
   return out.length > max ? `${out.slice(0, max - 1).trimEnd()}…` : out;
 }
 
+const EMBLEM_HEIGHT = 72;
+const EMBLEM_WIDTH = Math.round((EMBLEM_HEIGHT * BRAND_EMBLEM.width) / BRAND_EMBLEM.height);
+
+let emblemFromDisk: Promise<string | null> | null = null;
+
+/**
+ * The Star Wolf emblem as a data URI, read once from /public. If the file is not in the
+ * function bundle, fall back to the deployment's own static URL.
+ */
+async function emblemSrc(request: Request): Promise<string> {
+  emblemFromDisk ??= readFile(join(process.cwd(), 'public', 'brand', 'star-wolf-emblem.png'))
+    .then((file) => `data:image/png;base64,${file.toString('base64')}`)
+    .catch(() => null);
+  return (await emblemFromDisk) ?? new URL(BRAND_EMBLEM.src, request.url).toString();
+}
+
 export async function GET(request: Request): Promise<Response> {
   const params = new URL(request.url).searchParams;
+  const emblem = await emblemSrc(request);
   const settings = await getSiteSettings();
   const brand = clean(settings.brand.name, 60) || 'Garment Manufacturer';
   const location = configuredLocation(settings);
@@ -76,7 +96,8 @@ export async function GET(request: Request): Promise<Response> {
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', alignItems: 'center' }}>
-          <div style={{ display: 'flex', width: 18, height: 18, backgroundColor: BRAND, marginRight: 18 }} />
+          {/* eslint-disable-next-line @next/next/no-img-element -- next/og renders plain <img> */}
+          <img src={emblem} alt="" width={EMBLEM_WIDTH} height={EMBLEM_HEIGHT} style={{ marginRight: 22 }} />
           <div style={{ display: 'flex', fontSize: 30, fontWeight: 700, letterSpacing: 1 }}>{brand}</div>
         </div>
         {kind ? (

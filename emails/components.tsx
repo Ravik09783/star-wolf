@@ -20,6 +20,7 @@ import {
   Text,
 } from '@react-email/components';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
+import { BRAND_EMBLEM } from '@/lib/brand';
 import { formatINR } from '@/lib/utils';
 
 export type Lang = 'en' | 'hi';
@@ -187,7 +188,27 @@ export function Layout({
             style={{ backgroundColor: color.ink, borderRadius: '12px 12px 0 0', padding: '20px 28px' }}
           >
             <Link href={brand.siteUrl} style={{ textDecoration: 'none' }}>
-              {showLogo ? (
+              {showLogo && brand.logoUrl?.endsWith(BRAND_EMBLEM.src) ? (
+                // built-in emblem has no wordmark: show it with the brand name beside it
+                <Text
+                  style={{
+                    margin: 0,
+                    fontSize: 20,
+                    fontWeight: 700,
+                    letterSpacing: '-0.01em',
+                    color: color.paper,
+                  }}
+                >
+                  <Img
+                    src={brand.logoUrl}
+                    alt=""
+                    width={Math.round((36 * BRAND_EMBLEM.width) / BRAND_EMBLEM.height)}
+                    height={36}
+                    style={{ display: 'inline-block', verticalAlign: 'middle', marginRight: 12 }}
+                  />
+                  <span style={{ verticalAlign: 'middle' }}>{brand.name}</span>
+                </Text>
+              ) : showLogo ? (
                 <Img src={brand.logoUrl ?? ''} alt={brand.name} height={36} style={{ display: 'block' }} />
               ) : (
                 <Text

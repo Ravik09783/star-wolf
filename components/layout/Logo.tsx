@@ -1,9 +1,10 @@
 import Image from 'next/image';
+import { BRAND_EMBLEM } from '@/lib/brand';
 import type { BrandSettings } from '@/lib/data/settings-schema';
 import { Link } from '@/lib/i18n/navigation';
 import { cn } from '@/lib/utils';
 
-/** Wordmark (or the uploaded logo) linking home. */
+/** Emblem badge + wordmark (or the uploaded logo) linking home. */
 export function Logo({
   brand,
   className,
@@ -26,11 +27,20 @@ export function Logo({
         />
       ) : (
         <>
+          {/* orange + white emblem needs a dark backing on the light header */}
           <span
-            className="grid size-9 shrink-0 place-items-center rounded-md bg-brand font-display text-lg font-semibold leading-none text-brand-foreground"
+            className="grid h-10 shrink-0 place-items-center rounded-md bg-ink px-1.5 sm:h-11"
             aria-hidden="true"
           >
-            {brand.name.trim().charAt(0).toUpperCase()}
+            <Image
+              src={BRAND_EMBLEM.src}
+              alt=""
+              width={BRAND_EMBLEM.width}
+              height={BRAND_EMBLEM.height}
+              sizes="80px"
+              loading="eager"
+              className="h-8 w-auto sm:h-9"
+            />
           </span>
           <span className="flex flex-col leading-none">
             <span className="font-display text-xl font-medium tracking-tight">{brand.name}</span>
