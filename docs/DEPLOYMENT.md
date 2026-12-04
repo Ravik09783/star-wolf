@@ -153,23 +153,25 @@ webhook exists).
 
 ## 8. Cron jobs
 
-`vercel.json` schedules (times are UTC):
+`vercel.json` registers **one** cron (Vercel Hobby plan: once a day), `/api/cron/run-all` at `30 3 * * *`
+(UTC, about 09:00 IST; Hobby may fire it any time within that hour). It runs every job below in parallel:
 
-| Path                             | Schedule       | Purpose                                                                |
-| -------------------------------- | -------------- | ---------------------------------------------------------------------- |
-| `/api/cron/reconcile-payments`   | `*/15 * * * *` | Ask Razorpay about pending online payments the webhook may have missed |
-| `/api/cron/abandoned-carts`      | `0 * * * *`    | Reminder for carts with contact details + consent                      |
-| `/api/cron/daily-summary`        | `30 3 * * *`   | Staff summary at 09:00 IST                                             |
-| `/api/cron/overdue-reminders`    | `0 4 * * *`    | Balance / credit due reminders at 09:30 IST                            |
-| `/api/preview/publish-scheduled` | `*/10 * * * *` | Publish pages whose scheduled time has passed                          |
+| Job (also callable on its own)   | Purpose                                                                | Ideal schedule on Pro |
+| -------------------------------- | ---------------------------------------------------------------------- | --------------------- |
+| `/api/cron/reconcile-payments`   | Ask Razorpay about pending online payments the webhook may have missed | `*/15 * * * *`        |
+| `/api/cron/abandoned-carts`      | Reminder for carts with contact details + consent                      | `0 * * * *`           |
+| `/api/cron/daily-summary`        | Staff summary at 09:00 IST                                             | `30 3 * * *`          |
+| `/api/cron/overdue-reminders`    | Balance / credit due reminders                                         | `0 4 * * *`           |
+| `/api/preview/publish-scheduled` | Publish pages whose scheduled time has passed                          | `*/10 * * * *`        |
 
+- On Hobby, scheduled pages publish and missed payments reconcile once a day. For faster runs, upgrade to Pro
+  and register the jobs separately, or call the frequent ones from an external scheduler (cron-job.org,
+  GitHub Actions `schedule`, Supabase `pg_cron` + `pg_net`) with the same Bearer header.
 - Every job requires `Authorization: Bearer $CRON_SECRET` (`lib/security/cron.ts`). Vercel adds this header
   automatically when the `CRON_SECRET` environment variable exists. Without the secret the routes answer 401.
 - Crons run on the **production** deployment only.
-- The Vercel Hobby plan allows only once-a-day crons. Use the Pro plan, or keep the two daily jobs on Vercel and
-  call the frequent ones from an external scheduler (cron-job.org, GitHub Actions `schedule`, Supabase
-  `pg_cron` + `pg_net`) with the same Bearer header.
-- Manual test: `curl -i -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/api/cron/daily-summary`.
+- The Tally accounts app (`/admin/tally`) needs no cron: it syncs from the browser.
+- Manual test: `curl -i -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/api/cron/run-all`.
 
 ## 9. Backups and point-in-time recovery
 
