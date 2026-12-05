@@ -92,7 +92,69 @@ mode; cloud mode needs the `accounts` permission. The page shows the site's bran
   Do not run a bare `tsc`.
 - Unit tests: `npx vitest run tests/unit/tally-<area>.test.ts`.
 
-# Rest of the project
+# Rest of the project: the store site
 
-Not documented here yet; it will be added when work on it starts. Until then, `docs/ARCHITECTURE.md` is the
-overview.
+A garment manufacturer's site: retail (D2C) shop, wholesale (B2B) RFQ and quotes, CMS page builder and an admin
+panel. Next.js 16 App Router (`proxy.ts`, async params), React 19, TypeScript strict, Tailwind 3, Zod 3, Supabase,
+next-intl (English at `/`, Hindi at `/hi`). Brand: Star Wolf.
+
+## How to work without reading the whole repo
+
+1. Find the module for the task in the table below and read only its doc (about 50 to 70 lines). It lists the
+   routes, files, tables, statuses, rules and tests for that module.
+2. Need a file that the doc does not name? Run `grep -n "<word>" docs/ai/FILE-INDEX.md`. Every source file has one
+   line there with its size, summary and exports. Never read FILE-INDEX whole (about 130 KB).
+3. Open only the files you need, using Grep and then Read with offset/limit.
+4. Open [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) only for a cross-cutting rule: data access, server actions,
+   motion, performance or "never fabricate".
+5. After a change that adds, moves or renames files, routes, tables or env vars, update that module's doc in the
+   same task and run `node scripts/gen-file-index.mjs`. Stale docs cost more tokens than no docs.
+
+## Module index
+
+| Task is about…                                                                               | Read                                                               |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Login, Google/OTP, roles, permissions, `/account`                                            | [docs/modules/auth-account.md](docs/modules/auth-account.md)       |
+| Products, categories, collections, size charts, inventory, reviews, search, CSV              | [docs/modules/catalog.md](docs/modules/catalog.md)                 |
+| Cart, coupons, checkout, Razorpay / bank transfer / COD, order tracking                      | [docs/modules/cart-checkout.md](docs/modules/cart-checkout.md)     |
+| Order statuses, payment ledger, refunds, invoice/PDF documents, returns, production board    | [docs/modules/orders-payments.md](docs/modules/orders-payments.md) |
+| RFQ quotes, samples, enquiries, B2B accounts                                                 | [docs/modules/b2b-quotes.md](docs/modules/b2b-quotes.md)           |
+| Shipping charges, PIN codes, couriers, dispatch, tracking                                    | [docs/modules/shipping.md](docs/modules/shipping.md)               |
+| E-mail, WhatsApp, in-app notifications, cron jobs                                            | [docs/modules/notifications.md](docs/modules/notifications.md)     |
+| Admin shell, dashboard, reports, site settings, team, audit                                  | [docs/modules/admin.md](docs/modules/admin.md)                     |
+| Pages, blocks, page builder, blog, FAQs, media, menus, redirects, translations               | [docs/modules/cms-pagebuilder.md](docs/modules/cms-pagebuilder.md) |
+| Metadata, JSON-LD, sitemap, robots, feeds, OG image, favicon                                 | [docs/modules/seo.md](docs/modules/seo.md)                         |
+| Supabase clients, env, `proxy.ts`, security, cache tags, i18n, motion, UI, brand, deployment | [docs/modules/platform.md](docs/modules/platform.md)               |
+| Migrations, tables, enums, RLS, storage buckets, SQL functions, db scripts                   | [docs/modules/database.md](docs/modules/database.md)               |
+| Tally accounts app                                                                           | The Tally section above, then [docs/TALLY.md](docs/TALLY.md)       |
+
+Other docs (open only when the task needs them): `docs/DEPLOYMENT.md`, `docs/SECURITY.md`, `docs/PERFORMANCE.md`,
+`docs/SEO-CHECKLIST.md`, `docs/CONTENT-CHECKLIST.md`, `docs/PAYMENTS-TEST-CHECKLIST.md`.
+
+## Rules that apply everywhere
+
+- Reads: public pages use `lib/data/*` (anon, cached, no `cookies()`); signed-in pages use `lib/supabase/server`
+  (RLS); `lib/supabase/admin` (service role) is used only after the code has done its own authorisation.
+- Mutations: `staffAction('<permission>', …)` / `userAction` / `publicAction` from `lib/actions.ts`, then `audit()`
+  for admin changes and `invalidate(CACHE_TAGS.x)`. Public forms add `rateLimit()` and `checkBot()`.
+- Money: totals only from `lib/pricing/gst.ts` (`computeTotals`) and `lib/quotes/totals.ts`. D2C prices include GST;
+  B2B prices exclude it. Order status changes only through `transitionOrder()`.
+- Side effects: `notify(event)` for every customer-facing change. It never throws.
+- UI text: `messages/{en,hi}/*.json` for the public site. Admin is English only.
+- Without Supabase keys the site runs in demo mode. Never crash on missing env; guard with `isSupabaseConfigured`.
+
+## Checks
+
+Unit `npx vitest run tests/unit/<file>.test.ts` · RLS `npx vitest run tests/rls/<file>.test.ts` · schema
+`npm run db:check` · lint `npx eslint <files>` · typecheck `node tests/e2e/tally/harness/tsc-serial.mjs`.
+Site e2e specs (`tests/e2e/backend`, `tests/e2e/demo`) need a running server; never start or load-test port 3000.
+
+## Current state (update when it changes)
+
+- `/admin/tally` is public (`TALLY_PUBLIC` in `lib/tally/access.ts`) until the owner says "make it private".
+- Deployed on Vercel Hobby from GitHub `Ravik09783/star-wolf` (`main`). The old remote is `vermavishu457-sketch/garments`.
+- One cron only: `/api/cron/run-all` daily at 03:30 UTC (`vercel.json`), which runs all five jobs.
+- Brand emblem: `lib/brand.ts` → `public/brand/star-wolf-emblem.png` (orange and white, needs a dark backing).
+  Header, footer, favicon, OG image and e-mails use it unless an uploaded `brand.logo_url` is set.
+- Site settings still hold the placeholders "Your Brand" and "Your City" until the owner saves them in Admin.
+- Pending, needs the owner's OK: React Email 6 migration (`@react-email/components` is deprecated), Node `22.x` pin, ESLint 10.
