@@ -58,6 +58,8 @@ export interface TallyAppProps {
   userKey: string;
   mode: 'cloud' | 'local';
   brand: string;
+  /** Brand logo for the top bar: Settings → Brand logo, else the site emblem (lib/brand.ts). */
+  logo?: string | null;
   user: { name: string; email: string };
 }
 
@@ -66,7 +68,7 @@ const PULL_EVERY_MS = 3 * 60_000;
 // Edit Log (audit trail): every local write of the books goes through its store hook.
 installEditLog(tallyStore);
 
-export function TallyApp({ userKey, mode, brand, user }: TallyAppProps) {
+export function TallyApp({ userKey, mode, brand, logo = null, user }: TallyAppProps) {
   const [opened, setOpened] = useState(false);
   const [firstLoad, setFirstLoad] = useState(false);
   const sync = useMemo(() => new SyncEngine(tallyStore, mode === 'cloud' ? supabaseRemote() : null), [mode]);
@@ -159,7 +161,7 @@ export function TallyApp({ userKey, mode, brand, user }: TallyAppProps) {
   }
 
   return (
-    <TallyProvider store={tallyStore} sync={sync} mode={mode} brand={brand} user={user}>
+    <TallyProvider store={tallyStore} sync={sync} mode={mode} brand={brand} logo={logo} user={user}>
       <Shell />
       <SyncConflicts />
       {process.env.NODE_ENV !== 'production' ? <DevHookBridge /> : null}

@@ -134,6 +134,20 @@
     flex-basis: 42% !important;
     width: 42% !important;
   }
+  /* Select / Change / Shut Company on phones: the name on one line, the period under it, no number. */
+  .selectCols,
+  .selectRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .selectCols > :not(:first-child),
+  .selectRow > :nth-child(2) {
+    display: none;
+  }
+  .selectRow > :last-child {
+    text-align: left;
+    font-size: 0.85em;
+    opacity: 0.8;
+  }
 }
 
 .sectionTitle {

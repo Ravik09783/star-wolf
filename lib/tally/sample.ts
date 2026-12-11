@@ -5,6 +5,7 @@
  *
  *   createSampleCompany()            → ~300 vouchers of every kind, ~48 ledgers, 27 items
  *   createLargeDataset(20_000)       → same masters, exactly N vouchers (performance tests)
+ *   createMultiYearSample()          → books from 2 financial years back up to today (~500 vouchers a year)
  *   { fyStart, until, name, seed }   options: which year, last entry date (default year end)
  *
  * Everything is generated from a seeded PRNG, so names, dates and amounts are the
@@ -56,6 +57,43 @@ export function createLargeDataset(vouchers: number, opts: SampleOptions = {}): 
     name: `${SAMPLE_COMPANY_NAME} (${vouchers.toLocaleString('en-IN')} vouchers)`,
     ...opts,
     vouchers,
+  });
+}
+
+export const MULTI_YEAR_SAMPLE_NAME = 'Sample Garments Pvt. Ltd. (2 Years)';
+/** Vouchers per year of entries in the multi-year sample. */
+export const MULTI_YEAR_VOUCHERS_PER_YEAR = 500;
+
+export interface MultiYearOptions {
+  name?: string;
+  seed?: number;
+  /** Whole financial years before the one holding `until` (default 2). Books begin on the first day of the earliest. */
+  years?: number;
+  /** Last date with entries (ISO). Default: today. */
+  until?: string;
+  /** Vouchers per year of entries. Default MULTI_YEAR_VOUCHERS_PER_YEAR. */
+  perYear?: number;
+}
+
+/**
+ * Several years of books for one company, for checking reports across years. Books begin `years` financial
+ * years before the one holding `until` and run to `until`: on 11-Dec-2026 with the defaults that is
+ * 1-Apr-2024 → 11-Dec-2026 (FY 2024-25 and 2025-26 in full, 2026-27 to date). Voucher numbers run on
+ * across the years, as `Books.nextVoucherNumber` does.
+ */
+export function createMultiYearSample(opts: MultiYearOptions = {}): TallyRecord[] {
+  const until = opts.until ?? todayISO();
+  const years = Math.max(1, Math.floor(opts.years ?? 2));
+  const current = financialYearStart(until);
+  const fyStart = `${Number(current.slice(0, 4)) - years}${current.slice(4)}`;
+  const days = daysBetween(fyStart, until) + 1;
+  return generate({
+    name: opts.name ?? MULTI_YEAR_SAMPLE_NAME,
+    seed: opts.seed,
+    fyStart,
+    until,
+    vouchers: Math.round(((opts.perYear ?? MULTI_YEAR_VOUCHERS_PER_YEAR) * days) / 365),
+    acrossYears: true,
   });
 }
 
@@ -517,7 +555,7 @@ interface OpenBill {
   due: number;
 }
 
-function generate(opts: SampleOptions & { vouchers: number }): TallyRecord[] {
+function generate(opts: SampleOptions & { vouchers: number; acrossYears?: boolean }): TallyRecord[] {
   const rnd = mulberry32(opts.seed ?? 20260401);
   const pick = <T>(list: readonly T[]): T => list[Math.floor(rnd() * list.length)]!;
   const between = (lo: number, hi: number) => lo + rnd() * (hi - lo);
@@ -777,6 +815,25 @@ function generate(opts: SampleOptions & { vouchers: number }): TallyRecord[] {
   const qtyAt = (item: string, godown: string) => stock.get(sk(item, godown)) ?? 0;
   const move = (item: ItemInfo, godown: string, delta: number) =>
     stock.set(sk(item.id, godown), roundTo(qtyAt(item.id, godown) + delta, item.decimals));
+  /** Materials, fewest sets of the finished range first (a set = one piece of every finished item using it). */
+  const shortestMaterials = (): ItemInfo[] => {
+    const perSet = new Map<ItemInfo, number>();
+    for (const f of finished) {
+      const bom = f.seed.bom!;
+      for (const [name, per] of [[bom.fabric, bom.perPiece] as [string, number], ...bom.trims]) {
+        const m = itemByName.get(name)!;
+        perSet.set(m, (perSet.get(m) ?? 0) + per);
+      }
+    }
+    return [...perSet]
+      .map(([m, per]) => ({ m, sets: qtyAt(m.id, m.godown) / per }))
+      .sort((a, b) => a.sets - b.sets)
+      .map((x) => x.m);
+  };
+
+  // Running cash and bank balances (+Dr), for the multi-year sample's monthly fund transfers.
+  const openingOf = (id: string) => (records.find((r) => r.id === id)!.data as Ledger).openingBalance ?? 0;
+  const bankBal = new Map<string, number>([L.cash, L.hdfc, L.sbi].map((id) => [id, openingOf(id)]));
 
   const numbers = new Map<string, number>();
   const nextNo = (base: VoucherBase) => {
@@ -818,13 +875,20 @@ function generate(opts: SampleOptions & { vouchers: number }): TallyRecord[] {
     const number = data.number ?? nextNo(base);
     const total = round2(data.ledgerEntries.reduce((s, e) => s + e.amount, 0));
     if (total !== 0) throw new Error(`sample: unbalanced ${base} ${number} (${total})`);
+    for (const e of data.ledgerEntries) {
+      const b = bankBal.get(e.ledgerId);
+      if (b !== undefined) bankBal.set(e.ledgerId, round2(b + e.amount));
+    }
     seqNo++;
+    // 09:00:00.000 plus one millisecond per voucher, so entry order holds past 1,000 vouchers.
+    const secs = Math.floor(seqNo / 1000);
+    const clock = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
     const v: Voucher = {
       ...data,
       voucherTypeId: vtId(base),
       number,
       date,
-      createdAt: `${date}T09:00:00.${String(seqNo % 1000).padStart(3, '0')}Z`,
+      createdAt: `${date}T09:${clock}.${String(seqNo % 1000).padStart(3, '0')}Z`,
       createdBy: 'Sample data',
     };
     return rec('voucher', v);
@@ -970,14 +1034,19 @@ function generate(opts: SampleOptions & { vouchers: number }): TallyRecord[] {
   };
 
   const purchaseInvoice = (date: string, kind?: 'fabric' | 'trims'): boolean => {
-    const wantFabric = kind ? kind === 'fabric' : rnd() < 0.6;
+    // Multi-year books buy what holds production back (materials ranked by how many sets of the range they
+    // still make), so production and sales keep pace over the years instead of idle stock piling up.
+    const ranked = opts.acrossYears ? shortestMaterials() : null;
+    const wantFabric = ranked ? fabrics.includes(ranked[0]!) : kind ? kind === 'fabric' : rnd() < 0.6;
     const party = wantFabric ? pick(fabricSuppliers) : trimsSupplier;
     const pool = wantFabric ? fabrics : trims;
     const count = int(1, 3);
     const chosen = new Set<ItemInfo>();
     const lines: InventoryEntry[] = [];
+    const choose = () =>
+      ranked ? pick(ranked.filter((i) => pool.includes(i) && !chosen.has(i)).slice(0, 3)) : pick(pool);
     while (chosen.size < count) {
-      const it = pick(pool);
+      const it = choose();
       if (chosen.has(it)) continue;
       chosen.add(it);
       const base =
@@ -1485,8 +1554,10 @@ function generate(opts: SampleOptions & { vouchers: number }): TallyRecord[] {
 
   /* ---- schedule ---- */
   const total = Math.max(0, Math.floor(opts.vouchers));
-  // Entries run to the end of the year, or only up to `until` (e.g. today) when given.
-  const lastDay = opts.until && opts.until >= fyStart && opts.until < fyLast ? opts.until : fyLast;
+  // Entries run to the end of the year, or only up to `until` (e.g. today) when given; past the year
+  // end only for the multi-year sample.
+  const lastDay =
+    opts.until && opts.until >= fyStart && (opts.acrossYears || opts.until < fyLast) ? opts.until : fyLast;
   const days = daysBetween(fyStart, lastDay) + 1;
   const cycle: Slot[] = CYCLE.flatMap(([s, n]) => Array<Slot>(n).fill(s));
   let queue: Slot[] = [];
@@ -1538,6 +1609,24 @@ function generate(opts: SampleOptions & { vouchers: number }): TallyRecord[] {
     }
   };
 
+  /** Multi-year books: at the start of a month, fund a bank account that is running low from the other one. */
+  const balanceBanks = (date: string) => {
+    const h = bankBal.get(L.hdfc)!;
+    const s = bankBal.get(L.sbi)!;
+    const [from, to] = h >= s ? [L.hdfc, L.sbi] : [L.sbi, L.hdfc];
+    const low = Math.min(h, s);
+    const amount = Math.floor((Math.max(h, s) - low) / 2 / 100000) * 100000;
+    if (low >= 500000 || amount <= 0) return;
+    const bank = { transactionType: 'e-fund-transfer' as const, instrumentDate: date, bankDate: date };
+    emit('Contra', date, {
+      mode: 'single-entry',
+      partyLedgerId: from,
+      narration: 'Being funds transferred between our bank accounts.',
+      ledgerEntries: [line(to, amount, bank), line(from, -amount, bank)],
+      inventoryEntries: [],
+    });
+  };
+
   // Monthly overheads come first in each month (only when there is room for them).
   const monthly: Expense[] = [];
   let month = '';
@@ -1547,6 +1636,7 @@ function generate(opts: SampleOptions & { vouchers: number }): TallyRecord[] {
     if (total >= 120 && date.slice(0, 7) !== month) {
       month = date.slice(0, 7);
       monthly.push(...MONTHLY);
+      if (opts.acrossYears) balanceBanks(date);
     }
     const fixed = monthly.shift();
     if (fixed) expensePayment(date, fixed);

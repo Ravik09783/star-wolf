@@ -338,8 +338,10 @@ test.describe('persistence and live sync between tabs (local mode)', () => {
     await openTally(b);
     const { companyId, records } = await seedSample(a, { name: 'Twin Tab Traders' });
 
-    // Tab B received the company through the BroadcastChannel; it can open it straight away.
-    await expect(b.locator('.t-gw-company')).toContainText('Twin Tab Traders');
+    // Tab B received the company through the BroadcastChannel; it can open (load) it straight away.
+    await expect
+      .poll(() => withTally(b, (t) => t.store.companies().map((c) => c.data.name)))
+      .toContain('Twin Tab Traders');
     await withTally(b, (t, id: string) => t.selectCompany(id), companyId);
     await expect(b.locator('.t-gw-company.is-open')).toContainText('Twin Tab Traders');
     // Unsaved changes made in A count as unsaved in B too.

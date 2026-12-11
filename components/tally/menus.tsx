@@ -13,6 +13,7 @@
 import type { MenuItem } from './ui/MenuPanel';
 import type { Nav, TallyApp } from './core/app';
 import { securityMenuItems } from './screens/security/runtime';
+import { changeCompany, shutCompanyKey } from './screens/company/loaded';
 
 export interface TopMenuCtx {
   app: TallyApp;
@@ -77,12 +78,9 @@ export const TOP_MENUS: TopMenuDef[] = [
         hotkey: 'h',
         hint: 'Ctrl+F3',
         disabled: !app.companyId,
-        action: () => {
-          app.selectCompany(null);
-          nav.home();
-        },
+        action: () => shutCompanyKey(app, nav),
       },
-      { label: 'Change Company', hotkey: 'g', hint: 'F3', action: () => nav.push('company.select') },
+      { label: 'Change Company', hotkey: 'g', hint: 'F3', action: () => changeCompany(app, nav) },
       // security: Users and Passwords, User Roles, Change User, TallyVault.
       ...securityMenuItems({ app, nav }),
       { type: 'header', label: 'SETTINGS' },

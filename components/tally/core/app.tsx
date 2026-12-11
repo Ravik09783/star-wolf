@@ -54,11 +54,19 @@ export interface TallyApp {
   /** 'cloud' when Supabase is configured and the user may sync; 'local' = this browser only. */
   mode: 'cloud' | 'local';
   brand: string;
+  /** Brand logo shown in the top bar (Settings → Brand logo, else the site emblem); absent = name only. */
+  logo?: string | null;
   user: { name: string; email: string };
 
+  /** The current company (one of the loaded ones). */
   companyId: string | null;
   company: TallyRecord<'company'> | null;
+  /** Load a company (it joins the loaded ones) and make it current; null closes the current one only. */
   selectCompany(id: string | null): void;
+  /** Companies open at the same time, as in TallyPrime, in the order they were opened (current included). */
+  loadedCompanies: string[];
+  /** Ctrl+F3: close a loaded company. Closing the current one makes the last other loaded company current. */
+  shutCompany(id: string): void;
 
   /** Current date (F2). */
   date: ISODate;
@@ -260,6 +268,8 @@ const PREF_KEY = 'tally-prefs';
 
 function readPrefs(): {
   companyId?: string;
+  /** Loaded companies, in the order they were opened. */
+  loaded?: string[];
   dates?: Record<string, { date: string; from: string; to: string }>;
 } {
   try {
@@ -305,12 +315,20 @@ export function setScreenGate(gate: ScreenGate | null): void {
   screenGate = gate;
 }
 
-/** Company to open on start (last used, else the first one; never one behind a password). */
+/** Company to open on start (last used, else the last other loaded one, else the first; never one behind a password). */
 function companyId0(store: TallyStore): string | null {
   const prefs = readPrefs();
-  const free = (id: string) => !companyGate?.blocks(store, id);
-  if (prefs.companyId && store.get(prefs.companyId) && free(prefs.companyId)) return prefs.companyId;
-  return store.companies().find((c) => free(c.id))?.id ?? null;
+  const free = (id: string) => Boolean(store.get(id)) && !companyGate?.blocks(store, id);
+  if (prefs.companyId && free(prefs.companyId)) return prefs.companyId;
+  const loaded = (prefs.loaded ?? []).filter(free);
+  return loaded[loaded.length - 1] ?? store.companies().find((c) => free(c.id))?.id ?? null;
+}
+
+/** Companies loaded on start: those loaded last time that need no password, the current one last. */
+function loaded0(store: TallyStore, current: string | null): string[] {
+  const free = (id: string) => Boolean(store.get(id)) && !companyGate?.blocks(store, id);
+  const ids = [...new Set(readPrefs().loaded ?? [])].filter((id) => id !== current && free(id));
+  return current ? [...ids, current] : ids;
 }
 
 /** Current date + period for a company: remembered per company, else today and the FY around it. */
@@ -337,6 +355,7 @@ export function TallyProvider({
   sync,
   mode,
   brand,
+  logo = null,
   user,
   children,
 }: {
@@ -344,12 +363,16 @@ export function TallyProvider({
   sync: SyncEngine;
   mode: 'cloud' | 'local';
   brand: string;
+  logo?: string | null;
   user: { name: string; email: string };
   children: ReactNode;
 }) {
   useSyncExternalStore(store.subscribe, store.getVersion, store.getVersion);
   // The store is already open when the provider mounts, so the initial company can be derived once.
   const [companyId, setCompanyId] = useState<string | null>(() => companyId0(store));
+  const [loaded, setLoaded] = useState<string[]>(() => loaded0(store, companyId0(store)));
+  // Read and written synchronously by openCompany / shutCompany, so two calls in one tick both count.
+  const loadedRef = useRef(loaded);
   const [date, setDateState] = useState<ISODate>(() => datesFor(store, companyId0(store)).date);
   const [period, setPeriodState] = useState(() => {
     const d = datesFor(store, companyId0(store));
@@ -412,12 +435,18 @@ export function TallyProvider({
 
   const confirmRef = useRef<TallyApp['confirm'] | null>(null);
 
+  /** Make `id` current (loading it), closing `close` (if given) at the same time. */
   const openCompany = useCallback(
-    (id: string | null) => {
+    (id: string | null, close: string | null = null) => {
       setCompanyId(id);
       companyGate?.opened?.(id);
+      const next = loadedRef.current.filter((x) => x !== id && x !== close);
+      if (id) next.push(id);
+      loadedRef.current = next;
+      setLoaded(next);
       const prefs = readPrefs();
       prefs.companyId = id ?? undefined;
+      prefs.loaded = next;
       writePrefs(prefs);
       if (id) {
         const d = datesFor(store, id);
@@ -429,17 +458,14 @@ export function TallyProvider({
   );
 
   const app = useMemo<TallyApp>(
-    () => ({
-      store,
-      sync,
-      mode,
-      brand,
-      user,
-      companyId,
-      company,
-      selectCompany(id) {
+    () => {
+      const selectCompany = (id: string | null) => {
+        if (!id) {
+          openCompany(null, companyId);
+          return;
+        }
         // Security Control / TallyVault: a protected company opens only after its password.
-        if (id && companyGate?.blocks(store, id)) {
+        if (companyGate?.blocks(store, id)) {
           const confirm: TallyApp['confirm'] = (q, o) => confirmRef.current!(q, o);
           void companyGate.open(id, { store, openDialog, notify, confirm }).then((ok) => {
             if (ok) openCompany(id);
@@ -447,56 +473,91 @@ export function TallyProvider({
           return;
         }
         openCompany(id);
-      },
-      date,
-      setDate(d) {
-        setDateState(d);
-        persistDates(d, period);
-      },
-      period,
-      setPeriod(from, to) {
-        const p = { from, to };
-        setPeriodState(p);
-        persistDates(date, p);
-      },
-      openDialog,
-      confirm(question, opts) {
-        return confirmRef.current!(question, opts);
-      },
-      notify,
-      async save() {
-        await store.flushed();
-        if (!sync.enabled) {
-          store.markAllClean();
-          // Persist the cleared flags before saying "saved" (a reload right after must not bring them back).
+      };
+      // Loaded companies that still exist (one may have been deleted here or on another device).
+      const live = new Set(store.companies().map((c) => c.id));
+      const loadedCompanies = loaded.filter((id) => live.has(id));
+      return {
+        store,
+        sync,
+        mode,
+        brand,
+        logo,
+        user,
+        companyId,
+        company,
+        selectCompany,
+        loadedCompanies,
+        shutCompany(id) {
+          if (id !== companyId) {
+            const next = loadedRef.current.filter((x) => x !== id);
+            loadedRef.current = next;
+            setLoaded(next);
+            const prefs = readPrefs();
+            prefs.loaded = next;
+            writePrefs(prefs);
+            return;
+          }
+          const others = loadedRef.current.filter((x) => x !== id && live.has(x));
+          const next = others[others.length - 1] ?? null;
+          if (next && companyGate?.blocks(store, next)) {
+            // Its password is needed again (e.g. logged out after inactivity): close this one, then ask.
+            openCompany(null, id);
+            selectCompany(next);
+            return;
+          }
+          openCompany(next, id);
+        },
+        date,
+        setDate(d) {
+          setDateState(d);
+          persistDates(d, period);
+        },
+        period,
+        setPeriod(from, to) {
+          const p = { from, to };
+          setPeriodState(p);
+          persistDates(date, p);
+        },
+        openDialog,
+        confirm(question, opts) {
+          return confirmRef.current!(question, opts);
+        },
+        notify,
+        async save() {
           await store.flushed();
-          notify('Saved on this computer. (Cloud sync is not configured.)', 'success');
-          runAfterSave(store);
-          return;
-        }
-        const pending = store.dirtyCount();
-        try {
-          const result = await sync.save();
-          if (result.conflicts.length) {
+          if (!sync.enabled) {
+            store.markAllClean();
+            // Persist the cleared flags before saying "saved" (a reload right after must not bring them back).
+            await store.flushed();
+            notify('Saved on this computer. (Cloud sync is not configured.)', 'success');
+            runAfterSave(store);
+            return;
+          }
+          const pending = store.dirtyCount();
+          try {
+            const result = await sync.save();
+            if (result.conflicts.length) {
+              notify(
+                `${result.conflicts.length} change(s) were made on another computer — review the conflicts.`,
+                'error',
+              );
+            } else {
+              notify(
+                pending ? `Saved ${result.saved} change(s) to the cloud.` : 'Everything is already saved.',
+                'success',
+              );
+            }
+            runAfterSave(store);
+          } catch (error) {
             notify(
-              `${result.conflicts.length} change(s) were made on another computer — review the conflicts.`,
+              `Could not save to the cloud: ${error instanceof Error ? error.message : String(error)}. Your changes are kept on this computer.`,
               'error',
             );
-          } else {
-            notify(
-              pending ? `Saved ${result.saved} change(s) to the cloud.` : 'Everything is already saved.',
-              'success',
-            );
           }
-          runAfterSave(store);
-        } catch (error) {
-          notify(
-            `Could not save to the cloud: ${error instanceof Error ? error.message : String(error)}. Your changes are kept on this computer.`,
-            'error',
-          );
-        }
-      },
-    }),
+        },
+      };
+    },
     // store.version is read through useSyncExternalStore above, so `company` stays fresh.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
@@ -504,9 +565,11 @@ export function TallyProvider({
       sync,
       mode,
       brand,
+      logo,
       user,
       companyId,
       company,
+      loaded,
       date,
       period,
       openDialog,

@@ -106,12 +106,12 @@ test.describe('company', () => {
     all = await companies(page);
     expect(all[0]!.mailingName).toBe('Kiran Knitwear Pvt. Ltd.');
 
-    // A second company, then F3 → type to filter → Enter opens it.
+    // A second company (both are now loaded), then F3 Change Company → type to filter → Enter makes it current.
     await createCompanyViaUI(page, 'Second Apparels');
     expect(await companies(page)).toHaveLength(2);
     await press(page, 'F3');
-    await expectScreen(page, 'company.select');
-    await expectTitle(page, 'Select Company');
+    await expectScreen(page, 'company.change');
+    await expectTitle(page, 'Change Company');
     await expect(page.getByTestId('t-company-row')).toHaveCount(2);
     await page.keyboard.type('kir');
     await expect(page.getByTestId('t-company-row')).toHaveCount(1);
@@ -149,18 +149,75 @@ test.describe('company', () => {
     await expect(page.locator('.t-gw-company.is-open')).toContainText('Alpha Garments');
   });
 
+  test('several companies loaded at once: F3 change, Alt+F3 load, Ctrl+F3 shut, kept on reload', async ({
+    page,
+  }) => {
+    await openTally(page);
+    for (const name of ['North Mills', 'South Mills', 'East Mills']) await createCompanyViaUI(page, name);
+    const rows = page.locator('.t-gw-company');
+    await expect(rows).toHaveCount(3);
+    await expect(page.locator('.t-gw-company.is-open')).toContainText('East Mills');
+
+    // F3: Change Company among the loaded ones.
+    await press(page, 'F3');
+    await expectScreen(page, 'company.change');
+    await expect(page.getByTestId('t-company-row')).toHaveCount(3);
+    await page.keyboard.type('north');
+    await press(page, 'Enter');
+    await expect(page.locator('.t-gw-company.is-open')).toContainText('North Mills');
+    await expect(rows).toHaveCount(3);
+
+    // Ctrl+F3: shut a company in the background; the current one stays.
+    await press(page, 'Ctrl+F3');
+    await expectScreen(page, 'company.shut');
+    await page.keyboard.type('south');
+    await press(page, 'Enter');
+    await expectScreen(page, 'gateway');
+    await expect(rows).toHaveCount(2);
+    await expect(page.locator('.t-gw-company.is-open')).toContainText('North Mills');
+    expect(await companies(page)).toHaveLength(3);
+
+    // Alt+F3: Select Company lists every company; the chosen one is loaded next to the others.
+    await press(page, 'Alt+F3');
+    await expectScreen(page, 'company.select');
+    await expect(page.getByTestId('t-company-row')).toHaveCount(3);
+    await page.keyboard.type('south');
+    await press(page, 'Enter');
+    await expect(rows).toHaveCount(3);
+    await expect(page.locator('.t-gw-company.is-open')).toContainText('South Mills');
+
+    // A click on another loaded company makes it current.
+    await rows.filter({ hasText: 'East Mills' }).click();
+    await expect(page.locator('.t-gw-company.is-open')).toContainText('East Mills');
+
+    // The loaded companies and the current one come back after a reload.
+    await page.evaluate(() => (window as unknown as { __tally: Hook }).__tally.store.flushed());
+    await page.reload();
+    await waitReady(page);
+    await expect(rows).toHaveCount(3);
+    await expect(page.locator('.t-gw-company.is-open')).toContainText('East Mills');
+  });
+
   test('shut (Ctrl+F3) and delete (Alt+D) a company', async ({ page }) => {
     await openTally(page);
     await createCompanyViaUI(page, 'Temporary Traders');
     await createCompanyViaUI(page, 'Keeper Exports');
 
-    // Shut: no company open any more, the data stays.
+    // Both are loaded: Ctrl+F3 lists them; Enter shuts the current one and the other becomes current.
+    await press(page, 'Ctrl+F3');
+    await expectScreen(page, 'company.shut');
+    await expect(page.getByTestId('t-company-row')).toHaveCount(2);
+    await press(page, 'Enter');
+    await expect(page.locator('.t-gw-company.is-open')).toContainText('Temporary Traders');
+    await expect(page.locator('.t-gw-company')).toHaveCount(1);
+
+    // The last loaded company shuts at once: no company open any more, the data stays.
     await press(page, 'Ctrl+F3');
     await expect(page.locator('.t-gw-company.is-open')).toHaveCount(0);
     expect(await openCompanyId(page)).toBeNull();
     expect(await companies(page)).toHaveLength(2);
 
-    // Open it again and delete it from Company Alteration.
+    // Open it again (F3 is Select Company when none is loaded) and delete it from Company Alteration.
     await press(page, 'F3');
     await page.keyboard.type('temporary');
     await press(page, 'Enter');
@@ -197,12 +254,13 @@ test.describe('company', () => {
     await expect(other.locator('.t-gw-company')).toHaveCount(0);
 
     await createCompanyViaUI(page, 'Shared Tab Textiles');
-    await expect(other.locator('.t-gw-company')).toContainText('Shared Tab Textiles');
+    // The other tab gets it at once; it is loaded there only when selected (F3 → Enter).
     await expect.poll(() => companies(other)).toHaveLength(1);
 
     // And back: the other tab alters it, the first tab sees the new mailing name.
     await press(other, 'F3');
     await press(other, 'Enter');
+    await expect(other.locator('.t-gw-company.is-open')).toContainText('Shared Tab Textiles');
     await press(other, 'Alt+K');
     await press(other, 'a');
     await expectScreen(other, 'company.alter');
@@ -289,5 +347,40 @@ test.describe('company', () => {
     await press(page, 'Ctrl+F3');
     await page.getByTestId('t-gateway-menu').getByText('Load Sample Company').click();
     await expect(page.locator('.t-gw-company.is-open')).toContainText(`${SAMPLE_COMPANY_NAME} (2)`);
+  });
+
+  test('load the 2-year sample (Alt+T on Select Company, Gateway menu)', async ({ page }) => {
+    await openTally(page);
+    await press(page, 'F3');
+    await expectScreen(page, 'company.select');
+    await press(page, 'Alt+T');
+    await expect(page.getByTestId('t-gateway')).toBeVisible();
+    await expect(page.locator('.t-gw-company.is-open')).toContainText('Sample Garments Pvt. Ltd. (2 Years)');
+    const info = await page.evaluate(() => {
+      type H = {
+        app: { companyId: string | null };
+        store: {
+          get(id: string): { data: { booksFrom: string } } | undefined;
+          list(id: string, kind: string): { data: { date: string } }[];
+        };
+      };
+      const h = (window as unknown as { __tally: H }).__tally;
+      const id = h.app.companyId!;
+      const dates = h.store.list(id, 'voucher').map((v) => v.data.date);
+      return { booksFrom: h.store.get(id)!.data.booksFrom, count: dates.length, first: dates.sort()[0] };
+    });
+    // Two whole financial years before the current one, ~500 vouchers a year.
+    const now = new Date();
+    const fy = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+    expect(info.booksFrom).toBe(`${fy - 2}-04-01`);
+    expect(info.first).toBe(`${fy - 2}-04-01`);
+    expect(info.count).toBeGreaterThan(1000);
+
+    // From the Gateway's no-company menu a second copy gets a new name.
+    await press(page, 'Ctrl+F3');
+    await page.getByTestId('t-gateway-menu').getByText('Load 2-Year Sample').click();
+    await expect(page.locator('.t-gw-company.is-open')).toContainText(
+      'Sample Garments Pvt. Ltd. (2 Years) (2)',
+    );
   });
 });

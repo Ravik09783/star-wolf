@@ -3,6 +3,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { TallyApp } from '@/components/tally/TallyApp';
 import { TALLY_PUBLIC, tallyUserKey } from '@/lib/tally/access';
 import { can } from '@/lib/auth/permissions';
+import { BRAND_EMBLEM } from '@/lib/brand';
 import { getSessionUser, requirePermission } from '@/lib/auth/session';
 import { getSiteSettings } from '@/lib/data/settings';
 import { isSupabaseConfigured } from '@/lib/env';
@@ -43,6 +44,7 @@ export default async function TallyPage({ params }: { params: Promise<{ locale: 
         userKey={tallyUserKey(user?.id, cloud)}
         mode={cloud ? 'cloud' : 'local'}
         brand={settings.brand.name}
+        logo={settings.brand.logo_url ?? BRAND_EMBLEM.src}
         user={{
           name: user?.profile.full_name || user?.email || 'Guest',
           email: user?.email ?? '',

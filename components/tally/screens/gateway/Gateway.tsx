@@ -52,7 +52,11 @@ export function Gateway() {
         { label: 'Select Company', hotkey: 's', action: () => nav.push('company.select') },
         { label: 'Restore Backup', hotkey: 'r', action: () => nav.push('data.restore') },
         { label: 'Load Sample Company', hotkey: 'l', action: () => void loadSampleCompany(app, nav) },
-        { type: 'gap' },
+        {
+          label: 'Load 2-Year Sample',
+          hotkey: '2',
+          action: () => void loadSampleCompany(app, nav, 'two-years'),
+        },
         { type: 'gap' },
         { label: 'Quit', hotkey: 'q', action: () => router.push('/admin') },
       ];
@@ -96,10 +100,12 @@ export function Gateway() {
     ];
   }, [app, nav, router]);
 
-  // The open company first, then the others.
-  const companies = [...app.store.companies()].sort(
-    (a, b) => Number(b.id === app.companyId) - Number(a.id === app.companyId),
-  );
+  // As in TallyPrime: the loaded companies, the current one first (F3 changes, Alt+F3 loads, Ctrl+F3 shuts).
+  const loaded = new Set(app.loadedCompanies);
+  const all = app.store.companies();
+  const companies = all
+    .filter((c) => loaded.has(c.id))
+    .sort((a, b) => Number(b.id === app.companyId) - Number(a.id === app.companyId));
   const online = app.mode === 'cloud';
 
   return (
@@ -126,13 +132,24 @@ export function Gateway() {
           </div>
           <div className="t-gw-list">
             {companies.length === 0 ? (
-              <div className="t-gw-empty">No company has been created yet.</div>
+              <div className="t-gw-empty">
+                {all.length === 0
+                  ? 'No company has been created yet.'
+                  : 'No company is loaded. Press F3 to select one.'}
+              </div>
             ) : null}
             {companies.map((c) => {
               const isOpen = c.id === app.companyId;
               const last = lastVoucherDate(app.store, c.id);
               return (
-                <div key={c.id} className={`t-gw-company ${isOpen ? 'is-open' : 'is-other'}`}>
+                <div
+                  key={c.id}
+                  className={`t-gw-company ${isOpen ? 'is-open' : 'is-other'}`}
+                  // Another loaded company becomes current with a click (F3 Change Company from the keyboard).
+                  onClick={isOpen ? undefined : () => app.selectCompany(c.id)}
+                  title={isOpen ? undefined : `Make "${c.data.name}" the current company`}
+                  data-testid="t-gw-company"
+                >
                   <span>{c.data.name}</span>
                   <span className="t-gw-online">{online ? '(c)' : ''}</span>
                   <span>{last ? formatDateWithDay(last).split(', ')[1] : 'No Vouchers Entered'}</span>

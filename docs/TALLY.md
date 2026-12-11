@@ -1,9 +1,23 @@
 # Accounts books (`/admin/tally`)
 
 `/admin/tally` is a TallyPrime-style accounting app built into the site: the same Gateway, menus, screens,
-labels, colours and keyboard behaviour as TallyPrime 4.x–6.x, with the site's own brand in the top bar. It keeps
-the books of one or more companies: masters, accounting and inventory vouchers, GST, the usual reports, payroll,
-and Tally XML import/export so books can move between TallyPrime and this app.
+labels, colours and keyboard behaviour as TallyPrime 4.x–6.x, with the site's own brand in the top bar (the logo
+from Settings → Brand, else the Star Wolf emblem in `lib/brand.ts`, on a dark chip; the name if it fails to load).
+It keeps the books of one or more companies: masters, accounting and inventory vouchers, GST, the usual reports,
+payroll, and Tally XML import/export so books can move between TallyPrime and this app.
+
+**Sample books** (Select Company, or the Gateway with no company open): _Load Sample Company_ (`Alt+S`) adds one
+year up to today (300 vouchers); _Load 2-Year Sample_ (`Alt+T`) adds books from two financial years back up to
+today (`createMultiYearSample` in `lib/tally/sample.ts`, about 500 vouchers a year, every year balanced). Open an
+earlier year with `Alt+F2` (Period).
+
+**Several companies at once** (as in TallyPrime): every company selected, created or loaded joins the _loaded_
+companies (`app.loadedCompanies`, kept in this browser's preferences across reloads); one of them is current. The
+Gateway lists the loaded ones (current first, a click makes another current). `F3` Change Company lists the loaded
+ones (Select Company when only one is loaded), `Alt+F3` Select Company loads another from all companies, `Ctrl+F3`
+Shut Company picks which loaded one to close (at once when only one is loaded; shutting the current one makes the
+last other loaded company current). Code: `components/tally/screens/company/loaded.ts` and `CompanyList` in
+`CompanyScreens.tsx`; `selectCompany(null)` still closes only the current company without opening another.
 
 It is a full-screen client app. It lives in its own route group, `app/[locale]/(tally)/`, so it does not get the
 admin shell layout.
@@ -190,7 +204,7 @@ can be clicked, and dialogs have ✕. All keys go through one dispatcher (`compo
 | `Alt+K` `Alt+Y` `Alt+Z` `Alt+O` `Alt+E` `Alt+M` `Alt+P` `F1` | Company, Data, Exchange, Import, Export, Share, Print, Help menus                  |
 | `Alt+G` / `Ctrl+G`                                           | Go To / Switch To                                                                  |
 | `F2` / `Alt+F2`                                              | Change date / change period                                                        |
-| `F3` / `Alt+F3` / `Ctrl+F3`                                  | Change company / select company / shut company                                     |
+| `F3` / `Alt+F3` / `Ctrl+F3`                                  | Change among loaded companies / load another (select) / shut one of them           |
 | `F11` / `F12`                                                | Company features / configure                                                       |
 | `Ctrl+S`                                                     | Save (sync to the cloud in cloud mode)                                             |
 | `F4` `F5` `F6` `F7` `F8` `F9`                                | Contra, Payment, Receipt, Journal, Sales, Purchase                                 |

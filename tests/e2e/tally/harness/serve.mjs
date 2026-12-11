@@ -74,7 +74,14 @@ const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <title>Accounts (harness)</title><link rel="stylesheet" href="/dist/entry.css"></head>
 <body style="margin:0"><div id="root"></div><script type="module" src="/dist/entry.js"></script></body></html>`;
 
-const types = { '.js': 'text/javascript', '.css': 'text/css', '.map': 'application/json' };
+const types = {
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.map': 'application/json',
+  '.png': 'image/png',
+};
+/** URL prefix → folder: the bundle, and the site's brand images (top-bar logo) as Next serves them from public/. */
+const folders = { '/dist/': outdir, '/brand/': path.join(repo, 'public', 'brand') };
 
 const handler = (req, res) => {
   let url;
@@ -90,9 +97,11 @@ const handler = (req, res) => {
     res.end(JSON.stringify(status));
     return;
   }
-  if (url.startsWith('/dist/')) {
-    const file = path.join(outdir, url.slice('/dist/'.length));
-    if (!file.startsWith(outdir + path.sep)) {
+  const prefix = Object.keys(folders).find((p) => url.startsWith(p));
+  if (prefix) {
+    const dir = folders[prefix];
+    const file = path.join(dir, url.slice(prefix.length));
+    if (!file.startsWith(dir + path.sep)) {
       res.writeHead(403).end();
       return;
     }

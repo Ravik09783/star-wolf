@@ -24,6 +24,7 @@ import { PRIORITY, useKeys } from '../../core/keys';
 import { DateInput, MultiLineInput, SelectInput, TextInput, TForm, YesNoInput } from '../../ui/Form';
 import { filterOptions } from '../../ui/ListPopup';
 import styles from './company.module.css';
+import { shutLoadedCompany } from './loaded';
 import { loadSampleCompany } from './loadSample';
 import {
   applySecurityDraft,
@@ -105,7 +106,7 @@ function CompanyForm({ initial, id }: { initial: Company; id?: string }) {
     });
     if (!yes) return;
     app.store.removeCompany(id);
-    if (app.companyId === id) app.selectCompany(null);
+    if (app.companyId === id) app.shutCompany(id);
     app.notify(
       app.mode === 'cloud'
         ? 'Company deleted. Press Save to remove it from the cloud too.'
@@ -399,23 +400,62 @@ export function CompanyAlter() {
 /* ----------------------------------------------------------- Select Company */
 
 type Entry =
-  { type: 'action'; id: 'create' | 'sample'; label: string; key: string } | { type: 'company'; id: string };
+  | { type: 'action'; id: 'create' | 'sample' | 'sample2'; label: string; key: string }
+  | { type: 'company'; id: string };
 
 const ACTIONS: Extract<Entry, { type: 'action' }>[] = [
   { type: 'action', id: 'create', label: 'Create Company', key: 'Alt+C' },
   { type: 'action', id: 'sample', label: 'Load Sample Company', key: 'Alt+S' },
+  { type: 'action', id: 'sample2', label: 'Load 2-Year Sample', key: 'Alt+T' },
 ];
 
-/** F3: Select Company — "List of Companies" with type-to-filter. */
+type ListMode = 'select' | 'change' | 'shut';
+
+const LIST_TEXT: Record<ListMode, { head: string; list: string; empty: string }> = {
+  select: { head: 'Select Company', list: 'List of Companies', empty: '' },
+  change: {
+    head: 'Change Company',
+    list: 'List of Loaded Companies',
+    empty: 'No company is loaded — Select Company (Alt+F3).',
+  },
+  shut: { head: 'Shut Company', list: 'List of Loaded Companies', empty: 'No company is loaded.' },
+};
+
+/** Alt+F3 (and F3 with one company loaded): Select Company — every company; the chosen one is loaded and made current. */
 export function CompanySelect() {
+  return <CompanyList mode="select" />;
+}
+
+/** F3 with several companies loaded: Change Company — make another loaded company current. */
+export function CompanyChange() {
+  return <CompanyList mode="change" />;
+}
+
+/** Ctrl+F3 with several companies loaded: Shut Company — close one of the loaded companies. */
+export function CompanyShut() {
+  return <CompanyList mode="shut" />;
+}
+
+/** The "List of Companies" picker with type-to-filter, shared by Select / Change / Shut Company. */
+function CompanyList({ mode }: { mode: ListMode }) {
   const app = useTally();
   const nav = useNav();
   useStoreVersion();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState<string | null>(null);
+  const text = LIST_TEXT[mode];
+  const actions = mode === 'select' ? ACTIONS : [];
 
-  const companies = app.store.companies();
+  const loaded = new Set(app.loadedCompanies);
+  const companies =
+    mode === 'select'
+      ? app.store.companies()
+      : // The loaded companies, the current one first.
+        app.store
+          .companies()
+          .filter((c) => loaded.has(c.id))
+          .sort((a, b) => Number(b.id === app.companyId) - Number(a.id === app.companyId));
   // Period column: books beginning → end of the last financial year that has entries.
   const rows = companies.map((c) => ({
     id: c.id,
@@ -425,31 +465,52 @@ export function CompanySelect() {
     period: formatPeriod(c.data.booksFrom, fyEnd(lastFyStart(c.data, app.store.list(c.id, 'voucher')))),
   }));
   // security: TallyVault companies still locked here show as encrypted until their password is given.
-  rows.push(...lockedCompanyRows(app.store));
+  if (mode === 'select') rows.push(...lockedCompanyRows(app.store));
 
   const filtered = filterOptions(rows, query) as typeof rows;
-  const entries: Entry[] = [...ACTIONS, ...filtered.map((r) => ({ type: 'company' as const, id: r.id }))];
+  const entries: Entry[] = [...actions, ...filtered.map((r) => ({ type: 'company' as const, id: r.id }))];
+  const first = actions[0]?.id ?? null;
   const fallback = query
-    ? (filtered[0]?.id ?? 'create')
+    ? (filtered[0]?.id ?? first)
     : app.companyId && filtered.some((r) => r.id === app.companyId)
       ? app.companyId
-      : (filtered[0]?.id ?? 'create');
+      : (filtered[0]?.id ?? first);
   const current = cursor && entries.some((e) => e.id === cursor) ? cursor : fallback;
   const index = entries.findIndex((e) => e.id === current);
 
   const run = (entry: Entry | undefined) => {
     if (!entry) return;
     if (entry.type === 'company') {
+      if (mode === 'shut') {
+        const background = entry.id !== app.companyId;
+        shutLoadedCompany(app, nav, entry.id);
+        // A company shut in the background: back to where Ctrl+F3 was pressed.
+        if (background) nav.pop();
+        return;
+      }
       app.selectCompany(entry.id);
       nav.home();
     } else if (entry.id === 'create') nav.replace('company.create');
-    else loadSampleCompany(app, nav);
+    else loadSampleCompany(app, nav, entry.id === 'sample2' ? 'two-years' : 'year');
   };
 
-  useButtons([
-    { key: 'Alt+C', label: 'Create Company' },
-    { key: 'Alt+S', label: 'Load Sample' },
-  ]);
+  useButtons(
+    mode === 'select'
+      ? [
+          { key: 'Alt+C', label: 'Create Company' },
+          { key: 'Alt+S', label: 'Load Sample' },
+          { key: 'Alt+T', label: '2-Year Sample' },
+        ]
+      : mode === 'change'
+        ? [
+            { key: 'Alt+F3', label: 'Select Company' },
+            { key: 'Ctrl+F3', label: 'Shut Company' },
+          ]
+        : [
+            { key: 'F3', label: 'Change Company' },
+            { key: 'Alt+F3', label: 'Select Company' },
+          ],
+  );
 
   useKeys((k) => {
     const move = (to: number) =>
@@ -472,12 +533,6 @@ export function CompanySelect() {
       case 'Enter':
         run(entries[index]);
         return true;
-      case 'Alt+C':
-        run(ACTIONS[0]);
-        return true;
-      case 'Alt+S':
-        run(ACTIONS[1]);
-        return true;
       case 'Esc':
         if (query) {
           setQuery('');
@@ -485,7 +540,15 @@ export function CompanySelect() {
         } else nav.pop();
         return true;
       case 'F3':
-        return true; // already here
+        // Already here (Select / Change); from Shut, F3 goes on to Change Company.
+        return mode !== 'shut';
+    }
+    if (mode === 'select') {
+      const action = ACTIONS.find((a) => a.key === k.combo);
+      if (action) {
+        run(action);
+        return true;
+      }
     }
     if (k.char && !k.inInput) {
       // Typing anywhere goes to the search box.
@@ -498,9 +561,9 @@ export function CompanySelect() {
   });
 
   return (
-    <div className={`t-select-center ${styles.select}`} data-testid="t-company-select">
+    <div className={`t-select-center ${styles.select}`} data-testid={`t-company-${mode}`}>
       <div className={`t-pickbox ${styles.selectBox}`}>
-        <div className="t-pickbox-head">Select Company</div>
+        <div className="t-pickbox-head">{text.head}</div>
         <input
           ref={inputRef}
           className="t-pickbox-input"
@@ -508,8 +571,8 @@ export function CompanySelect() {
           autoFocus
           autoComplete="off"
           spellCheck={false}
-          aria-label="Select Company"
-          data-testid="t-company-select-input"
+          aria-label={text.head}
+          data-testid={`t-company-${mode}-input`}
           onChange={(e) => {
             setQuery(e.target.value);
             setCursor(null);
@@ -519,32 +582,34 @@ export function CompanySelect() {
       <div
         className={`t-list is-inline ${styles.selectList}`}
         role="listbox"
-        aria-label="List of Companies"
+        aria-label={text.list}
         data-testid="t-list"
       >
-        <div className="t-list-title">List of Companies</div>
+        <div className="t-list-title">{text.list}</div>
         <div className={styles.selectCols}>
           <span>Data Path/Name</span>
           <span>Number</span>
           <span>Period</span>
         </div>
-        <div className="t-list-actions">
-          {ACTIONS.map((a) => (
-            <div
-              key={a.id}
-              role="option"
-              aria-selected={current === a.id}
-              className={`t-list-action ${current === a.id ? 'is-active' : ''}`}
-              onMouseDown={(e) => e.preventDefault()}
-              onMouseEnter={() => setCursor(a.id)}
-              onClick={() => run(a)}
-              data-testid={`t-company-action-${a.id}`}
-              title={a.key}
-            >
-              {a.label}
-            </div>
-          ))}
-        </div>
+        {actions.length ? (
+          <div className="t-list-actions">
+            {actions.map((a) => (
+              <div
+                key={a.id}
+                role="option"
+                aria-selected={current === a.id}
+                className={`t-list-action ${current === a.id ? 'is-active' : ''}`}
+                onMouseDown={(e) => e.preventDefault()}
+                onMouseEnter={() => setCursor(a.id)}
+                onClick={() => run(a)}
+                data-testid={`t-company-action-${a.id}`}
+                title={a.key}
+              >
+                {a.label}
+              </div>
+            ))}
+          </div>
+        ) : null}
         <div className="t-list-items">
           <div className={`t-list-header ${styles.selectPath}`}>{dataPath(app)}</div>
           {filtered.map((r) => (
@@ -566,7 +631,9 @@ export function CompanySelect() {
           ))}
           {rows.length === 0 ? (
             <div className={styles.empty}>
-              No companies yet — Create Company (Alt+C) or Load Sample Company (Alt+S).
+              {mode === 'select'
+                ? 'No companies yet — Create Company (Alt+C), Load Sample Company (Alt+S) or Load 2-Year Sample (Alt+T).'
+                : text.empty}
             </div>
           ) : filtered.length === 0 ? (
             <div className={styles.empty}>No matching company</div>

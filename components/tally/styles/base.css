@@ -248,6 +248,24 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* The site's logo in TallyPrime's logo slot, over the edition (LOCAL / CLOUD). */
+.t-brand.has-logo {
+  top: calc(var(--t-u) * 8);
+  gap: calc(var(--t-u) * 3);
+}
+/* On a dark chip, as in the site header: the emblem is orange and white and needs a dark backing. */
+.t-brand-logo {
+  display: block;
+  box-sizing: border-box;
+  height: max(20px, calc(var(--t-u) * 36));
+  width: auto;
+  max-width: 100%;
+  padding: max(2px, calc(var(--t-u) * 3)) max(3px, calc(var(--t-u) * 6));
+  border-radius: max(3px, calc(var(--t-u) * 5));
+  background: #14161a;
+  object-fit: contain;
+  object-position: left center;
+}
 .t-brand-sub {
   font-size: var(--t-fs-edition);
   font-weight: 700;
@@ -793,6 +811,10 @@ button.t-slot:disabled .t-slot-label {
 }
 .t-gw-company.is-other {
   font-weight: 400;
+  cursor: pointer;
+}
+.t-gw-company.is-other:hover > span:first-child {
+  text-decoration: underline;
 }
 .t-gw-empty {
   padding: 0 calc(var(--t-u) * 34);
@@ -1459,6 +1481,14 @@ button.t-slot:disabled .t-slot-label {
     flex-direction: row;
     align-items: baseline;
     gap: 6px;
+  }
+  .t-brand.has-logo {
+    top: 4px;
+    align-items: center;
+    gap: 6px;
+  }
+  .t-brand-logo {
+    height: 22px;
   }
   .t-top-group,
   .t-winctl .is-full {

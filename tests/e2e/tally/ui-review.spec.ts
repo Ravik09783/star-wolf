@@ -131,7 +131,9 @@ test.describe('leaving a screen with unsaved input', () => {
     await expectScreen(page, 'gateway');
     await expect(confirmBox(page)).toHaveCount(0);
     await expect(page.locator('.t-gw-company.is-open')).toHaveCount(0);
-    await expect(page.locator('.t-gw-company')).toContainText(name);
+    // Shut, not deleted: the Gateway lists loaded companies only, the books stay.
+    await expect(page.locator('.t-gw-empty')).toContainText('No company is loaded');
+    expect(await withTally(page, (t) => t.store.companies().map((c) => c.data.name))).toContain(name);
   });
 
   test('F11 / F12 / Alt+F3 on their own screen do not stack copies', async ({ page }) => {

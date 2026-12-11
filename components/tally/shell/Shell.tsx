@@ -45,6 +45,7 @@ import { SIDE_SLOT_ID } from '../ui/ListPopup';
 import { GlobalUtilityKeys } from '../screens/utilities/GlobalUtilityKeys';
 import { ToolsLayer } from '../screens/tools/ToolsLayer';
 import { SecurityRuntime } from '../screens/security/runtime';
+import { changeCompany, shutCompanyKey } from '../screens/company/loaded';
 import { voucherEntryParams } from '../screens/vouchers/lastType';
 import { formatDate } from '@/lib/tally/format';
 import '../ui/Dialog';
@@ -157,20 +158,15 @@ export function Shell() {
           void changePeriod(app).then((p) => p && app.setPeriod(p.from, p.to));
           return true;
         // F3 / Alt+F3 / F11 / F12 on their own screen do not stack another copy of it.
+        // Several companies can be loaded at once (screens/company/loaded.ts).
         case 'F3':
+          changeCompany(app, nav);
+          return true;
         case 'Alt+F3':
           if (top.screen !== 'company.select') nav.push('company.select');
           return true;
         case 'Ctrl+F3':
-          if (app.companyId) {
-            // Shutting the company drops every open screen: unsaved input asks "Quit?" first.
-            const stack = nav.stack;
-            void confirmDiscard(app, stack).then((ok) => {
-              if (!ok) return;
-              app.selectCompany(null);
-              nav.home();
-            });
-          }
+          shutCompanyKey(app, nav);
           return true;
         case 'F11':
           if (app.companyId && top.screen !== 'features') nav.push('features');
@@ -272,13 +268,27 @@ function TopBar({
 }) {
   const app = useTally();
   const rightItems = TOP_MENUS.filter((x) => !MANAGE_KEYS.has(x.key) && x.items !== null);
+  const [logoFailed, setLogoFailed] = useState(false);
+  const showLogo = Boolean(app.logo) && !logoFailed;
   return (
     <header className={`t-top ${app.mode === 'cloud' ? 'is-cloud' : ''}`}>
       <div
-        className="t-brand"
-        title={app.mode === 'cloud' ? 'Books are saved to the cloud' : 'Books are kept in this browser'}
+        className={showLogo ? 't-brand has-logo' : 't-brand'}
+        title={`${app.brand} · ${app.mode === 'cloud' ? 'Books are saved to the cloud' : 'Books are kept in this browser'}`}
       >
-        <span className="t-brand-name">{app.brand}</span>
+        {/* The site's brand logo in TallyPrime's logo slot (the name when there is none or it fails to load). */}
+        {showLogo ? (
+          // eslint-disable-next-line @next/next/no-img-element -- plain img: the test harness bundles without next/image
+          <img
+            className="t-brand-logo"
+            src={app.logo!}
+            alt={app.brand}
+            onError={() => setLogoFailed(true)}
+            data-testid="t-brand-logo"
+          />
+        ) : (
+          <span className="t-brand-name">{app.brand}</span>
+        )}
         <span className="t-brand-sub">{app.mode === 'cloud' ? 'CLOUD' : 'LOCAL'}</span>
       </div>
       <div className="t-top-group" aria-hidden="true">

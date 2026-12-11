@@ -10,9 +10,16 @@ import '@/components/tally/styles/forms.css';
 import '@/components/tally/styles/reports.css';
 import '@/components/tally/styles/vouchers.css';
 import { TallyApp } from '@/components/tally/TallyApp';
+import { BRAND_EMBLEM } from '@/lib/brand';
 
 createRoot(document.getElementById('root')!).render(
   <div className="tally-root">
-    <TallyApp userKey="local" mode="local" brand="Harness Garments" user={{ name: 'Guest', email: '' }} />
+    <TallyApp
+      userKey="local"
+      mode="local"
+      brand="Harness Garments"
+      logo={BRAND_EMBLEM.src}
+      user={{ name: 'Guest', email: '' }}
+    />
   </div>,
 );
