@@ -145,6 +145,17 @@ test.describe('tally chrome', () => {
     await expect(page.getByTestId('t-gateway')).toBeVisible();
   });
 
+  test('Gateway Q: Quit asks first, also with no company open', async ({ page }) => {
+    await openTally(page);
+    await expect(page.getByTestId('t-gateway')).toBeVisible();
+    await press(page, 'q');
+    const box = page.getByTestId('t-confirm');
+    await expect(box).toContainText('Quit ?');
+    await press(page, 'n');
+    await expect(box).toBeHidden();
+    await expect(page.getByTestId('t-gateway')).toBeVisible();
+  });
+
   test('top menu opens under its item and closes with Esc; right-bar alternates fly out', async ({
     page,
   }) => {

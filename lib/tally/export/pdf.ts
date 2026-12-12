@@ -21,6 +21,7 @@
 import { PDFDocument, StandardFonts, type PDFFont, type PDFPage } from 'pdf-lib';
 import QRCode from 'qrcode';
 import { pdfSafe } from '@/lib/pdf/layout';
+import { qrEncode, qrRuns, type QrCode } from './qr';
 import { boldRowSet, cellText, classify, type Cell, type CompanyHeader, type ReportTable } from './table';
 
 export const PDF_MIME = 'application/pdf';
@@ -468,6 +469,10 @@ export interface InvoicePrint {
   remarks?: string;
   pan?: string;
   bank?: { name?: string; accountNo?: string; branchIfsc?: string; holder?: string };
+  /** (lut) Rule 46 endorsement, e.g. "SUPPLY MEANT FOR EXPORT UNDER LUT NO. … WITHOUT PAYMENT OF INTEGRATED TAX". */
+  endorsement?: string;
+  /** (upi) Payment QR: the upi:// link, "Scan to pay Rs. … via any UPI app" and the UPI ID. */
+  upi?: { uri: string; text: string; vpa: string };
   declaration: string;
   signatoryFor: string;
   footer: string;
@@ -561,6 +566,22 @@ function drawQr(c: Canvas, text: string, x: number, yTop: number, size: number):
   } catch {
     // A QR that cannot be encoded is left out; the IRN is printed as text.
   }
+}
+
+/**
+ * A QR code (lib/tally/export/qr.ts) as filled rectangles, one per horizontal run of dark
+ * modules, inside a `size` square that includes the 4-module quiet zone.
+ */
+function drawQrCode(c: Canvas, code: QrCode, x: number, yTop: number, size: number): void {
+  const cell = size / (code.size + 8);
+  const parts: string[] = ['0 g'];
+  for (const r of qrRuns(code))
+    parts.push(
+      // +0.01 high: no hairline seam between rows in any viewer.
+      `${n2(x + (r.col + 4) * cell)} ${n2(yTop - (r.row + 5) * cell)} ${n2(r.len * cell)} ${n2(cell + 0.01)} re`,
+    );
+  parts.push('f');
+  c.raw(parts.join('\n'));
 }
 
 function blockHeight(f: Flow, lines: { text: string; font: FontKey }[], width: number): number {
@@ -883,6 +904,7 @@ function drawInvoice(f: Flow, inv: InvoicePrint): void {
   // Foot: tax in words, remarks, PAN, bank details, declaration, signatory.
   const half = W / 2 - 8;
   const leftLines: { text: string; font: FontKey }[] = [];
+  if (inv.endorsement) leftLines.push({ text: inv.endorsement, font: 'B' });
   if (inv.taxInWords) leftLines.push({ text: `Tax Amount (in words) : ${inv.taxInWords}`, font: 'B' });
   if (inv.remarks) leftLines.push({ text: `Remarks : ${inv.remarks}`, font: 'R' });
   if (inv.pan) leftLines.push({ text: `Company's PAN : ${inv.pan}`, font: 'B' });
@@ -895,9 +917,28 @@ function drawInvoice(f: Flow, inv: InvoicePrint): void {
     if (inv.bank.branchIfsc)
       bankLines.push({ text: `Branch & IFS Code : ${inv.bank.branchIfsc}`, font: 'R' });
   }
+  // (upi) Payment QR at the left of the bank details.
+  let qr: QrCode | null = null;
+  if (inv.upi)
+    try {
+      qr = qrEncode(inv.upi.uri);
+    } catch {
+      qr = null; // too long to encode: no QR
+    }
+  const qrSize = 84;
+  const upiLines: { text: string; font: FontKey }[] =
+    qr && inv.upi
+      ? [
+          { text: inv.upi.text, font: 'B' },
+          { text: `UPI ID : ${inv.upi.vpa}`, font: 'R' },
+        ]
+      : [];
   const declLines = f.wrap(inv.declaration, 'R', 6.8, half, 4);
   const upper = Math.max(blockHeight(f, leftLines, W - 8), 0);
-  const middle = Math.max(blockHeight(f, bankLines, half), 0);
+  const middle = Math.max(
+    blockHeight(f, bankLines, half),
+    qr ? Math.max(qrSize, blockHeight(f, upiLines, half - qrSize - 4)) + 2 : 0,
+  );
   const signH = LH * (declLines.length + 1) + 30;
   const footH = upper + middle + signH + 14;
   f.ensure(footH + 14);
@@ -905,10 +946,13 @@ function drawInvoice(f: Flow, inv: InvoicePrint): void {
   c().box(L, fTop - footH, W, footH);
   let fy = fTop - 2;
   fy -= drawLines(f, leftLines, L + 4, fy, W - 8);
-  if (bankLines.length) {
-    drawLines(f, bankLines, L + W / 2 + 4, fy, half);
-    fy -= middle;
+  if (bankLines.length) drawLines(f, bankLines, L + W / 2 + 4, fy, half);
+  if (qr) {
+    drawQrCode(c(), qr, L + 2, fy, qrSize);
+    const textH = blockHeight(f, upiLines, half - qrSize - 4);
+    drawLines(f, upiLines, L + qrSize + 4, fy - (qrSize - textH) / 2, half - qrSize - 4);
   }
+  if (bankLines.length || qr) fy -= middle;
   fy -= 6;
   c().text(L + 4, fy - LH + 2, 'Declaration', 'B', 6.8);
   c().line(L + 4, fy - LH + 1, L + 4 + f.w('Declaration', 'B', 6.8), fy - LH + 1, 0.4);

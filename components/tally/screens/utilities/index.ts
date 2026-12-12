@@ -5,8 +5,10 @@
  */
 import type { GotoEntry, ScreenRegistry } from '../../core/screens';
 import { BankingMenu, BankReconciliation, ChequeRegister, DepositSlip, PostDatedSummary } from './Banking';
+import { ChequePrinting } from './ChequePrint';
 import { DataBackup, DataRepair, DataRestore, DataSync } from './DataScreens';
 import { HelpAbout, HelpShortcuts } from './Help';
+import { FeatureGuide } from './help/FeatureGuide';
 import { DataExport, DataImport, exportTitle, importTitle } from './ImportExport';
 import { CompanyFeaturesScreen, ConfigureScreen } from './Settings';
 
@@ -22,6 +24,11 @@ export const screens: ScreenRegistry = {
     component: ChequeRegister,
     needsCompany: true,
   },
+  'utility.cheque-printing': {
+    title: (p: { ledgerId?: string }) => (p.ledgerId ? 'Cheque Printing' : 'Select Bank'),
+    component: ChequePrinting,
+    needsCompany: true,
+  },
   'utility.post-dated': { title: 'Post-Dated Summary', component: PostDatedSummary, needsCompany: true },
   'utility.deposit-slip': {
     title: (p: { ledgerId?: string }) => (p.ledgerId ? 'Deposit Slip' : 'Select Bank'),
@@ -35,6 +42,7 @@ export const screens: ScreenRegistry = {
   'data.import': { title: importTitle, component: DataImport },
   'data.export': { title: exportTitle, component: DataExport, needsCompany: true },
   'help.shortcuts': { title: 'Keyboard Shortcuts', component: HelpShortcuts },
+  'help.features': { title: 'Feature Guide', component: FeatureGuide },
   'help.about': { title: 'About', component: HelpAbout },
   features: { title: 'Company Features', component: CompanyFeaturesScreen, needsCompany: true },
   configure: { title: 'Configuration', component: ConfigureScreen, needsCompany: true },
@@ -53,6 +61,12 @@ export const gotoEntries: GotoEntry[] = [
     group: 'Utilities',
     screen: 'utility.cheque-register',
     keywords: 'cheque bank instrument',
+  },
+  {
+    label: 'Cheque Printing',
+    group: 'Utilities',
+    screen: 'utility.cheque-printing',
+    keywords: 'cheque print bank payment cts a/c payee',
   },
   {
     label: 'Post-Dated Summary',
@@ -131,5 +145,11 @@ export const gotoEntries: GotoEntry[] = [
     keywords: 'f12 single entry dr cr narration vertical',
   },
   { label: 'Keyboard Shortcuts', group: 'Help', screen: 'help.shortcuts', keywords: 'keys hotkeys f1 help' },
+  {
+    label: 'Feature Guide',
+    group: 'Help',
+    screen: 'help.features',
+    keywords: 'help guide features how to what is manual',
+  },
   { label: 'About', group: 'Help', screen: 'help.about', keywords: 'version' },
 ];

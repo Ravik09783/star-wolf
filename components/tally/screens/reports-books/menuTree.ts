@@ -129,6 +129,13 @@ export const MORE_MENUS: Record<string, MoreMenu> = {
       { label: 'Payables', hotkey: 'p', screen: 'report.outstanding', params: { kind: 'payables' } },
       pick('Ledger', 'ledger', 'report.outstanding', 'l', { kind: 'ledger' }),
       pick('Group', 'group', 'report.outstanding', 'g', { kind: 'group' }),
+      { label: 'Credit Limits', hotkey: 'c', screen: 'report.credit-limits' },
+      {
+        label: 'Reminder Letters',
+        hotkey: 'm',
+        screen: 'report.outstanding',
+        params: { kind: 'receivables', overdueOnly: true },
+      },
       { type: 'gap' },
       { label: 'Quit', hotkey: 'q', screen: '__quit__' },
     ],
@@ -331,6 +338,9 @@ export const MORE_MENUS: Record<string, MoreMenu> = {
       { label: 'GSTR-2A', hotkey: 'a', screen: 'report.gstr2a' },
       { label: 'GSTR-2B', hotkey: 'b', screen: 'report.gstr2b' },
       { label: 'GSTR-9', hotkey: '9', screen: 'report.gstr9' },
+      // Composition dealers (adv-gst): quarterly statement-cum-challan and annual return.
+      { label: 'CMP-08', hotkey: '8', screen: 'report.cmp08' },
+      { label: 'GSTR-4', hotkey: 'g', screen: 'report.gstr4' },
       { label: 'HSN/SAC Summary', hotkey: 'h', screen: 'report.gst-hsn' },
       // gst-filing: portal JSON of GSTR-1 / GSTR-3B, filing status, stat payment challans.
       { label: 'GST Returns – Export JSON', hotkey: 'j', screen: 'gst.filing', params: { ret: 'R1' } },

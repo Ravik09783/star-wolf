@@ -1,0 +1,91 @@
+/* Credit Limits report and Reminder Letters (reports-books/CreditLimits.tsx, ReminderLetters.tsx). */
+
+.t-report-row.t-rb-exceeded:not(.is-active) {
+  background: #fde2e1;
+  color: #8a1010;
+}
+
+/* ------------------------------------------------------ reminder letter */
+.t-print-doc.t-rl-letter {
+  margin-bottom: 16px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.t-rl-letter p {
+  margin: 0 0 10px;
+}
+.t-rl-head {
+  text-align: center;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #000;
+  font-size: 12px;
+}
+.t-rl-company {
+  font-size: 19px;
+  font-weight: 700;
+}
+.t-rl-date {
+  text-align: right;
+  margin-bottom: 8px;
+}
+.t-rl-to {
+  margin-bottom: 12px;
+}
+.t-rl-subject {
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.t-rl-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 4px 0 14px;
+  font-size: 12px;
+}
+.t-rl-table th,
+.t-rl-table td {
+  border-bottom: 1px solid #999;
+  padding: 3px 6px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.t-rl-table thead th {
+  border-top: 1px solid #000;
+  border-bottom: 1px solid #000;
+}
+.t-rl-table tfoot td {
+  font-weight: 700;
+  border-top: 1px solid #000;
+  border-bottom: 1px solid #000;
+}
+.t-rl-table .is-num {
+  text-align: right;
+  white-space: nowrap;
+}
+.t-rl-sign {
+  margin-top: 18px;
+}
+
+@media print {
+  .t-print-doc.t-rl-letter {
+    break-after: page;
+    margin: 0 !important;
+  }
+  .t-print-doc.t-rl-letter:last-child {
+    break-after: auto;
+  }
+  .t-rl-table tr {
+    break-inside: avoid;
+  }
+}
+
+/* Print layer toolbar that wraps on phones (all buttons and ✕ stay on screen). */
+.t-print-toolbar.t-print-toolbar--wrap {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.t-print-toolbar--wrap .t-print-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-left: auto;
+}

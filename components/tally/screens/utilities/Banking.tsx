@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * Banking (Gateway → Banking): Bank Reconciliation, Cheque Register,
- * Post-Dated Summary, Deposit Slip, and the "Select Bank" picker they share.
+ * Banking (Gateway → Banking): Bank Reconciliation, Cheque Printing (ChequePrint.tsx),
+ * Cheque Register, Post-Dated Summary, Deposit Slip, and the "Select Bank" picker they share.
  */
 import './utilities.css';
 import { useMemo, useRef, useState } from 'react';
@@ -15,7 +15,7 @@ import {
   round2,
 } from '@/lib/tally/format';
 import type { ISODate, TallyRecord } from '@/lib/tally/types';
-import { useBooks, useButtons, useNav, useTally, useTitle } from '../../core/app';
+import { useBooks, useButtons, useLeaveGuard, useNav, useTally, useTitle } from '../../core/app';
 import { useReportExport, type ExportTable } from '../../core/export';
 import { useKeys } from '../../core/keys';
 import { DialogFrame } from '../../ui/Dialog';
@@ -45,6 +45,7 @@ export function BankingMenu() {
         action: () => nav.push('data.import', { type: 'bank' }),
       },
       { type: 'header', label: 'BANKING ACTIVITIES' },
+      { label: 'Cheque Printing', hotkey: 'h', action: () => nav.push('utility.cheque-printing') },
       { label: 'Cheque Register', hotkey: 'c', action: () => nav.push('utility.cheque-register') },
       { label: 'Post-Dated Summary', hotkey: 'p', action: () => nav.push('utility.post-dated') },
       { label: 'Deposit Slip', hotkey: 'd', action: () => nav.push('utility.deposit-slip') },
@@ -183,6 +184,8 @@ function BrsView({ ledgerId }: { ledgerId: string }) {
   const asOn = app.period.to;
   const [cursor, setCursor] = useState(0);
   const [edits, setEdits] = useState<Map<string, ISODate | null>>(() => new Map());
+  // Ctrl+Q / Ctrl+G / Ctrl+F3 ask before dropping bank dates that are not saved yet.
+  useLeaveGuard(edits.size > 0);
   const [showReconciled, setShowReconciled] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -543,6 +546,8 @@ function BrsConfig({ initial, onDone }: { initial: boolean; onDone: (v: boolean 
 
 interface ChequeRow extends BankLine {
   bank: string;
+  /** Cheque printed on (Cheque Printing). */
+  printedOn: ISODate | null;
 }
 
 const CHEQUE_COLUMNS: VColumn[] = [
@@ -553,6 +558,7 @@ const CHEQUE_COLUMNS: VColumn[] = [
   { key: 'instNo', label: 'Instrument No.', width: 110 },
   { key: 'instDate', label: 'Instrument Date', width: 105 },
   { key: 'bankDate', label: 'Bank Date', width: 90 },
+  { key: 'printed', label: 'Printed', width: 82 },
   { key: 'issued', label: 'Issued', width: 115, align: 'right' },
   { key: 'received', label: 'Received', width: 115, align: 'right' },
 ];
@@ -580,7 +586,8 @@ function ChequeRegisterView({ ledgerId }: { ledgerId: string }) {
       for (const l of bankLines(books, b.id)) {
         if (l.date < from || l.date > to) continue;
         if (l.transactionType !== 'Cheque' && !l.instrumentNo) continue;
-        out.push({ ...l, bank: b.data.name });
+        const entry = books.voucherById.get(l.voucherId)?.data.ledgerEntries.find((e) => e.id === l.entryId);
+        out.push({ ...l, bank: b.data.name, printedOn: entry?.chequePrintedOn ?? null });
       }
     }
     return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
@@ -630,6 +637,7 @@ function ChequeRegisterView({ ledgerId }: { ledgerId: string }) {
       'Instrument No.',
       'Instrument Date',
       'Bank Date',
+      'Cheque Printed',
       'Issued',
       'Received',
     ],
@@ -642,6 +650,7 @@ function ChequeRegisterView({ ledgerId }: { ledgerId: string }) {
       r.instrumentNo,
       formatDate(r.instrumentDate),
       formatDate(r.bankDate),
+      formatDate(r.printedOn),
       r.amount < 0 ? -r.amount : null,
       r.amount > 0 ? r.amount : null,
     ]),
@@ -682,6 +691,8 @@ function ChequeRegisterView({ ledgerId }: { ledgerId: string }) {
               return formatDate(r.instrumentDate);
             case 'bankDate':
               return r.bankDate ? formatDate(r.bankDate) : <span className="t-muted">Not cleared</span>;
+            case 'printed':
+              return r.printedOn ? formatDate(r.printedOn) : '';
             case 'issued':
               return r.amount < 0 ? formatAmount(-r.amount) : '';
             case 'received':

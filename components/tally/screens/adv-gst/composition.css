@@ -1,0 +1,15 @@
+/* Composition-scheme returns (CMP-08, GSTR-4): the "not a composition dealer" notice. */
+
+.t-cmp-notice {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: calc(var(--t-u) * 6) var(--t-pad);
+  line-height: var(--t-row);
+  background: var(--t-body-bg);
+}
+
+.t-cmp-notice p {
+  max-width: 72ch;
+  margin: 0 0 calc(var(--t-u) * 4);
+}

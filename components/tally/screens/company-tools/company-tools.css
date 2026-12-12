@@ -236,6 +236,13 @@
 .t-ct-receipt .t-ct-r-center {
   text-align: center;
 }
+/* (upi) Payment QR under the receipt, centred with its caption below. */
+.t-ct-receipt .t-ct-r-upi {
+  flex-direction: column;
+  gap: 2mm;
+  margin-top: 3mm;
+  text-align: center;
+}
 .t-ct-receipt .t-ct-r-title {
   text-align: center;
   font-weight: 700;

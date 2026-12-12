@@ -365,3 +365,16 @@
     width: calc(100vw - 8px);
   }
 }
+
+/* Cheque Printing Configuration grid (ChequeConfig.tsx): field | left | top | width (mm). */
+.t-mgrid-head.t-chq-grid,
+.t-mgrid-row.t-chq-grid {
+  grid-template-columns: minmax(10em, 1fr) 6em 6em 6em;
+}
+@media (max-width: 600px) {
+  .t-mgrid-head.t-chq-grid,
+  .t-mgrid-row.t-chq-grid {
+    grid-template-columns: minmax(0, 1fr) 3.6em 3.6em 3.6em;
+    gap: 0 4px;
+  }
+}

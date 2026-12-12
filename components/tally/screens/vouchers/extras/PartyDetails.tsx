@@ -15,6 +15,13 @@ import { useMemo, useState } from 'react';
 import { GST_STATE_CODES, INDIAN_STATES } from '@/lib/tally/defaults';
 import type { Books } from '@/lib/tally/engine/books';
 import { stateFromGstin } from '@/lib/tally/engine/gst';
+import {
+  EXPORT_TYPE_LABEL,
+  exportKindOf,
+  exportTypeFor,
+  lutWarning,
+  type ExportType,
+} from '@/lib/tally/engine/lut';
 import type { GstRegistrationType, Voucher } from '@/lib/tally/types';
 import { useTally } from '../../../core/app';
 import { keyDispatcher } from '../../../core/keys';
@@ -53,6 +60,13 @@ const COUNTRY_OPTIONS: PopOption[] = [
   'United Kingdom',
   'United States of America',
 ].map((c) => ({ id: c, label: c }));
+
+const EXPORT_OPTIONS: PopOption[] = (Object.keys(EXPORT_TYPE_LABEL) as ExportType[]).map((k) => ({
+  id: k,
+  label: EXPORT_TYPE_LABEL[k],
+}));
+/** Place of supply of an export with payment of IGST (GST portal POS 96): never intra-state. */
+const EXPORT_PLACE = 'Other Countries';
 
 const GSTIN_RE = /^[0-9]{2}[A-Z0-9]{13}$/;
 const validateGstin = (v: string) =>
@@ -114,6 +128,29 @@ export function PartyDetailsDialog({
   const setP = (patch: Partial<Party>) => setParty((p) => ({ ...p, ...patch }));
   const setD = (patch: Partial<Dispatch>) => setDispatch((d) => ({ ...d, ...patch }));
   const stateOptions = useMemo(() => STATE_OPTIONS, []);
+
+  // (lut) Export / SEZ sale: under LUT / bond (no IGST) or with payment of IGST.
+  const base = books.voucherTypes.get(voucher.voucherTypeId)?.data.base;
+  const exportKind =
+    books.data.features.gst && (base === 'Sales' || base === 'Credit Note')
+      ? exportKindOf(books, voucher.partyLedgerId, party)
+      : null;
+  const exportType = exportKind ? exportTypeFor(books.data, party, voucher.date) : null;
+  const lutNote = exportType === 'lut' ? lutWarning(books.data, voucher.date) : null;
+  const setExportType = (v: string | null) => {
+    const t = (v as ExportType | null) ?? undefined;
+    const companyState = (books.data.state || stateFromGstin(books.data.gstin) || '').toLowerCase();
+    const pos = (party.placeOfSupply ?? '').toLowerCase();
+    setP({
+      exportType: t,
+      // An export with IGST is an inter-state supply even without an Indian place of supply.
+      ...(t === 'igst' && exportKind === 'export' && (!pos || pos === companyState)
+        ? { placeOfSupply: EXPORT_PLACE }
+        : {}),
+    });
+    const warn = t === 'lut' ? lutWarning(books.data, voucher.date) : null;
+    if (warn) app.notify(warn, 'error');
+  };
 
   const clean = <T extends object>(o: T): T => {
     const out: Record<string, unknown> = {};
@@ -313,6 +350,23 @@ export function PartyDetailsDialog({
                   onChange={(v) => setP({ placeOfSupply: v ?? '' })}
                 />
               </FieldRow>
+              {exportKind ? (
+                <FieldRow label={exportKind === 'sez' ? 'SEZ Supply' : 'Export Type'} labelWidth={LW}>
+                  <PopupSelect
+                    label="Export Type"
+                    title="Export Types"
+                    value={exportType}
+                    options={EXPORT_OPTIONS}
+                    testId="t-pd-export"
+                    onChange={setExportType}
+                  />
+                </FieldRow>
+              ) : null}
+              {lutNote ? (
+                <div className="t-x-lut-warn" data-testid="t-pd-lut-warn">
+                  {lutNote}
+                </div>
+              ) : null}
             </FormSection>
             <FormSection title="Consignee (Ship to)">
               {text('Consignee', party.consigneeName, (v) => setP({ consigneeName: v }), 't-pd-cname')}

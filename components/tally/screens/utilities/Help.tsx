@@ -1,220 +1,162 @@
 'use client';
 
 /**
- * Help (F1): Keyboard Shortcuts (filter as you type) and About.
+ * Help (F1): Keyboard Shortcuts and About. The Feature Guide lives in ./help/FeatureGuide.
+ *
+ * Keyboard Shortcuts (Ctrl+F1, F1 → K): opened from a screen (help/open.ts) it starts with
+ * "Keys on this screen: <title>" — that screen's button bar and the key groups for its kind —
+ * then every shortcut (help/shortcuts.ts). Type to filter; Up / Down move; Enter (or a click)
+ * opens the highlighted key's explanation; Alt+F1 opens them all.
  */
 import './utilities.css';
 import { useMemo, useRef, useState } from 'react';
 import { formatDateWithDay } from '@/lib/tally/format';
 import { useButtons, useStoreVersion, useTally } from '../../core/app';
 import { useReportExport } from '../../core/export';
-import { useKeys } from '../../core/keys';
+import type { ScreenProps } from '../../core/screens';
 import { InfoRows } from './fields';
+import { filterShortcuts, keyText, keysOnScreen, type HelpFrom } from './help/shortcuts';
+import type { Shortcut, ShortcutGroup } from './help/types';
+import { HelpFind, HowItWorks, useHelpList } from './help/ui';
 
-export interface ShortcutGroup {
+export { SHORTCUTS } from './help/shortcuts';
+export type { ShortcutGroup } from './help/types';
+
+interface Section {
+  id: 'screen' | 'all';
   title: string;
-  items: [key: string, action: string][];
+  groups: ShortcutGroup[];
 }
 
-/** TallyPrime keyboard shortcuts as implemented here (UI spec §4). */
-export const SHORTCUTS: ShortcutGroup[] = [
-  {
-    title: 'Global / navigation',
-    items: [
-      ['Enter', 'Accept the field and move to the next; open the selected menu item; drill down in reports'],
-      ['Esc', 'Go back / close the screen (asks "Quit?" when there are unsaved changes)'],
-      ['Ctrl+Q', 'Quit the screen'],
-      ['Ctrl+A', 'Accept / save the screen'],
-      ['Up / Down', 'Previous / next field or line'],
-      ['Tab / Shift+Tab', 'Next / previous field'],
-      ['Home / End, PgUp / PgDn', 'First / last line of a list; scroll reports'],
-      ['Ctrl+Home / Ctrl+End', 'First / last field or line'],
-      ['Backspace', 'Delete typed text; on an empty field, go back to the previous field'],
-      ['Hot-key letter', 'Open the menu item whose letter is highlighted (Gateway, menus)'],
-      ['Alt+C', 'Create a master from a list ("List of …")'],
-      ['Ctrl+S', 'Save all changes (to the cloud when signed in)'],
-    ],
-  },
-  {
-    title: 'Top menu',
-    items: [
-      ['Alt+K', 'K: Company — create, alter, select, shut, features'],
-      ['Alt+Y', 'Y: Data — backup, restore, repair, synchronisation'],
-      ['Alt+Z', 'Z: Exchange — save to / get latest from the cloud'],
-      ['Alt+G', 'G: Go To — open any report or screen'],
-      ['Ctrl+G', 'Switch To — like Go To, closing the current screen'],
-      ['Alt+O', 'O: Import — Open Tally File (XML), masters, transactions, bank statement'],
-      ['Alt+E', 'E: Export menu'],
-      ['Ctrl+E', 'Export the current report (CSV, Excel, JSON, PDF)'],
-      ['Alt+M', 'M: Share menu'],
-      ['Ctrl+M', 'E-mail / share the current report'],
-      ['Ctrl+Alt+W', 'WhatsApp the current report'],
-      ['Alt+P', 'P: Print menu'],
-      ['Ctrl+P', 'Print the current report or voucher'],
-      ['F1', 'Help menu'],
-      ['F11', 'Company Features'],
-      ['F12', 'Configure'],
-    ],
-  },
-  {
-    title: 'Company, date and period',
-    items: [
-      ['F2', 'Change the current date'],
-      ['Alt+F2', 'Change the period'],
-      ['F3', 'Select / change company'],
-      ['Ctrl+F3', 'Shut the current company'],
-      ['F10', 'Other vouchers / other masters'],
-    ],
-  },
-  {
-    title: 'Opening vouchers',
-    items: [
-      ['F4', 'Contra'],
-      ['F5', 'Payment'],
-      ['F6', 'Receipt'],
-      ['F7', 'Journal'],
-      ['F8', 'Sales'],
-      ['F9', 'Purchase'],
-      ['Alt+F5', 'Debit Note'],
-      ['Alt+F6', 'Credit Note'],
-      ['Alt+F7', 'Stock Journal'],
-      ['Alt+F8', 'Delivery Note'],
-      ['Alt+F9', 'Receipt Note'],
-      ['Ctrl+F5', 'Rejection Out'],
-      ['Ctrl+F6', 'Rejection In'],
-      ['Ctrl+F7', 'Physical Stock'],
-      ['Ctrl+F8', 'Sales Order'],
-      ['Ctrl+F9', 'Purchase Order'],
-      ['Ctrl+F4', 'Payroll'],
-      ['F10', 'Other vouchers list'],
-    ],
-  },
-  {
-    title: 'Voucher and master entry',
-    items: [
-      ['Ctrl+A', 'Save the voucher or master'],
-      ['Ctrl+H', 'Change mode (Item / Accounting Invoice / As Voucher; Single ↔ Double entry)'],
-      ['Alt+C', 'Create a master from a field'],
-      ['Ctrl+Enter', 'Alter the master in the current field'],
-      ['Alt+D', 'Delete the voucher / master (alteration)'],
-      ['Alt+X', 'Cancel the voucher'],
-      ['Ctrl+D', 'Remove the current item / ledger line'],
-      ['Ctrl+R', 'Repeat the narration of the previous voucher of this type'],
-      ['Alt+R', 'Repeat the narration of this party'],
-      ['Ctrl+T', 'Mark the voucher post-dated'],
-      ['Ctrl+L', 'Mark the voucher optional'],
-      ['Ctrl+I', 'More details'],
-      ['Alt+A', 'GST tax analysis'],
-      ['Page Up / Page Down', 'Previous / next voucher or master'],
-      ['Y / N', 'Answer the "Accept?" / "Quit?" box (Enter = Yes, Esc = No)'],
-      ['D / C (or B / T)', 'Set the Dr / Cr side in the Dr/Cr column'],
-    ],
-  },
-  {
-    title: 'Reports',
-    items: [
-      ['Enter', 'Drill down (last level opens the voucher / master)'],
-      ['Esc', 'Go back one level'],
-      ['Alt+F1 / Alt+F5', 'Detailed / condensed'],
-      ['Shift+Enter', 'Expand / collapse the selected line'],
-      ['F4', 'Change the context (voucher type, group, ledger …)'],
-      ['F5 – F10', 'Report views (ledger-wise, monthly, valuation …)'],
-      ['Ctrl+B', 'Basis of values'],
-      ['Ctrl+H', 'Change view'],
-      ['Ctrl+J', 'Exception reports'],
-      ['Ctrl+F', 'Apply filter'],
-      ['Alt+C / Alt+A / Alt+D / Alt+N', 'New / alter / delete / auto column'],
-      ['Alt+A / Alt+I / Alt+2', 'Add / insert / duplicate voucher'],
-      ['Ctrl+R / Ctrl+U / Alt+U', 'Hide line / restore last / restore all'],
-      ['Space', 'Select / deselect a line'],
-      ['Ctrl+Space', 'Select all'],
-      ['+ / −', 'Next / previous date, ledger or report'],
-      ['F12', 'Configure the report'],
-      ['Ctrl+E / Ctrl+M / Ctrl+P', 'Export / e-mail / print the report'],
-    ],
-  },
-  {
-    title: 'Banking',
-    items: [
-      ['F4', 'Change the bank (Bank Reconciliation, Cheque Register, Deposit Slip)'],
-      ['Enter / Up / Down', 'Move between bank dates (Bank Reconciliation)'],
-      ['Alt+S', 'Set the bank date from the voucher / instrument date'],
-      ['Alt+O', 'Import a bank statement and match it'],
-      ['Ctrl+Enter', 'Open the voucher of the line'],
-      ['F12', 'Show / hide reconciled transactions'],
-      ['Ctrl+A', 'Save the bank dates'],
-    ],
-  },
-];
+interface Row {
+  id: string;
+  item: Shortcut;
+  group: ShortcutGroup;
+}
 
-export function HelpShortcuts() {
+export function HelpShortcuts({ params }: ScreenProps<{ from?: HelpFrom }>) {
+  const from = params.from;
+  const screenGroups = useMemo(() => (from ? keysOnScreen(from) : []), [from]);
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
+  const [detailed, setDetailed] = useState(false);
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
-  const groups = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return SHORTCUTS;
-    return SHORTCUTS.map((g) => ({
-      ...g,
-      items: g.items.filter(
-        ([k, a]) =>
-          k.toLowerCase().includes(q) || a.toLowerCase().includes(q) || g.title.toLowerCase().includes(q),
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const sections = useMemo<Section[]>(() => {
+    const all: Section = { id: 'all', title: from ? 'All shortcuts' : '', groups: filterShortcuts(query) };
+    if (!from) return [all];
+    return [
+      {
+        id: 'screen',
+        title: `Keys on this screen: ${from.title}`,
+        groups: filterShortcuts(query, screenGroups),
+      },
+      all,
+    ];
+  }, [from, query, screenGroups]);
+  const rows = useMemo<Row[]>(
+    () =>
+      sections.flatMap((s) =>
+        s.groups.flatMap((group) =>
+          group.items.map((item, i) => ({ id: `${s.id}:${group.id}:${i}`, item, group })),
+        ),
       ),
-    })).filter((g) => g.items.length);
-  }, [query]);
-  const count = groups.reduce((n, g) => n + g.items.length, 0);
+    [sections],
+  );
+  const index = useMemo(() => new Map(rows.map((r, i) => [r.id, i])), [rows]);
+
+  const toggle = (id: string | undefined) => {
+    if (!id) return;
+    setOpened((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  };
+
+  const list = useHelpList({
+    query,
+    onQuery: setQuery,
+    count: rows.length,
+    inputRef,
+    listRef,
+    onKey: (k, active) => {
+      if (k.combo === 'Enter') {
+        toggle(rows[active]?.id);
+        return true;
+      }
+      if (k.combo === 'Alt+F1') {
+        setDetailed((d) => !d);
+        return true;
+      }
+      return false;
+    },
+  });
 
   useButtons([
     { key: 'F2', label: 'Date' },
     { key: 'F3', label: 'Company' },
+    { key: 'Alt+F1', label: detailed ? 'Condensed' : 'Detailed', action: () => setDetailed((d) => !d) },
   ]);
-  useKeys((k) => {
-    if (k.combo === 'Esc' && query) {
-      setQuery('');
-      return true;
-    }
-    if (k.char && !k.inInput) {
-      inputRef.current?.focus();
-      setQuery((q) => q + k.char);
-      return true;
-    }
-    return false;
-  });
   useReportExport(() => ({
     title: 'Keyboard Shortcuts',
-    columns: ['Context', 'Key', 'Action'],
-    rows: groups.flatMap((g) => g.items.map(([k, a]) => [g.title, k, a])),
+    columns: ['Context', 'Key', 'Action', 'How it works'],
+    rows: rows.map(({ item, group }) => [group.title, keyText(item), item.action, item.how.join(' ')]),
   }));
 
   return (
     <div className="t-shortcuts" data-testid="t-shortcuts">
-      <div className="t-shortcuts-search">
-        <span>Find</span>
-        <span className="t-colon">:</span>
-        <input
-          ref={inputRef}
-          className="t-input"
-          value={query}
-          autoFocus
-          placeholder="Type a key or an action, e.g. “Ctrl+E” or “export”"
-          aria-label="Find a shortcut"
-          onChange={(e) => setQuery(e.target.value)}
-          data-testid="t-shortcuts-find"
-        />
-        <span className="t-muted">{count} shortcut(s)</span>
-      </div>
-      <div className="t-shortcuts-list">
-        {groups.length === 0 ? <p className="t-ut-note">No shortcut matches “{query}”.</p> : null}
-        {groups.map((g) => (
-          <section key={g.title} className="t-shortcuts-group">
-            <div className="t-shortcuts-group-title">{g.title}</div>
-            {g.items.map(([k, a]) => (
-              <div key={`${g.title}${k}${a}`} className="t-shortcuts-row">
-                <span className="t-shortcuts-key">{k}</span>
-                <span>{a}</span>
-              </div>
-            ))}
-          </section>
-        ))}
+      <HelpFind
+        inputRef={inputRef}
+        query={query}
+        onQuery={list.setQuery}
+        count={rows.length}
+        noun="shortcut"
+        placeholder="Type a key or what you want to do, e.g. “Ctrl+E” or “delete”"
+        testId="t-shortcuts-find"
+      />
+      <div className="t-shortcuts-list" ref={listRef}>
+        {rows.length === 0 ? <p className="t-ut-note">No shortcut matches “{query}”.</p> : null}
+        {sections.map((s) =>
+          s.groups.length ? (
+            <section key={s.id} className="t-shortcuts-section" data-testid={`t-shortcuts-${s.id}`}>
+              {s.title ? <h2 className="t-shortcuts-section-title">{s.title}</h2> : null}
+              {s.groups.map((g) => (
+                <div key={g.id} className="t-shortcuts-group">
+                  <div className="t-shortcuts-group-title">{g.title}</div>
+                  {g.items.map((item, i) => {
+                    const id = `${s.id}:${g.id}:${i}`;
+                    const at = index.get(id) ?? -1;
+                    const on = at === list.active;
+                    const open = detailed || opened.has(id);
+                    return (
+                      <div
+                        key={id}
+                        role="button"
+                        tabIndex={-1}
+                        aria-expanded={open}
+                        className={`t-shortcuts-row ${on ? 'is-active' : ''} ${open ? 'is-open' : ''}`}
+                        data-testid="t-shortcuts-row"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          list.setActive(at);
+                          toggle(id);
+                        }}
+                      >
+                        <span className="t-shortcuts-key">{keyText(item)}</span>
+                        <span className="t-shortcuts-action">{item.action}</span>
+                        {open ? (
+                          <HowItWorks where={item.where ?? g.where} how={item.how} testId="t-shortcuts-how" />
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
+            </section>
+          ) : null,
+        )}
       </div>
     </div>
   );
@@ -248,8 +190,8 @@ export function HelpAbout() {
       />
       <p className="t-ut-note">
         TallyPrime and Tally.ERP 9 are trademarks of Tally Solutions Pvt. Ltd. This software is not made by or
-        affiliated with Tally Solutions. Press F1 → Keyboard Shortcuts for the list of keys. Press Esc to go
-        back.
+        affiliated with Tally Solutions. Press F1 → Keyboard Shortcuts for the keys and how they work, or F1 →
+        Feature Guide for what each feature is for. Press Esc to go back.
       </p>
     </div>
   );

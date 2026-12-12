@@ -64,6 +64,7 @@ import {
   panError,
 } from './logic';
 import { CurrencyOfLedgerField, useForexOpening } from '../forex/ledger';
+import { ChequeFields } from './ChequeConfig';
 import { LedgerStatFields } from '../tds/LedgerFields';
 
 const STATE_OPTIONS = withNone(
@@ -338,6 +339,17 @@ export function LedgerForm({ host, id, initialName, defaults }: MasterFormProps)
               </>
             ) : null}
 
+            {profile.debtor && !isPL && (books.data.config.useCreditLimits || data.creditLimit) ? (
+              <AmountInput
+                label="Credit limit"
+                value={data.creditLimit ?? null}
+                onChange={(v) => set('creditLimit', v && v > 0 ? round2(v) : undefined)}
+                disabled={ro}
+                labelWidth={LW}
+                testId="t-ledger-credit-limit"
+              />
+            ) : null}
+
             {features.costCentres && !isPL ? (
               <YesNoInput
                 label="Cost centres are applicable"
@@ -363,6 +375,14 @@ export function LedgerForm({ host, id, initialName, defaults }: MasterFormProps)
             {profile.bank ? (
               <FormSection title="Bank Account Details">
                 <BankFields bank={data.bank} setBank={setBank} ro={ro} />
+                <ChequeFields
+                  app={app}
+                  ledgerName={data.name}
+                  data={data}
+                  patch={patch}
+                  ro={ro}
+                  labelWidth={LW}
+                />
               </FormSection>
             ) : null}
 

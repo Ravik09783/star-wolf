@@ -42,6 +42,8 @@ export type KeyHandler = (key: KeyInfo) => boolean | void;
 
 /** Scope priorities: higher gets the key first (ties: most recently registered first). */
 export const PRIORITY = {
+  /** A button's own action on its key, when nothing else took the key (useButtons). */
+  buttons: -10,
   global: 0,
   screen: 10,
   form: 20,

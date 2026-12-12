@@ -4,7 +4,7 @@
  * Gateway of Tally: left information panel (current period, current date, the
  * companies with their date of last entry) and the main menu box (§3.1).
  */
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { lastVoucherDate, prewarmBooks } from '@/lib/tally/engine/books';
 import { formatDateWithDay, formatPeriod } from '@/lib/tally/format';
@@ -31,14 +31,21 @@ export function Gateway() {
     { key: 'F3', label: 'Company' },
   ]);
 
-  useKeys((k) => {
-    if (k.combo === 'Esc' || k.combo === 'Ctrl+Q') {
+  // Esc, Ctrl+Q and every "Quit" item: ask, then save what is still unsaved to the cloud before leaving.
+  const quit = useCallback(
+    () =>
       void app.confirm('Quit?').then((yes) => {
         if (!yes) return;
         if (app.store.dirtyCount() > 0 && app.mode === 'cloud') {
           void app.save().then(() => router.push('/admin'));
         } else router.push('/admin');
-      });
+      }),
+    [app, router],
+  );
+
+  useKeys((k) => {
+    if (k.combo === 'Esc' || k.combo === 'Ctrl+Q') {
+      quit();
       return true;
     }
     return false;
@@ -58,16 +65,11 @@ export function Gateway() {
           action: () => void loadSampleCompany(app, nav, 'two-years'),
         },
         { type: 'gap' },
-        { label: 'Quit', hotkey: 'q', action: () => router.push('/admin') },
+        { label: 'Quit', hotkey: 'q', action: quit },
       ];
     }
     // A Group Company has no vouchers: its Gateway offers the consolidated reports (company-tools).
-    if (app.company?.data.groupOf)
-      return groupGatewayItems(
-        app,
-        nav,
-        () => void app.confirm('Quit?').then((y) => y && router.push('/admin')),
-      );
+    if (app.company?.data.groupOf) return groupGatewayItems(app, nav, quit);
     return [
       { type: 'header', label: 'MASTERS' },
       { label: 'Create', hotkey: 'c', action: () => nav.push('masters.create') },
@@ -95,10 +97,10 @@ export function Gateway() {
       {
         label: 'Quit',
         hotkey: 'q',
-        action: () => void app.confirm('Quit?').then((y) => y && router.push('/admin')),
+        action: quit,
       },
     ];
-  }, [app, nav, router]);
+  }, [app, nav, quit]);
 
   // As in TallyPrime: the loaded companies, the current one first (F3 changes, Alt+F3 loads, Ctrl+F3 shuts).
   const loaded = new Set(app.loadedCompanies);

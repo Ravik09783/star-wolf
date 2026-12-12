@@ -5,7 +5,7 @@ One line per source file: name, line count (L), header-comment summary, exported
 files you need (with offset/limit for files over ~400 lines).
 
 Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.mjs`.
-1031 files. Skipped: public/, tests/fixtures/, generated types/database.ts.
+1073 files. Skipped: public/, tests/fixtures/, generated types/database.ts.
 
 ## .claude/hooks/
 
@@ -933,13 +933,13 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 ## components/tally/
 
 - `TallyApp.tsx` 252L — Root of /admin/tally. — exports: TallyApp
-- `menus.tsx` 268L — Top menu bar: K: Company, Y: Data, Z: Exchange, G: Go To, O: Import, E: Export, M: Share, P: Print, F1: Help. — exports: TOP_MENUS
+- `menus.tsx` 271L — Top menu bar: K: Company, Y: Data, Z: Exchange, G: Go To, O: Import, E: Export, M: Share, P: Print, F1: Help. — exports: TOP_MENUS
 
 ## components/tally/core/
 
-- `app.tsx` 695L — App-wide context for the Tally UI: the store, sync engine, selected company, current date / period, dialogs and the screen stack (navigat… — exports: useTally, useStoreVersion, useBooks, useMaybeBooks, useList, useNav, ScreenInstanceContext, useScreen, +16
+- `app.tsx` 708L — App-wide context for the Tally UI: the store, sync engine, selected company, current date / period, dialogs and the screen stack (navigat… — exports: useTally, useStoreVersion, useBooks, useMaybeBooks, useList, useNav, ScreenInstanceContext, useScreen, +16
 - `export.tsx` 103L — CONTRACT: report screens register the table they show, so the utilities area can export it (Ctrl+E / Alt+E → Current), print it (Ctrl+P /… — exports: useReportExport, getExportFor, useVoucherExport, getVoucherFor
-- `keys.tsx` 236L — Keyboard core for the Tally UI. — exports: PRIORITY, comboOf, keyDispatcher, ScreenActiveContext, useKeys, KeyLayer
+- `keys.tsx` 238L — Keyboard core for the Tally UI. — exports: PRIORITY, comboOf, keyDispatcher, ScreenActiveContext, useKeys, KeyLayer
 - `screens.ts` 75L — Screen registry types.
 
 ## components/tally/pwa/
@@ -959,12 +959,15 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 
 ## components/tally/screens/adv-gst/
 
+- `CompositionCmp08.tsx` 348L — FORM GST CMP-08, the composition dealer's quarterly statement-cum-challan: report.cmp08 {section?, from?, to?} (no section) Table 3: 1 ou… — exports: titleOfCmp08, Cmp08Screen, issueGroups
+- `CompositionGstr4.tsx` 247L — FORM GSTR-4, the composition dealer's annual return, for the financial year of the period: report.gstr4 {section?, from?, to?} (no sectio… — exports: titleOfGstr4, Gstr4Screen
+- `CompositionShared.tsx` 388L — Shared pieces of the composition-scheme returns (CMP-08, GSTR-4): columns, the "not a composition dealer" notice, F12 composition categor… — exports: CMP_COLS, amountCells, compositionViews, configureCategory, useCmpChrome, NotComposition, DocsView, IssuesView, +1
 - `EInvoice.tsx` 420L — e-Invoice register: report.einvoice {view?, from?, to?} view: 'pending' | 'generated' | 'cancelled' (default all) B2B / SEZ / export Sale… — exports: einvoiceTitle, EInvoiceScreen, openIrnDetails
 - `EwayBill.tsx` 506L — e-Way Bill register: report.eway-bill {view?, from?, to?} view: 'pending' | 'generated' | 'not-applicable' (default all) Sales / Purchase… — exports: ewayTitle, EwayBillScreen, openEwayDetails
 - `Gstr2.tsx` 555L — GSTR-2A / GSTR-2B reconciliation: report.gstr2a {section?, from?, to?} report.gstr2b {section?, from?, to?} Alt+O imports the JSON downlo… — exports: Gstr2aScreen, Gstr2bScreen
 - `Gstr9.tsx` 430L — GSTR-9 (annual return) for the financial year of the report period: report.gstr9 {section?, from?, to?} (no section) Pt II tables 4 / 5,… — exports: titleOfGstr9, Gstr9Screen
 - `RateSetup.tsx` 466L — GST Rate Setup: report.gst-rate-setup Stock groups → stock items (tree) and the sales / purchase ledgers, with HSN/SAC, taxability, GST r… — exports: GstRateSetupScreen
-- `index.ts` 63L — Advanced area "adv-gst": GST returns beyond GSTR-1 / GSTR-3B. — exports: screens, gotoEntries
+- `index.ts` 81L — Advanced area "adv-gst": GST returns beyond GSTR-1 / GSTR-3B. — exports: screens, gotoEntries
 - `shared.tsx` 234L — Shared pieces of the advanced GST screens (GSTR-2A/2B, GSTR-9, e-Way Bill, e-Invoice, GST Rate Setup). — exports: AMT, GST_REPORT_VIEWS, taxColumns, useFyPeriod, saveJson, rupees, Stat, confirmIssues, +16
 
 ## components/tally/screens/adv-inventory/
@@ -986,7 +989,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `GroupCompany.tsx` 261L — Group Company (company-tools): company.group { id? — exports: GroupCompanyScreen, GroupVoucherRefused, groupGatewayItems
 - `GroupReports.tsx` 610L — Consolidated reports of a Group Company (company-tools), one column per member + Total: group.balance-sheet { groupId?, member?, from?, to? — exports: groupReportTitle, GroupBalanceSheet, GroupProfitLoss, GroupTrialBalance, GroupGroupSummary, MemberLedger
 - `PosInvoice.tsx` 655L — POS invoice (company-tools): the entry screen of a Sales voucher type with "Use for POS invoicing" (vouchers/VoucherRouter sends it here;… — exports: PosInvoice, PosShortcut
-- `PosReceipt.tsx` 273L — 80 mm thermal-style POS receipt: a print preview in the shared voucher print layer (t-print-layer / t-print-doc, printed alone by its pri… — exports: receiptLines, openPosReceipt, receiptPdf
+- `PosReceipt.tsx` 325L — 80 mm thermal-style POS receipt: a print preview in the shared voucher print layer (t-print-layer / t-print-doc, printed alone by its pri… — exports: receiptLines, receiptUpi, openPosReceipt, receiptPdf
 - `PosRegister.tsx` 125L — report.pos-register { from?, to? — exports: PosRegister
 - `Split.tsx` 350L — data.split Split Company Data (Alt+Y → Split) company.from-masters Create Company from existing masters (Alt+K → Create → Alt+X, or the K… — exports: SplitCompany, CompanyFromMasters
 - `index.ts` 116L — Area "company-tools" (completion wave): company.group { id? — exports: screens, gotoEntries
@@ -994,7 +997,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 
 ## components/tally/screens/company/
 
-- `CompanyScreens.tsx` 646L — Company screens (UI spec §3.2–3.4): company.select Select Company (F3 / Alt+K → Select): "List of Companies" with type-to-filter, Create… — exports: companyNumber, CompanyCreate, CompanyAlter, CompanySelect, CompanyChange, CompanyShut
+- `CompanyScreens.tsx` 728L — Company screens (UI spec §3.2–3.4): company.select Select Company (F3 / Alt+K → Select): "List of Companies" with type-to-filter, Create… — exports: companyNumber, CompanyCreate, CompanyAlter, CompanySelect, CompanyChange, CompanyShut
 - `SyncConflicts.tsx` 223L — "Changed on another computer" — shown automatically when a save (auto-save or Ctrl+S → sync.save) reports conflicts: rows this computer e… — exports: SyncConflicts
 - `index.ts` 37L — exports: screens, gotoEntries
 - `loadSample.ts` 57L — "Load Sample Company": adds the sample garment manufacturer (masters and ~300 vouchers up to today, see lib/tally/sample.ts) as a new com… — exports: sampleCompanyName, loadSampleCompany
@@ -1015,7 +1018,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `index.ts` 42L — Area "export-tools" (completion wave): TallyPrime-grade downloads. — exports: screens, gotoEntries
 - `render.ts` 170L — export-tools: turning report tables into files (Excel .xlsx, PDF, CSV, JSON, XML, HTML) and saving / sharing them. — exports: FORMAT_CHOICES, MIME, ORIENTATION_CHOICES, companyHeader, printedOn, xlsxBytes, pdfBytes, tableToXml, +3
 - `screens.tsx` 854L — export-tools screens: export.others Alt+E → Others: tick several reports → one .xlsx (a sheet each), one combined PDF, or a .zip of separ… — exports: ExportOthers, MultiVoucherPrint, configureAutoBackups, AutoBackups
-- `voucherPdf.ts` 338L — Voucher / invoice PDFs: the content of the print preview (vouchers/extras/PrintVoucher.tsx) mapped onto the PDF writer's documents — tax… — exports: companyBank, voucherPrintDoc, vouchersPdf, voucherPdfName, shareVoucherPdf
+- `voucherPdf.ts` 340L — Voucher / invoice PDFs: the content of the print preview (vouchers/extras/PrintVoucher.tsx) mapped onto the PDF writer's documents — tax… — exports: companyBank, voucherPrintDoc, vouchersPdf, voucherPdfName, shareVoucherPdf
 
 ## components/tally/screens/forex/
 
@@ -1027,7 +1030,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 
 ## components/tally/screens/gateway/
 
-- `Gateway.tsx` 173L — Gateway of Tally: left information panel (current period, current date, the companies with their date of last entry) and the main menu bo… — exports: Gateway
+- `Gateway.tsx` 175L — Gateway of Tally: left information panel (current period, current date, the companies with their date of last entry) and the main menu bo… — exports: Gateway
 - `MastersMenu.tsx` 579L — "List of Masters" behind Gateway → Create / Alter / Chart of Accounts (the searchable selection list of §3.5), and the generic master pic… — exports: MASTER_KINDS, kindInfo, masterName, MastersCreate, MastersAlter, MastersChart, MasterPick
 - `index.ts` 25L — exports: screens, gotoEntries
 
@@ -1058,14 +1061,15 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 ## components/tally/screens/masters/
 
 - `ChartList.tsx` 675L — Chart of Accounts lists (`<kind>.list`): Groups as an indented tree under "♦ Primary", Ledgers grouped under their group, Voucher Types u… — exports: ChartList, GroupList, LedgerList, VoucherTypeList, CurrencyList, CostCategoryList, CostCentreList, BudgetList, +1
+- `ChequeConfig.tsx` 315L — Bank ledger cheque fields (TallyPrime bank ledger master): Set cheque books : Yes Cheque range from / to : 000101 – 000150 (50 cheques) E… — exports: chequeCount, ChequeFields, ChequeConfigDialog
 - `GroupForm.tsx` 201L — Group Creation / Alteration / Display (SPEC §3.6). — exports: GroupForm
-- `LedgerForm.tsx` 903L — Ledger Creation / Alteration / Display (SPEC §3.7). — exports: LedgerForm
+- `LedgerForm.tsx` 923L — Ledger Creation / Alteration / Display (SPEC §3.7). — exports: LedgerForm
 - `MasterScreens.tsx` 94L — Screen wrappers: `<kind>.create`, `<kind>.alter` {id}, `<kind>.display` {id} for every accounting master form. — exports: makeKindScreens
 - `OtherForms.tsx` 726L — Currency, Cost Category, Cost Centre, Budget and Scenario creation / alteration / display. — exports: CurrencyForm, CostCategoryForm, CostCentreForm, BudgetForm, ScenarioForm
 - `VoucherTypeForm.tsx` 363L — Voucher Type Creation / Alteration / Display. — exports: VoucherTypeForm
 - `common.tsx` 414L — Shared pieces of the accounting master screens: · MasterHost — where a form lives: a full screen (create / alter / display) or a "(Second… — exports: masterTitle, useMasterState, deleteMaster, MasterShell, registerMasterDialog, hasMasterDialog, openMasterCreateDialog, useQuickCreate, +10
 - `index.ts` 109L — Screens of the "masters" area (accounting masters). — exports: screens, gotoEntries
-- `logic.ts` 504L — Accounting masters — pure helpers (no React): names, duplicate checks, "can this master be deleted?", ledger field profiles by group, def… — exports: ACCOUNTING_MASTER_KINDS, isAccountingMasterKind, KIND_LABEL, nameOf, aliasOf, findDuplicate, duplicateMessage, deleteBlocker, +20
+- `logic.ts` 521L — Accounting masters — pure helpers (no React): names, duplicate checks, "can this master be deleted?", ledger field profiles by group, def… — exports: ACCOUNTING_MASTER_KINDS, isAccountingMasterKind, KIND_LABEL, nameOf, aliasOf, findDuplicate, duplicateMessage, deleteBlocker, +20
 - `quick-create.tsx` 55L — Quick creation of masters from anywhere (Alt+C in a "List of …" field): const id = await openMasterCreateDialog(app, 'ledger', typedText,… — exports: openMasterCreateDialog, hasMasterDialog, registerMasterDialog
 
 ## components/tally/screens/payroll/
@@ -1088,18 +1092,20 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 
 - `Accounts.tsx` 237L — List of Accounts (groups with their ledgers, indented, with opening balances) and Statistics (number of vouchers of each type in the peri… — exports: ListOfAccounts, Statistics
 - `CashBank.tsx` 171L — Cash/Bank Book(s): Cash-in-Hand, Bank Accounts and Bank OD A/c with their ledgers — Opening, Debit, Credit and Closing for the period. — exports: CashBank
+- `CreditLimits.tsx` 183L — report.credit-limits — Credit Limit of Sundry Debtors (Display More Reports → Statements of Accounts → Outstandings → Credit Limits; Go T… — exports: CreditLimits
 - `DayBook.tsx` 533L — Day Book (SPEC §3.14) and the voucher lists built on it: a register's month drill-down (report.register-vouchers) and the exception regis… — exports: DayBook, RegisterVouchers, ExceptionVouchers
 - `Exceptions.tsx` 310L — Exception reports: the Ctrl+J "Exception Reports" popup (SPEC §3.24) and the Negative Ledgers / Negative Stock reports it leads to. — exports: resolveScreen, openExceptionReports, NegativeLedgers, NegativeStockItems
 - `MoreReports.tsx` 92L — Display More Reports (Gateway > D) and its sub-menus (Account Books, Statements of Accounts, Outstandings, Inventory Books, …) — SPEC §3.22. — exports: moreTitle, MoreReports, AccountBooks, ExceptionReportsMenu
-- `Outstanding.tsx` 304L — Outstandings: Bills Receivable / Bills Payable / Ledger / Group outstandings. — exports: outstandingTitle, Outstandings, Outstanding
+- `Outstanding.tsx` 339L — Outstandings: Bills Receivable / Bills Payable / Ledger / Group outstandings. — exports: outstandingTitle, Outstandings, Outstanding
 - `Pickers.tsx` 199L — Report pickers: "Name of Ledger" + List of Ledger Accounts (and Groups, Stock Items, Stock Groups, Godowns). — exports: PICK_KINDS, pickerTitle, ReportPicker, LedgerPicker, GroupPicker, StockItemPicker, StockGroupPicker, GodownPicker
 - `Register.tsx` 251L — Voucher registers (Sales / Purchase / Payment / Receipt / Contra / Journal / Credit Note / Debit Note / Memorandum / Reversing Journal /… — exports: Register, VoucherClearing
+- `ReminderLetters.tsx` 296L — Reminder letters (TallyPrime: Outstandings → Receivables → Print → Reminder Letter). — exports: openReminderLetters
 - `VirtualTable.tsx` 360L — Windowed report table for long reports (Day Book with 20k+ vouchers, registers, outstandings). — exports: VirtualTable, exportRows
 - `common.tsx` 447L — Shared pieces of the books reports: the report header block, the bottom-bar keys, a "List of …" pick dialog (F4 / Ctrl+J / Ctrl+H popups)… — exports: ReportHead, periodText, voucherButtons, summaryButtons, PickListDialog, pickFromList, usePeriodKeys, useReportQuit, +7
 - `dialogs.tsx` 119L — Small report popups: F12 Configuration / Ctrl+B Basis of Values (Yes/No options) and Ctrl+F Apply Filter (text + amount range). — exports: openYesNo, isFilterActive, describeFilter, openFilter
-- `index.ts` 237L — Screens of the "reports-books" area: Day Book, Display More Reports (and its sub-menus), Account Books, Cash/Bank Book(s), registers, out… — exports: screens, gotoEntries
+- `index.ts` 253L — Screens of the "reports-books" area: Day Book, Display More Reports (and its sub-menus), Account Books, Cash/Bank Book(s), registers, out… — exports: screens, gotoEntries
 - `logic.ts` 765L — Pure report logic for the "books" reports (Day Book, registers, Cash/Bank, outstandings, exception reports, statistics, list of accounts). — exports: isCashBankLedger, particularsEntry, dayBookLine, voucherDetailLines, VALUED_BASES, registerTitle, registerFilter, registerIsValued, +13
-- `menuTree.ts` 441L — Display More Reports (Gateway > D) — the menu tree of SPEC §3.22. — exports: MORE_MENUS, leafScreens
+- `menuTree.ts` 451L — Display More Reports (Gateway > D) — the menu tree of SPEC §3.22. — exports: MORE_MENUS, leafScreens
 
 ## components/tally/screens/reports-financial/
 
@@ -1157,18 +1163,35 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 
 ## components/tally/screens/utilities/
 
-- `Banking.tsx` 998L — Banking (Gateway → Banking): Bank Reconciliation, Cheque Register, Post-Dated Summary, Deposit Slip, and the "Select Bank" picker they sh… — exports: BankingMenu, BankSelect, BankReconciliation, ChequeRegister, PostDatedSummary, DepositSlip
+- `Banking.tsx` 1009L — Banking (Gateway → Banking): Bank Reconciliation, Cheque Printing (ChequePrint.tsx), Cheque Register, Post-Dated Summary, Deposit Slip, a… — exports: BankingMenu, BankSelect, BankReconciliation, ChequeRegister, PostDatedSummary, DepositSlip
+- `ChequePrint.tsx` 463L — Cheque printing (TallyPrime: Banking → Cheque Printing, and Print → Cheque on a Payment voucher). — exports: openChequePreview, ChequeFaceView, ChequePrinting
 - `DataScreens.tsx` 864L — Data (Alt+Y): Backup, Restore, Synchronisation status, Repair. — exports: DataBackup, DataRestore, DataSync, DataRepair
-- `GlobalUtilityKeys.tsx` 382L — App-wide utility keys, mounted once in the Shell: Ctrl+E Export the current report (Export screen: Excel .xlsx, PDF, CSV, JSON, XML, HTML… — exports: GlobalUtilityKeys, exportCurrent, printCurrent, shareCurrent
-- `Help.tsx` 257L — Help (F1): Keyboard Shortcuts (filter as you type) and About. — exports: SHORTCUTS, HelpShortcuts, HelpAbout
-- `ImportExport.tsx` 917L — Import (Alt+O) and Export (Alt+E) of masters and transactions: · Tally XML (files exported from TallyPrime / Tally.ERP 9 — "Open Tally Fi… — exports: importTitle, DataImport, exportTitle, DataExport
-- `Settings.tsx` 246L — F11 Company Features and F12 Configuration (company-wide options). — exports: CompanyFeaturesScreen, ConfigureScreen
+- `ExcelImportFields.tsx` 201L — The Excel (.xlsx) part of Alt+O Import (ImportExport.tsx): per sheet "Import as" (what the sheet holds) and TallyPrime's "Map Columns" st… — exports: loadSavedMaps, rememberMaps, ExcelSheets, ExcelSummary
+- `GlobalUtilityKeys.tsx` 383L — App-wide utility keys, mounted once in the Shell: Ctrl+E Export the current report (Export screen: Excel .xlsx, PDF, CSV, JSON, XML, HTML… — exports: GlobalUtilityKeys, exportCurrent, printCurrent, shareCurrent
+- `Help.tsx` 199L — Help (F1): Keyboard Shortcuts and About. — exports: HelpShortcuts, HelpAbout, SHORTCUTS
+- `ImportExport.tsx` 1068L — Import (Alt+O) and Export (Alt+E) of masters and transactions: · Tally XML (files exported from TallyPrime / Tally.ERP 9 — "Open Tally Fi… — exports: importTitle, DataImport, exportTitle, DataExport
+- `Settings.tsx` 250L — F11 Company Features and F12 Configuration (company-wide options). — exports: CompanyFeaturesScreen, ConfigureScreen
 - `VirtualTable.tsx` 211L — Windowed report table for long lists (bank lines, registers, pending changes): only the visible rows are rendered, so 20k+ lines scroll a… — exports: ROW_H, VirtualTable, gridTemplate, FootRow
 - `cloud.ts` 188L — Cloud-mode data utilities (no React, no DOM), used by DataScreens.tsx: · the Data Synchronisation list (conflicts + unsaved changes) · "I… — exports: recordName, timeText, syncRows, localBooksSummary, readLocalBooks, localBooksRecords, forgetLocalCompanies, RepairBlockedError, +1
+- `excel-import.ts` 1607L — Import from Excel (TallyPrime 5: Alt+O Import → Masters / Transactions → Excel (.xlsx)). — exports: EXCEL_TYPES, MASTER_TYPES, normHeader, parseExcelAmount, parseExcelDate, autoMap, typeFromSheetName, planSheet, +7
 - `fields.tsx` 185L — Small building blocks for the Data screens: a keyboard-driven file field for TForm (Enter opens the file chooser, Space chooses again), i… — exports: FileField, InfoRows, KindCounts, Warnings, DropZone
 - `files.ts` 147L — Browser helpers for the data utilities: save a file, choose a file, print an HTML document (Print / Save as PDF) and share a file (Web Sh… — exports: downloadFile, CSV_BOM, pickFile, readBytes, decodeText, printHtml, shareFile, downloadCsv
-- `index.ts` 136L — Screens of the "utilities" area: Banking, Data (backup / restore / import / export / sync / repair), Help, Company Features (F11) and Con… — exports: screens, gotoEntries
-- `io.ts` 1621L — Data utilities (pure — no React, no DOM): backup files, JSON / CSV import and export of masters and transactions, id remapping, bank reco… — exports: BACKUP_FORMAT, BACKUP_VERSION, MASTER_ORDER, cleanRecord, companyRecords, buildBackup, serializeBackup, safeFileName, +40
+- `index.ts` 156L — Screens of the "utilities" area: Banking, Data (backup / restore / import / export / sync / repair), Help, Company Features (F11) and Con… — exports: screens, gotoEntries
+- `io.ts` 1653L — Data utilities (pure — no React, no DOM): backup files, JSON / CSV import and export of masters and transactions, id remapping, bank reco… — exports: BACKUP_FORMAT, BACKUP_VERSION, MASTER_ORDER, cleanRecord, companyRecords, buildBackup, serializeBackup, safeFileName, +42
+
+## components/tally/screens/utilities/help/
+
+- `FeatureGuide.tsx` 143L — Feature Guide (F1 → Feature Guide, Alt+G → Feature Guide): every feature of the app, grouped, with what it is for, how to open it and a s… — exports: FeatureGuide
+- `features.ts` 1153L — Feature Guide data (F1 → Feature Guide). — exports: FEATURE_GROUPS
+- `guide.ts` 97L — Feature Guide resolver: FEATURE_GROUPS checked against the real screen registry and Go To entries (passed in, so this stays pure). — exports: MORE_SCREENS, guideGroups, matchesFeature
+- `keys-entry.ts` 545L — Keyboard Shortcuts data: forms, masters, voucher types, voucher entry and alteration, other entry screens and the voucher print preview. — exports: ENTRY_GROUPS
+- `keys-general.ts` 632L — Keyboard Shortcuts data: keys that work everywhere (Shell, GlobalUtilityKeys, ToolsLayer), the top menu, lists and menus, Yes/No boxes, t… — exports: GENERAL_GROUPS
+- `keys-other.ts` 288L — Keyboard Shortcuts data: banking, company screens, data / sync / backup, security, multi-currency and the Edit Log. — exports: OTHER_GROUPS
+- `keys-reports.ts` 514L — Keyboard Shortcuts data: reports (moving, views, F-keys, selecting lines, voucher lists, columns), GST / TDS / payroll screens and the Da… — exports: REPORT_GROUPS
+- `open.ts` 52L — Open Keyboard Shortcuts (Ctrl+F1, F1 → Keyboard Shortcuts) remembering the screen that was on top: its title and right button bar become… — exports: screenTitle, helpFrom, openShortcuts
+- `shortcuts.ts` 220L — Keyboard Shortcuts: the full list (SHORTCUTS), key names, search, and "Keys on this screen" (the right button bar of the screen Help was… — exports: SHORTCUTS, isCombo, keyName, keyText, isKeyQuery, matchesShortcut, filterShortcuts, screenKind, +4
+- `types.ts` 75L — Help data types (F1 → Keyboard Shortcuts / Feature Guide).
+- `ui.tsx` 144L — Shared parts of the Help screens (Keyboard Shortcuts, Feature Guide): the Find line and the keys of a searchable list (type to filter, Up… — exports: useHelpList, HelpFind, HowItWorks
 
 ## components/tally/screens/vouchers/
 
@@ -1182,18 +1205,20 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 
 ## components/tally/screens/vouchers/accounting/
 
-- `Editor.tsx` 1899L — Accounting Voucher Creation / Alteration (SPEC §3.11–3.13, §4.4–4.5, §6.1, §6.4). — exports: rememberedMode, VoucherEditor
+- `Editor.tsx` 1955L — Accounting Voucher Creation / Alteration (SPEC §3.11–3.13, §4.4–4.5, §6.1, §6.4). — exports: rememberedMode, VoucherEditor
 - `create.ts` 49L — Alt+C from the voucher's lists: create a master on the fly ("<Master> Creation (Secondary)" over the dimmed voucher) and return its id so… — exports: createLedger, createStockItem, createGodown
+- `credit-limit.tsx` 112L — "Credit Limit Exceeded" on Accept (TallyPrime): the party, its credit limit, the balance before this voucher, this voucher and the new ba… — exports: checkCreditLimit
 - `dialogs.tsx` 216L — Small modal lists used by voucher entry: "List of Voucher Types" (when several types share a base), "Change Mode" (Ctrl+H) and the GST ta… — exports: PickListDialog, pickFromList, showTaxAnalysis
-- `logic.ts` 1304L — Accounting voucher entry — pure logic (no React). — exports: INVOICE_BASES, SINGLE_ENTRY_BASES, isInvoiceMode, isDoubleMode, modesFor, MODE_LABELS, defaultMode, partySign, +38
+- `logic.ts` 1315L — Accounting voucher entry — pure logic (no React). — exports: INVOICE_BASES, SINGLE_ENTRY_BASES, isInvoiceMode, isDoubleMode, modesFor, MODE_LABELS, defaultMode, partySign, +38
 
 ## components/tally/screens/vouchers/extras/
 
 - `BankAllocation.tsx` 185L — "Bank Allocations for : <bank ledger>" sub-screen (TallyPrime payment-cheque): Transaction Type Amount Cheque/DD 10,000.00 Inst No. — exports: TRANSACTION_TYPE_LABEL, BankAllocationDialog
 - `BillAllocation.tsx` 449L — "Bill-wise Details for : <ledger>" sub-screen (TallyPrime payment-billwise). — exports: BILL_TYPE_LABEL, parseDue, BillAllocationDialog
 - `CostAllocation.tsx` 290L — "Cost Allocations for : <ledger>" sub-screen. — exports: CostAllocationDialog
-- `PartyDetails.tsx` 360L — "Party Details" sub-screen of an invoice (TallyPrime: shown after the party is selected; Ctrl+I "More Details" brings it back): Dispatch… — exports: REGISTRATION_LABEL, defaultParty, PartyDetailsDialog
-- `PrintVoucher.tsx` 946L — Voucher printing: a print preview (modal) of · a GST Tax Invoice for Sales / Purchase / Credit Note / Debit Note, or · a voucher slip for… — exports: isInvoiceBase, stateCodeOf, PrintPreview, buildInvoice
+- `PartyDetails.tsx` 414L — "Party Details" sub-screen of an invoice (TallyPrime: shown after the party is selected; Ctrl+I "More Details" brings it back): Dispatch… — exports: REGISTRATION_LABEL, defaultParty, PartyDetailsDialog
+- `PrintVoucher.tsx` 968L — Voucher printing: a print preview (modal) of · a GST Tax Invoice for Sales / Purchase / Credit Note / Debit Note, or · a voucher slip for… — exports: isInvoiceBase, stateCodeOf, PrintPreview, buildInvoice
+- `UpiQr.tsx` 58L — UPI payment QR of a printed sales invoice / POS receipt (lib/tally/upi.ts): the QR as an SVG (one path, 4-module quiet zone, crisp edges)… — exports: UpiQr
 - `cells.tsx` 510L — Field cells for the voucher sub-screens (bill-wise, cost, bank, party details). — exports: PopupSelect, DrCrInput, OptionalDateInput, SubBar, SubScreen
 
 ## components/tally/screens/vouchers/inventory/
@@ -1592,25 +1617,31 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `pwa.ts` 38L — Offline app (PWA) of /admin/tally: names shared by the page side (components/tally/pwa/TallyPwa.tsx), sign-out (lib/tally/signout.ts) and… — exports: TALLY_SW_URL, TALLY_CACHE_PREFIX, TALLY_CLOUD_USER_KEY, tallyScope, forgetTallyCaches
 - `sample.ts` 1648L — Sample books: a realistic Indian garment manufacturer (Maharashtra, GSTIN 27…) with a full year of entries — for demos ("Load Sample Comp… — exports: SAMPLE_COMPANY_NAME, SAMPLE_VOUCHER_COUNT, createSampleCompany, createLargeDataset, MULTI_YEAR_SAMPLE_NAME, MULTI_YEAR_VOUCHERS_PER_YEAR, createMultiYearSample
 - `signout.ts` 133L — Sign-out clean-up for the accounts books (/admin/tally). — exports: forgetBooksScript, forgetBooksHtml, forgetBooksResponse
-- `types.ts` 1422L — Accounts books (/admin/tally) — data model. — exports: KINDS
+- `types.ts` 1527L — Accounts books (/admin/tally) — data model. — exports: KINDS
+- `upi.ts` 74L — UPI payment request on sales invoices (TallyPrime 4+ "Payment QR code"): the company's UPI ID (VPA) and payee name (Company Alteration →… — exports: isValidVpa, vpaProblem, upiUri, upiPayee, upiPayment
 
 ## lib/tally/engine/
 
 - `bills.ts` 191L — Bill-wise details (receivables / payables by invoice). — exports: billKey, dueDateOf, billMovements, pendingBills, billHistory, onAccountTotal
 - `books.ts` 1189L — Books — a derived, read-only view of ONE company at one store version, with the indexes every screen needs (group tree, per-ledger postin… — exports: ACCOUNTING_BASES, STOCK_BASES, TRACKED_INVOICE_BASES, stockMovedByNote, defaultInward, Books, numericPartOf, dropBooks, +3
+- `cheque.ts` 339L — Cheque printing (TallyPrime: bank ledger "Enable cheque printing" / "Set cheque books", Banking → Cheque Printing). — exports: CTS_2010, chequeLayout, chequeLayoutErrors, chequeDateDigits, chequeWords, chequeFigures, splitChequeWords, isChequeEntry, +7
 - `consolidate.ts` 752L — Company tools (company-tools area): · Group Company consolidation — Balance Sheet, Profit & Loss, Trial Balance and Group Summary of the… — exports: isGroupCompany, memberCandidates, groupMembers, mergeLines, consolidatedBalanceSheet, consolidatedProfitAndLoss, consolidatedTrialBalance, consolidatedGroupSummary, +10
 - `costing.ts` 339L — Cost centre reports (Display More Reports > Statements of Accounts > Cost Centres). — exports: centreChildren, centreSubtree, centrePostings, ledgerCostPostings, costBalance, centreBalance, categorySummary, centreLedgerBreakup, +3
+- `credit-limit.ts` 130L — Credit limits of Sundry Debtors (TallyPrime: ledger "Credit Limit"). — exports: creditLimitOf, creditLimitBreaches, creditLimitRows
 - `forex.ts` 835L — Multi-currency (forex) — TallyPrime "Enable multiple currencies". — exports: RATE_KIND_LABEL, rateKindFor, sortedRates, rateOn, rateRowOn, upsertRate, lastVoucherRate, defaultRate, +22
+- `gst-composition.ts` 912L — GST composition scheme (s.10 CGST Act) — pure computations over `Books` (no React): cmp08 FORM GST CMP-08, the quarterly statement-cum-ch… — exports: COMPOSITION_CATEGORIES, categoryOf, isCompositionDealer, INTEREST_RATE, quarterOf, quartersOfYear, gstr4DueDate, cmpDocOf, +8
 - `gst-filing.ts` 1925L — GST return filing — pure computations over `Books` (no React): gstinCheckChar / gstinValid GSTIN check character (mod-36 Luhn, CBIC GSTIN… — exports: gstinCheckChar, gstinProblem, gstinValid, RETURN_NAME, returnPeriod, portalDateOf, PORTAL_UQC, uqcOfLine, +20
-- `gst-reports.ts` 1119L — GST returns — pure computations over `Books` (no React): gstDocs every Sales / Purchase / Credit Note / Debit Note of a period, classifie… — exports: GSTIN_PATTERN, b2clLimit, gstDocOf, gstDocs, totalsOf, GSTR1_LABELS, gstr1, hsnSummary, +4
+- `gst-reports.ts` 1125L — GST returns — pure computations over `Books` (no React): gstDocs every Sales / Purchase / Credit Note / Debit Note of a period, classifie… — exports: GSTIN_PATTERN, b2clLimit, gstDocOf, gstDocs, totalsOf, GSTR1_LABELS, gstr1, hsnSummary, +4
 - `gst-returns.ts` 2208L — Advanced GST — pure computations over `Books` (no React): parsePortalJson GSTR-2A / GSTR-2B JSON downloaded from the GST portal → normali… — exports: emptyHeads, stateCodeOf, uqcCode, nicDate, portalDate, periodOf, periodRange, periodLabel, +29
 - `gst.ts` 189L — GST on invoices (Sales / Purchase / Credit Note / Debit Note). — exports: stateFromGstin, gstRateOf, ledgerGstRate, hsnOf, isIntraState, isGstLedger, computeGst, taxSummary
 - `interest.ts` 256L — Interest calculations (Display More Reports > Statements of Accounts > Interest Calculations). — exports: INTEREST_PER_LABELS, INTEREST_ON_LABELS, INTEREST_ROUNDING_LABELS, interestParamsOf, roundInterest, interestOnRanges, balanceRanges, ledgerInterest, +1
 - `inventory-reports.ts` 1378L — Inventory reports — pure computations over `Books` (no React): itemPeriod opening / inwards / outwards / closing of one item for a period… — exports: VALUATIONS, valuationLabel, mainGodownId, godownSubtree, itemPeriod, categorySubtree, stockSummary, categorySummary, +11
 - `job-work.ts` 1148L — Job Work — TallyPrime "Job Order Processing" (F11 → Enable Job Order Processing). — exports: JOB_ORDER_BASE, JOB_WORK_BASES, orderKindOf, isJobOrder, jobWorkVoucherTypesToActivate, roundQty, costRateOf, componentsFromBom, +19
+- `lut.ts` 130L — Export under LUT / bond (zero-rated supply without payment of IGST, IGST Act s.16 and CGST Rule 96A). — exports: EXPORT_TYPE_LABEL, exportKindOf, lutValidOn, lutProblem, lutWarning, exportTypeFor, exportSupplyOf, exportUnderLut, +1
 - `opening-stock.ts` 50L — Opening stock split by godown / batch (StockItem.openingAllocations, written by Split Company Data). — exports: openingAllocationsOf, hasOpeningSplit, keepOpeningSplit
 - `payroll-statutory.ts` 1540L — Payroll statutory for India (TallyPrime F11 "Enable Payroll Statutory"): pure calculations, no React. — exports: STATUTORY_PAY_TYPES, statutoryTypeInfo, statutoryTypesFor, STATUTORY_TYPE_TITLE, PF_DEFAULTS, ESI_DEFAULTS, PT_RULES, ptRule, +40
 - `payroll.ts` 895L — Payroll engine (TallyPrime "Maintain Payroll"): pure calculations over the store records — no React. — exports: PAY_HEAD_TYPES, payHeadTypeInfo, CALCULATION_LABEL, ATTENDANCE_TYPE_LABEL, defaultAffectNet, payHeadEffect, roundPay, slabAmount, +19
+- `reminders.ts` 162L — Reminder letters (TallyPrime: Outstandings → Receivables → Print → Reminder Letter): one letter per party with overdue bills — the compan… — exports: overdueBills, reminderParties, reminderLetter, reminderLetters, reminderText, reminderPlainText
 - `stat-payment.ts` 83L — Statutory payments and adjustments — one shared registry. — exports: registerStatTax, statTaxes, statTax
 - `statements.ts` 411L — Financial statements built on Books: Trial Balance, Balance Sheet, Profit & Loss. — exports: trialBalance, groupChildrenLines, balanceSheet, profitAndLoss
 - `stock-adv.ts` 815L — Advanced inventory — pure computations over `Books` (no React): isBatchItem / itemBatches / batchSummary / batchVouchers batch-wise stock… — exports: PRIMARY_BATCH, batchLabel, itemEntries, isBatchItem, itemBatches, activeBatches, batchItems, batchVouchers, +14
@@ -1618,10 +1649,16 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 
 ## lib/tally/export/
 
-- `pdf.ts` 1117L — Direct PDF downloads (pdf-lib, standard Helvetica faces — no font files): · tablesToPdf(): any report → A4, portrait or (automatically, w… — exports: PDF_MIME, ellipsize, wrapText, tablesToPdf, vouchersToPdf
+- `letters.ts` 200L — Cheques and reminder letters as PDF (pdf-lib, standard Helvetica — so "Rs." instead of ₹; pdfSafe() cleans every text). — exports: chequesPdf, reminderLettersPdf
+- `pdf.ts` 1161L — Direct PDF downloads (pdf-lib, standard Helvetica faces — no font files): · tablesToPdf(): any report → A4, portrait or (automatically, w… — exports: PDF_MIME, ellipsize, wrapText, tablesToPdf, vouchersToPdf
+- `qr.ts` 430L — QR Code encoder (ISO/IEC 18004) for short texts such as UPI payment links (lib/tally/upi.ts): byte mode (UTF-8), error correction level M… — exports: QR_MAX_VERSION, QR_BLOCKS_M, QrTooLongError, qrDataCodewords, qrCapacity, gfMul, rsGenerator, rsRemainder, +11
 - `table.ts` 116L — The report table every download is made from (the same shape as components/tally/core/export.tsx ExportTable), and the cell rules shared… — exports: excelSerial, classify, cellText, boldRowSet, numericColumns, plainTitle
 - `xlsx.ts` 487L — Real Excel workbooks (.xlsx, Office Open XML SpreadsheetML), no dependency. — exports: XLSX_MIME, xmlText, columnLetter, sheetNames, xlsxParts, tablesToXlsx, tablesToXlsxSync
 - `zip.ts` 267L — Minimal ZIP writer / reader (no dependency) for the .xlsx writer, the compressed backup and the multi-report ".zip of separate files". — exports: crc32, utf8, canDeflate, deflateRaw, inflateRaw, zipStore, zip, isZip, +2
+
+## lib/tally/import/
+
+- `xlsx-read.ts` 363L — Read Excel workbooks (.xlsx, Office Open XML SpreadsheetML) without a dependency. — exports: XlsxReadError, decodeXmlText, formatKind, excelSerialToISO, numberText, cellRef, readXlsx
 
 ## lib/tally/security/
 
@@ -1730,21 +1767,26 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `adv-accounts.spec.ts` 383L — adv-accounts: Cost Centres, Budget Variance, Interest Calculations (+ Interest Parameters), Sales Bills Pending and Ageing Analysis — dri…
 - `adv-gst.spec.ts` 583L — Advanced GST screens end-to-end on the sample company (keyboard first): GSTR-2B import (Alt+O, portal JSON) → reconciliation → mismatch d…
 - `adv-inventory.spec.ts` 523L — Advanced inventory (adv-inventory): Stock Query, batches, price levels / price lists, Bill of Materials — driven from the keyboard like T…
-- `chrome.spec.ts` 201L — Window chrome (header, title strip, right button bar, bottom bar, Go To, "Accept ?" box, list popups) — TallyPrime 4.x–6.x look and keys.
+- `chrome.spec.ts` 212L — Window chrome (header, title strip, right button bar, bottom bar, Go To, "Accept ?" box, list popups) — TallyPrime 4.x–6.x look and keys.
 - `cloud-sync.spec.ts` 494L — Cloud sync between computers (/admin/tally, cloud mode), end to end.
 - `company-tools.spec.ts` 287L — Company tools (components/tally/screens/company-tools) driven from the keyboard: · Group Company: Alt+K → Create → Alt+R, members from th…
 - `company.spec.ts` 387L — Company screens: create / alter / select / shut / delete from the keyboard, persistence in IndexedDB, live updates between tabs, the samp…
+- `credit-cheque.spec.ts` 377L — Credit limits, cheque printing and reminder letters (TallyPrime behaviour): · F12 "Use credit limits" shows "Credit limit" on a Sundry De…
 - `edit-log.spec.ts` 238L — Edit Log (screens/edit-log + lib/tally/store/edit-log.ts), driven from the keyboard on the harness: F11 "Enable Edit Log" → alter a vouch…
+- `excel-import.spec.ts` 238L — Import from Excel (.xlsx): Alt+O → Transactions → Excel.
 - `export-tools.spec.ts` 466L — export-tools: Ctrl+E Export (Excel .xlsx / PDF … downloaded and parsed here), Ctrl+P Print screen (Save as PDF), Alt+E → Others (multi-re…
 - `forex.spec.ts` 371L — forex: TallyPrime multi-currency — Rates of Exchange, a USD customer, an export invoice in dollars, a receipt at another rate (the Forex…
+- `gst-composition.spec.ts` 264L — GST composition scheme end-to-end on the sample company (keyboard first): a regular company → CMP-08 / GSTR-4 say so; the GST Reports men…
 - `gst-filing.spec.ts` 413L — GST return filing end-to-end on the sample company (keyboard first): Go To "GST Returns – Export JSON" → Alt+F2 April → sections → Ctrl+J…
+- `help.spec.ts` 154L — Help (F1): Keyboard Shortcuts filter and explain each key (Enter / click / Alt+F1), start with "Keys on this screen" for the screen they…
 - `inventory-vouchers.spec.ts` 576L — Inventory vouchers (Stock Journal, Delivery Note, Physical Stock, orders) — entered with the keyboard only, like TallyPrime.
+- `invoice-qr-lut.spec.ts` 301L — Invoice UPI payment QR and export under LUT / bond (lib/tally/upi.ts, lib/tally/engine/lut.ts): · Company Alteration: UPI ID (validated)…
 - `job-work.spec.ts` 353L — Job Work (TallyPrime Job Order Processing) — the garment flow, keyboard only: F11 Enable Job Order Processing → Job Work Out Order to "St…
 - `masters-accounting.spec.ts` 556L — Accounting masters (Group, Ledger, Voucher Type, Currency, Cost Category / Centre, Budget, Scenario) — created, altered, displayed and de…
 - `masters.spec.ts` 1103L — Masters end to end, driven from the keyboard like a TallyPrime user: create / alter / display / delete every accounting master (group, le…
 - `navigation.spec.ts` 278L — Navigation coverage: every Gateway item, every Display More Reports leaf and every Go To (Alt+G) entry opens a real screen — never the "n…
 - `payroll-statutory.spec.ts` 494L — Payroll statutory end to end (keyboard first): · F11 "Enable Payroll Statutory" → "Set/alter payroll statutory details" → the Payroll Sta…
-- `payroll.spec.ts` 513L — Payroll end to end (keyboard first, like a TallyPrime user): · F11 "Maintain Payroll" activates the Attendance / Payroll voucher types an…
+- `payroll.spec.ts` 518L — Payroll end to end (keyboard first, like a TallyPrime user): · F11 "Maintain Payroll" activates the Attendance / Payroll voucher types an…
 - `persistence.spec.ts` 504L — Offline-first persistence of the books (/admin/tally, local mode): · company, ledgers and vouchers entered from the keyboard live in Inde…
 - `pwa.spec.ts` 157L — Offline app (PWA): after one online visit /admin/tally opens with no network at all.
 - `reports-financial.spec.ts` 152L — Financial reports end-to-end: Balance Sheet, P&L, Trial Balance, drill-downs to Group Summary → Ledger Vouchers → voucher, Esc back keepi…
@@ -1759,7 +1801,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `tools.spec.ts` 524L — "tools" area on the harness, from the keyboard: calculator pane (Ctrl+N) and in-field calculation, language (Ctrl+K / Ctrl+W), Notificati…
 - `ui-review.spec.ts` 388L — Regressions from the UI review: leaving a screen with unsaved input (Ctrl+Q / Ctrl+G / Ctrl+F3 ask "Quit ?"), Enter on a moved list bar,…
 - `utilities-data.spec.ts` 235L — Utilities & Data: Banking / BRS, Backup → Restore, Import (CSV, Tally XML), Export (Tally XML, Ctrl+E), Features (F11), Configure (F12),…
-- `utilities.spec.ts` 952L — Utilities end-to-end (Data / Import / Export / Banking / F11 / F12 / Help / top menus / Save): · Backup → Restore in a FRESH browser (emp…
+- `utilities.spec.ts` 962L — Utilities end-to-end (Data / Import / Export / Banking / F11 / F12 / Help / top menus / Save): · Backup → Restore in a FRESH browser (emp…
 - `visual-masters.spec.ts` 149L — Visual-fidelity checks for the chrome and master screens (SPEC §2–§3.10): the searchable "List of Masters", Go To's Common Reports and bl…
 - `vouchers.spec.ts` 1007L — Accounting vouchers end-to-end, keyboard only (TallyPrime behaviour, UI spec §3.11–3.13, §4.4–4.5, §6.1–6.4): Contra, Payment and Receipt…
 
@@ -1819,12 +1861,16 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `tally-books-reports.test.ts` 536L
 - `tally-classnames.test.ts` 109L — Guard against glued class names in the Tally UI. — exports: A, B
 - `tally-company-tools.test.ts` 516L — Company tools (lib/tally/engine/consolidate.ts): Group Company consolidation, Split Company Data carry-forward, Create Company from exist…
+- `tally-credit-cheque.test.ts` 404L — Credit limits, cheque printing and reminder letters (pure logic + PDFs).
 - `tally-edit-log.test.ts` 427L — Edit Log (lib/tally/store/edit-log.ts): the audit trail kept by the store write hook.
 - `tally-engine.test.ts` 351L
+- `tally-excel-import.test.ts` 426L — Import from Excel (.xlsx): the reader (lib/tally/import/xlsx-read.ts) round-trips workbooks written by tablesToXlsx; the planner finds ea…
 - `tally-export-tools.test.ts` 533L — export-tools: ZIP (CRC-32, STORE / DEFLATE), the .xlsx writer (every part well-formed, content types + relationships consistent, numbers…
 - `tally-forex.test.ts` 492L
+- `tally-gst-composition.test.ts` 429L — Composition dealer in Maharashtra, FY 2026-27.
 - `tally-gst-filing.test.ts` 824L — GST return filing (lib/tally/engine/gst-filing.ts): GSTR-1 / GSTR-3B portal JSON for a hand-built April 2026, number by number, against t…
 - `tally-gst-reports.test.ts` 305L
+- `tally-help.test.ts` 150L — Help (F1): every key in the Keyboard Shortcuts list is a real combo name, every Feature Guide entry points at a screen / Go To entry that…
 - `tally-import-export.test.ts` 593L
 - `tally-inventory-masters-logic.test.ts` 209L
 - `tally-inventory-reports.test.ts` 355L
@@ -1836,6 +1882,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `tally-payroll.test.ts` 528L
 - `tally-perf.test.ts` 226L — Big-books performance: the engine must stay fast with 20,000 vouchers, and the incremental Books rebuild (only the vouchers that changed…
 - `tally-proxy.test.ts` 79L — proxy.ts and the public /admin/tally page (review-security): the page stays open without signing in (TALLY_PUBLIC), but a signed-in visit…
+- `tally-qr.test.ts` 348L — QR Code encoder (lib/tally/export/qr.ts): GF(256) / Reed–Solomon against the published "HELLO WORLD" 1-M vector, format and version bits…
 - `tally-remote-supabase.test.ts` 126L — The browser's cloud remote (lib/tally/store/remote-supabase.ts) with the real supabase-js client and only the network faked: the exact Po…
 - `tally-security-control.test.ts` 289L — Security Control (lib/tally/security/permissions.ts + guard.ts): · the permission matrix of the predefined Owner and Data Entry user role…
 - `tally-security.test.ts` 363L — Regressions for the review-security findings on /admin/tally: · CSV / Excel exports neutralise spreadsheet formulas (=, +, -, @, tab, CR)…
@@ -1844,6 +1891,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `tally-tds.test.ts` 585L — TDS / TCS engine (lib/tally/engine/tds.ts).
 - `tally-tools.test.ts` 400L — "tools" area: calculator arithmetic (Ctrl+N and in-field calculation), offline GSTIN validation (Alt+L), GST rate resolution of accountin…
 - `tally-ui-lists.test.ts` 97L — Selection-list filtering (SPEC §6.2) and the "last used voucher type" of Gateway > Vouchers (SPEC §6.6) — regressions from the UI review.
+- `tally-upi-lut.test.ts` 396L — UPI payment QR (lib/tally/upi.ts) and export under LUT / bond (lib/tally/engine/lut.ts): UPI link building and UPI ID validation; LUT val…
 - `tally-utilities-cloud.test.ts` 309L — Cloud-only data utilities (Alt+Y / Data Synchronisation / Repair), run against an in-process Postgres (PGlite) with every migration appli…
 - `tally-vault.test.ts` 502L — TallyVault (lib/tally/security/vault.ts) and the password / encryption helpers (lib/tally/security/crypto.ts): · PBKDF2-SHA256 password h…
 - `tally-voucher-logic.test.ts` 903L

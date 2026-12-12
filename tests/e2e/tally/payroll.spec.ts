@@ -337,6 +337,11 @@ test.describe('payroll', () => {
     await press(page, 'Enter');
     await expectScreen(page, 'employee.alter');
     await expect(page.getByTestId('t-pr-employee-name')).toHaveValue('Ravi Kumar');
+    // Alt+S (the right-bar button's key) opens the employee's Salary Details.
+    await press(page, 'Alt+S');
+    await expectScreen(page, 'payroll.salary');
+    await press(page, 'Esc');
+    await expectScreen(page, 'employee.alter');
     // Pay head in Salary Details cannot be deleted.
     await press(page, 'Esc');
     await press(page, 'Esc');

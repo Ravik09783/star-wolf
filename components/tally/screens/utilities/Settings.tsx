@@ -231,6 +231,10 @@ function ConfigureForm() {
           {yn('Use Cr/Dr instead of To/By during voucher entry', 'useDrCr')}
           {yn('Provide narrations for each ledger in voucher', 'narrationPerLine')}
           {yn('Warn on negative Cash balance', 'warnNegativeCash')}
+          {yn('Allow saving vouchers beyond credit limit', 'allowBeyondCreditLimit')}
+        </FormSection>
+        <FormSection title="Masters">
+          {yn('Use credit limits for Sundry Debtors', 'useCreditLimits')}
         </FormSection>
         <FormSection title="Reports">
           {yn('Show inventory details in reports', 'showInventoryDetails')}

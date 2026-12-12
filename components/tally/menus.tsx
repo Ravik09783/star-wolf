@@ -14,6 +14,7 @@ import type { MenuItem } from './ui/MenuPanel';
 import type { Nav, TallyApp } from './core/app';
 import { securityMenuItems } from './screens/security/runtime';
 import { changeCompany, shutCompanyKey } from './screens/company/loaded';
+import { openShortcuts } from './screens/utilities/help/open';
 
 export interface TopMenuCtx {
   app: TallyApp;
@@ -250,7 +251,9 @@ export const TOP_MENUS: TopMenuDef[] = [
     title: 'Help',
     items: ({ app, nav }) => [
       { type: 'header', label: 'HELP' },
-      { label: 'Keyboard Shortcuts', hotkey: 'k', hint: 'Ctrl+F1', action: () => nav.push('help.shortcuts') },
+      // Keyboard Shortcuts starts with "Keys on this screen" for the screen under the menu.
+      { label: 'Keyboard Shortcuts', hotkey: 'k', hint: 'Ctrl+F1', action: () => openShortcuts(nav) },
+      { label: 'Feature Guide', hotkey: 'f', action: () => nav.push('help.features') },
       { type: 'gap' },
       { label: 'Troubleshooting (Repair)', hotkey: 'r', action: () => nav.push('data.repair') },
       {

@@ -263,7 +263,18 @@ can be clicked, and dialogs have ✕. All keys go through one dispatcher (`compo
 | `Ctrl+B`, `Ctrl+J`, `Ctrl+F` / `Alt+F12`                     | Basis of values, exception reports, filter                                         |
 | `Ctrl+E` / `Ctrl+M` / `Ctrl+Alt+W` / `Ctrl+P`                | Export / e-mail / WhatsApp / print the current report or voucher                   |
 
-`Ctrl+F1` (or _F1 → Keyboard Shortcuts_) shows the full list inside the app.
+A right-bar button's key works like a click (`useButtons` runs `ButtonDef.action` on its Alt/Ctrl/F-key when nothing else
+on the screen took the key).
+
+**Help inside the app** (`components/tally/screens/utilities/help/`):
+
+- `Ctrl+F1` or _F1 → Keyboard Shortcuts_: "Keys on this screen" for the screen you came from, then every shortcut
+  (`keys-*.ts`, each checked against the code). Typing filters; Enter or a click opens "How it works" (where the key
+  works, step by step); `Alt+F1` detailed / condensed.
+- _F1 → Feature Guide_ (also Go To): every feature by area: what it is for, how to open it, how to use it. Entries
+  come from the real screen registry (`features.ts`, unit-tested); Enter opens the screen.
+- When you add a key or a screen, add it to `help/keys-*.ts` / `help/features.ts`; `tests/unit/tally-help.test.ts`
+  checks that every listed key is a valid combo and every guide screen exists.
 
 ## 6. Tests
 
@@ -307,25 +318,16 @@ so IndexedDB starts empty.
 
 **Not built**
 
-- **Statutory modules:**
-  - TDS/TCS returns and challans.
-  - Statutory payroll: automatic PF, ESI, PT and income-tax rules, and challans. PF-style heads can still be set up
-    as ordinary computed pay heads.
-  - GST portal JSON for filing GSTR-1 and GSTR-3B. The reports exist; GSTR-2A/2B JSON import and e-Way Bill /
-    e-Invoice JSON export are built.
-- **Company tools:** TallyVault, users and passwords / security control, Edit Log (`Alt+Q`), group companies,
-  split company, multi-currency revaluation, and job-work and POS invoicing.
-- **Shortcuts:**
-  - `Ctrl+N` / `Alt+C` calculator.
-  - `Ctrl+K` / `Ctrl+W` language.
-  - `Ctrl+Alt+N/R/B/T`.
-  - `Alt+4` (₹ symbol).
-  - `Alt+J` (stat adjustment).
-  - `Ctrl+O` (related reports).
-  - `Alt+V` (manufacturing journal from quantity).
-  - `Ctrl+Alt+U` (voucher number details).
-  - `Alt+L` (fetch GSTIN details).
 - **Tally's binary data and backup files:** use XML (see §4).
+- **Connected services:** no live link to banks (Connected Banking) or the GST portal (Connected GST). Bank
+  statements are imported from CSV; GST returns are exported as JSON and uploaded on the portal.
+- **Composition GST:** the CMP-08 and GSTR-4 JSON layouts are a best reconstruction (marked ASSUMED in
+  `lib/tally/engine/gst-composition.ts`); check them against the GST offline tool before uploading. Reverse charge
+  on a purchase is set from those reports (`Alt+R`), not yet in the voucher editor, ledger form or XML import.
+- **Excel import:** no `.xls` (save as `.xlsx`), formulas use the value Excel last saved, no cost-centre allocations
+  on voucher lines, and `mm/dd` dates are read as `dd/mm` unless the day is over 12.
+- **Credit limits:** checked on Sales and other debtor-increasing accounting vouchers, not on Delivery Notes or
+  Sales Orders. Tally XML does not carry the credit limit or cheque-printing settings.
 
 **Behaves differently**
 
@@ -333,18 +335,17 @@ so IndexedDB starts empty.
   - `Ctrl+B` and Space line selection work only in the Day Book and Stock Summary, not in the Trial Balance,
     Balance Sheet or P&L.
   - The Day Book's detailed view has no blank line between vouchers.
-- **Entry:**
-  - In a plain text field with typed text, `Esc` asks _Quit ?_ instead of first clearing the field.
-  - Nature of Group and Type of Unit open in the side list rather than a small popup.
-  - Credit and Debit Notes start bill-wise at _New Ref_ (TallyPrime may default to _Agst Ref_).
+- **Entry:** Nature of Group and Type of Unit open in the side list rather than a small popup.
 - **Vouchers:**
   - An accounting invoice works out GST from the sales or purchase ledger's GST rate. If that ledger has none, the
     tax is 0.
   - In the Stock Journal, the Source and Destination panes are stacked rather than side by side.
   - The Journal shows By/To unless _Use Dr/Cr_ is switched on in F12.
   - A Payroll voucher imported from Tally XML has no per-employee breakdown and opens read-only.
+  - An export or SEZ invoice is treated as under LUT when the company's LUT is valid on its date, unless the invoice
+    says "With payment of IGST". Export invoices get no UPI QR.
 - **Bottom bar:** the Gateway and master forms keep this app's bottom bar (Save and sync status).
-- **Cloud sync:** two tabs of the same browser pressing Save at the same instant can show a false conflict, which
-  _Keep Mine_ resolves. There is no cross-tab lock.
 - **Post-dated vouchers** stay out of the books until their date, which is worked out when the books are built.
   They are not converted to regular vouchers in the store.
+- **Phone width (390 px):** the invoice print preview table and toolbar run past the right edge, and in GSTR-9,
+  CMP-08 and GSTR-4 the Particulars column gets very narrow.

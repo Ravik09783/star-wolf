@@ -22,12 +22,15 @@ import {
   weekday,
 } from '@/lib/tally/format';
 import { newId } from '@/lib/tally/ids';
+import { chequesOfVoucher, nextChequeNumber } from '@/lib/tally/engine/cheque';
 import type { BillAllocation, ISODate, TallyRecord, Voucher, VoucherBase } from '@/lib/tally/types';
 import { useBooks, useButtons, useNav, useTally, useTitle } from '../../../core/app';
 import { useVoucherExport } from '../../../core/export';
 import { keyDispatcher, PRIORITY, useKeys } from '../../../core/keys';
 import type { ButtonDef } from '../../../core/screens';
 import { changeDate } from '../../../ui/Dialogs';
+import { openChequePreview } from '../../utilities/ChequePrint';
+import { checkCreditLimit } from './credit-limit';
 import {
   AmountInput,
   DateInput,
@@ -275,6 +278,8 @@ export function VoucherEditor({ init }: { init: EditorInit }) {
       });
       if (!yes) return false;
     }
+    // Credit limit of a Sundry Debtor: stopped, unless F12 allows saving beyond it (credit-limit).
+    if (!(await checkCreditLimit(app, books, data, init.existing ?? undefined))) return false;
     const record: TallyRecord<'voucher'> = {
       id: init.existing?.id ?? newId(),
       companyId: books.companyId,
@@ -313,7 +318,14 @@ export function VoucherEditor({ init }: { init: EditorInit }) {
   return (
     <div className={`t-vch ${baseClass(draft.base)}`} data-testid="t-vch" data-mode={draft.mode}>
       <TForm onAccept={accept} dirty={dirty} className="t-vch-form" testId="t-vch-form">
-        <VoucherBody draft={draft} draftRef={draftRef} update={update} init={init} dirty={dirty} />
+        <VoucherBody
+          draft={draft}
+          draftRef={draftRef}
+          update={update}
+          setQuiet={setDraft}
+          init={init}
+          dirty={dirty}
+        />
       </TForm>
     </div>
   );
@@ -338,12 +350,15 @@ function VoucherBody({
   draft,
   draftRef,
   update,
+  setQuiet,
   init,
   dirty,
 }: {
   draft: VoucherDraft;
   draftRef: { current: VoucherDraft };
   update: (fn: (d: VoucherDraft) => VoucherDraft) => void;
+  /** Change the draft without making the form dirty (e.g. the cheque was printed). */
+  setQuiet: (fn: (d: VoucherDraft) => VoucherDraft) => void;
   init: EditorInit;
   dirty: boolean;
 }) {
@@ -648,8 +663,10 @@ function VoucherBody({
   const endOfList = async (section: 'lines' | 'items' | 'inv') => {
     const d = draftRef.current;
     if (section === 'items') {
-      // Export to an overseas party in its currency (LUT, zero-rated): no GST rows (forex area).
-      const auto = isExportParty(books, d.partyId) ? [] : autoTaxLines(books, d);
+      // Export to an overseas party in its currency (LUT, zero-rated): no GST rows (forex area),
+      // unless Party Details chose export with payment of IGST (lut).
+      const withIgst = d.details?.party?.exportType === 'igst';
+      const auto = isExportParty(books, d.partyId) && !withIgst ? [] : autoTaxLines(books, d);
       if (auto.length)
         flushSync(() =>
           update((x) => ({ ...x, lines: withTrailingLine([...auto, ...x.lines.filter((l) => l.ledgerId)]) })),
@@ -663,7 +680,7 @@ function VoucherBody({
         books,
         ledgerId: d.partyId,
         amount,
-        existing: d.partyBank,
+        existing: d.partyBank ?? chequeDefault(d.partyId, amount),
         voucherDate: d.date,
       });
       if (r) update((x) => ({ ...x, partyBank: r }));
@@ -741,7 +758,7 @@ function VoucherBody({
             books,
             ledgerId: line.ledgerId,
             amount,
-            existing: line.bank,
+            existing: line.bank ?? chequeDefault(line.ledgerId, amount),
             voucherDate: d.date,
           });
           if (r)
@@ -936,6 +953,13 @@ function VoucherBody({
     focusNarration();
   };
 
+  /** Bank paying out: Inst No. starts at the next unused number of its cheque books (banking). */
+  const chequeDefault = (bankId: string, amount: number) => {
+    if (amount >= 0) return undefined;
+    const no = nextChequeNumber(books, bankId, init.existing?.id);
+    return no ? { transactionType: 'cheque' as const, instrumentNo: no } : undefined;
+  };
+
   const print = () => {
     const d = draftRef.current;
     const data = mergeVoucher(init.existing?.data, buildVoucher(books, { ...d, number: numberShown }));
@@ -949,7 +973,39 @@ function VoucherBody({
           deleted: false,
           updatedAt: new Date().toISOString(),
         };
-    printVoucher(app, books, record);
+    // A cheque from a bank with cheque printing enabled: print the voucher or the cheque (banking).
+    const cheques = chequesOfVoucher(books, record, { onlyEnabled: true });
+    if (!cheques.length) {
+      printVoucher(app, books, record);
+      return;
+    }
+    void pickFromList(
+      app,
+      'Print',
+      [
+        { id: 'voucher', label: 'Voucher' },
+        { id: 'cheque', label: cheques.length > 1 ? `Cheques (${cheques.length})` : 'Cheque' },
+      ],
+      'cheque',
+    ).then((choice) => {
+      if (choice === 'voucher') printVoucher(app, books, record);
+      if (choice !== 'cheque') return;
+      openChequePreview(app, books, cheques, {
+        canMark: Boolean(init.existing),
+        // Keep the printed mark on the draft too, so saving this voucher does not drop it.
+        onMarked: (entryIds, on) =>
+          setQuiet((x) => ({
+            ...x,
+            partyBank:
+              x.partyId && entryIds.has(`${x.partyId}-party`)
+                ? { ...x.partyBank, chequePrintedOn: on }
+                : x.partyBank,
+            lines: x.lines.map((l) =>
+              entryIds.has(l.key) ? { ...l, bank: { ...l.bank, chequePrintedOn: on } } : l,
+            ),
+          })),
+      });
+    });
   };
 
   // export-tools: Ctrl+E / Ctrl+M / Ctrl+Alt+W on this voucher export / share its PDF.

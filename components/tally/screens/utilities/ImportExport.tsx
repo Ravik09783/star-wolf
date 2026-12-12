@@ -5,12 +5,15 @@
  *   · Tally XML (files exported from TallyPrime / Tally.ERP 9 — "Open Tally File")
  *   · JSON in this software's backup format
  *   · CSV for ledgers and stock items (with a downloadable template)
+ *   · Excel (.xlsx) masters / vouchers: template (Alt+T), Map Columns, preview with row errors
+ *     (excel-import.ts, ExcelImportFields.tsx)
  *   · bank statement CSV → bank reconciliation (auto-match)
  */
 import './utilities.css';
 import { useEffect, useMemo, useState } from 'react';
 import { getBooks } from '@/lib/tally/engine/books';
 import { formatPeriod, todayISO } from '@/lib/tally/format';
+import { readXlsx, XlsxReadError } from '@/lib/tally/import/xlsx-read';
 import {
   buildTallyXml,
   decodeTallyBytes,
@@ -25,6 +28,15 @@ import { importNote, withEditLogImport } from '@/lib/tally/store/edit-log';
 import { useButtons, useMaybeBooks, useNav, useStoreVersion, useTally } from '../../core/app';
 import { useKeys } from '../../core/keys';
 import { ChoiceInput, SelectInput, TextInput, TForm, useForm } from '../../ui/Form';
+import {
+  buildExcelImport,
+  excelTemplate,
+  missingFields,
+  planWorkbook,
+  type ExcelScope,
+  type SheetPlan,
+} from './excel-import';
+import { ExcelSheets, ExcelSummary, loadSavedMaps, rememberMaps } from './ExcelImportFields';
 import { DropZone, FileField, InfoRows, KindCounts, Warnings } from './fields';
 import { decodeText, downloadCsv, downloadFile } from './files';
 import {
@@ -59,20 +71,23 @@ import {
 
 /* ================================================================= import */
 
-type ImportFormat = 'tally' | 'json' | 'csv-ledgers' | 'csv-items' | 'bank';
+type ImportFormat = 'tally' | 'excel' | 'json' | 'csv-ledgers' | 'csv-items' | 'bank';
 export type ImportType = 'tally' | 'masters' | 'transactions' | 'bank' | 'json' | 'csv-ledgers' | 'csv-items';
 type ImportMode = 'new' | 'merge' | 'replace';
+type OnErrors = 'valid' | 'stop';
 
 const FORMAT_LABEL: Record<ImportFormat, string> = {
   tally: 'Tally XML (exported from TallyPrime / Tally.ERP 9)',
+  excel: 'Excel (.xlsx) — template or own layout (Map Columns)',
   json: 'JSON (backup / export of this software)',
-  'csv-ledgers': 'CSV / Excel — Ledgers',
-  'csv-items': 'CSV / Excel — Stock Items',
+  'csv-ledgers': 'CSV — Ledgers',
+  'csv-items': 'CSV — Stock Items',
   bank: 'Bank statement (CSV)',
 };
 
 const ACCEPT: Record<ImportFormat, string> = {
   tally: '.xml,.txt,text/xml,application/xml',
+  excel: '.xlsx,.xlsm,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   json: '.json,application/json',
   'csv-ledgers': '.csv,.txt,text/csv',
   'csv-items': '.csv,.txt,text/csv',
@@ -82,9 +97,9 @@ const ACCEPT: Record<ImportFormat, string> = {
 function formatsFor(type: ImportType): ImportFormat[] {
   switch (type) {
     case 'masters':
-      return ['tally', 'json', 'csv-ledgers', 'csv-items'];
+      return ['tally', 'excel', 'json', 'csv-ledgers', 'csv-items'];
     case 'transactions':
-      return ['tally', 'json'];
+      return ['tally', 'excel', 'json'];
     default:
       return [type];
   }
@@ -119,6 +134,8 @@ interface Preview {
   backup?: BackupFile;
   /** csv */
   rows?: string[][];
+  /** excel: what each sheet holds and its column map (edited on the screen) */
+  excel?: { plans: SheetPlan[]; date1904: boolean };
   /** bank */
   matches?: StatementMatch[];
   statementLines?: number;
@@ -129,9 +146,10 @@ const nextFrame = () => new Promise<void>((r) => setTimeout(r, 30));
 export function DataImport({ params }: { params: { type?: ImportType; ledgerId?: string } }) {
   const app = useTally();
   const nav = useNav();
-  useStoreVersion();
+  const storeVersion = useStoreVersion();
   const books = useMaybeBooks();
   const type: ImportType = params.type ?? 'masters';
+  const scope: ExcelScope = type === 'transactions' ? 'transactions' : 'masters';
   const formats = formatsFor(type);
   const [format, setFormatState] = useState<ImportFormat>(formats[0]!);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -142,8 +160,27 @@ export function DataImport({ params }: { params: { type?: ImportType; ledgerId?:
   const [companyName, setCompanyName] = useState('');
   const [bankId, setBankId] = useState<string | null>(params.ledgerId ?? null);
   const [jsonPick, setJsonPick] = useState('__all__');
+  const [showMap, setShowMap] = useState(false);
+  const [onErrors, setOnErrors] = useState<OnErrors>('valid');
 
-  const needsCompany = format === 'csv-ledgers' || format === 'csv-items' || format === 'bank';
+  const needsCompany =
+    format === 'csv-ledgers' || format === 'csv-items' || format === 'bank' || format === 'excel';
+
+  // Excel: the records, counts and row errors for the current column maps (recomputed as they change).
+  const excelPlans = preview?.excel?.plans;
+  const excelDate1904 = preview?.excel?.date1904 ?? false;
+  const excelResult = useMemo(
+    () =>
+      excelPlans && app.companyId && app.store.get(app.companyId)
+        ? buildExcelImport(app.store, app.companyId, excelPlans, { today: app.date, date1904: excelDate1904 })
+        : null,
+    // storeVersion: recompute when the books change underneath (another tab, sync); the store
+    // object itself stays the same, so the lint rule cannot see that dependency.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [excelPlans, excelDate1904, app.store, app.companyId, app.date, storeVersion],
+  );
+  const setExcelPlans = (plans: SheetPlan[]) =>
+    setPreview((p) => (p?.excel ? { ...p, excel: { ...p.excel, plans } } : p));
   const banks = useMemo(
     () => (books ? bankLedgers(books).map((l) => ({ id: l.id, label: l.data.name })) : []),
     [books],
@@ -230,6 +267,19 @@ export function DataImport({ params }: { params: { type?: ImportType; ledgerId?:
           );
           return;
         }
+        case 'excel': {
+          const book = await readXlsx(bytes);
+          const plans = planWorkbook(book, scope, loadSavedMaps());
+          if (!plans.some((p) => p.dataRows > 0)) {
+            setError(
+              'The workbook has no rows to import. Press Alt+T for a template, fill it in and import it here.',
+            );
+            return;
+          }
+          setPreview({ format, counts: {}, warnings: [], excel: { plans, date1904: book.date1904 } });
+          setOnErrors('valid');
+          return;
+        }
         case 'csv-ledgers':
         case 'csv-items': {
           const rows = parseCsv(decodeText(bytes));
@@ -280,7 +330,11 @@ export function DataImport({ params }: { params: { type?: ImportType; ledgerId?:
         }
       }
     } catch (e) {
-      setError(`Could not read the file: ${e instanceof Error ? e.message : String(e)}`);
+      setError(
+        e instanceof XlsxReadError
+          ? e.message
+          : `Could not read the file: ${e instanceof Error ? e.message : String(e)}`,
+      );
     } finally {
       setLoading(false);
     }
@@ -376,6 +430,44 @@ export function DataImport({ params }: { params: { type?: ImportType; ledgerId?:
         nav.home();
         return;
       }
+      case 'excel': {
+        if (!app.companyId || !preview.excel) return false;
+        const plans = preview.excel.plans;
+        const unmapped = plans.find((p) => missingFields(p).length);
+        if (unmapped) {
+          app.notify(
+            `Sheet "${unmapped.sheet}": map a column to ${missingFields(unmapped).join(', ')}.`,
+            'error',
+          );
+          return false;
+        }
+        const result = buildExcelImport(app.store, app.companyId, plans, {
+          today: app.date,
+          date1904: preview.excel.date1904,
+        });
+        if (result.errors.length && onErrors === 'stop') {
+          app.notify(
+            `${result.errors.length} row error(s) — fix the file, or choose "Import valid rows only" under "Rows with errors".`,
+            'error',
+          );
+          return false;
+        }
+        if (!result.records.length) {
+          app.notify('Nothing to import — see the rows with errors below.', 'error');
+          return false;
+        }
+        withEditLogImport('import', importNote('Excel import', fileName), () =>
+          app.store.putMany(result.records),
+        );
+        rememberMaps(plans);
+        const t = result.totals;
+        app.notify(
+          `${t.created} created, ${t.altered} altered${t.extra ? `, ${t.extra} group/unit/category created` : ''}${t.skipped ? `, ${t.skipped} skipped` : ''}.`,
+          'success',
+        );
+        nav.pop();
+        return;
+      }
       case 'csv-ledgers':
       case 'csv-items': {
         if (!app.companyId) return false;
@@ -416,7 +508,26 @@ export function DataImport({ params }: { params: { type?: ImportType; ledgerId?:
     }
   };
 
+  const downloadExcelTemplate = async () => {
+    try {
+      const { tablesToXlsx, XLSX_MIME } = await import('@/lib/tally/export/xlsx');
+      const bytes = await tablesToXlsx(excelTemplate(scope));
+      downloadFile(
+        new Blob([bytes as BlobPart], { type: XLSX_MIME }),
+        scope === 'masters' ? 'Masters-Template.xlsx' : 'Vouchers-Template.xlsx',
+        XLSX_MIME,
+      );
+      app.notify('Template downloaded — fill it in Excel and import the .xlsx here.', 'success');
+    } catch (e) {
+      app.notify(`Could not make the template: ${e instanceof Error ? e.message : String(e)}`, 'error');
+    }
+  };
+
   const downloadTemplate = () => {
+    if (format === 'excel') {
+      void downloadExcelTemplate();
+      return true;
+    }
     if (format === 'csv-ledgers') downloadCsv(ledgerCsvTemplate(), 'Ledgers-Template.csv');
     else if (format === 'csv-items') downloadCsv(stockItemCsvTemplate(), 'Stock-Items-Template.csv');
     else return false;
@@ -424,17 +535,24 @@ export function DataImport({ params }: { params: { type?: ImportType; ledgerId?:
     return true;
   };
 
-  const isCsv = format === 'csv-ledgers' || format === 'csv-items';
+  const hasTemplate = format === 'csv-ledgers' || format === 'csv-items' || format === 'excel';
+  const canMap = format === 'excel' && Boolean(preview?.excel);
+  const toggleMap = () => setShowMap((v) => !v);
   useButtons([
     { key: 'F2', label: 'Date' },
     { key: 'F3', label: 'Company' },
     { key: '-', label: '' },
-    ...(isCsv ? [{ key: 'Alt+T', label: 'Template', action: downloadTemplate }] : []),
+    ...(hasTemplate ? [{ key: 'Alt+T', label: 'Template', action: downloadTemplate }] : []),
+    ...(canMap ? [{ key: 'Alt+L', label: showMap ? 'Hide Columns' : 'Map Columns', action: toggleMap }] : []),
     { key: 'Ctrl+A', label: 'Accept' },
   ]);
   useKeys((k) => {
-    if (k.combo === 'Alt+T' && isCsv) {
+    if (k.combo === 'Alt+T' && hasTemplate) {
       downloadTemplate();
+      return true;
+    }
+    if (k.combo === 'Alt+L' && canMap) {
+      toggleMap();
       return true;
     }
     return false;
@@ -521,7 +639,36 @@ export function DataImport({ params }: { params: { type?: ImportType; ledgerId?:
             {error}
           </p>
         ) : null}
-        {preview ? (
+        {preview?.excel ? (
+          <>
+            <ExcelSheets
+              plans={preview.excel.plans}
+              scope={scope}
+              showMap={showMap}
+              onChange={setExcelPlans}
+            />
+            {excelResult ? <ExcelSummary result={excelResult} /> : null}
+            {excelResult?.errors.length ? (
+              <ChoiceInput<OnErrors>
+                label="Rows with errors"
+                title="Rows with Errors"
+                value={onErrors}
+                onChange={setOnErrors}
+                choices={[
+                  { value: 'valid', label: 'Import valid rows only' },
+                  { value: 'stop', label: 'Import nothing' },
+                ]}
+                labelWidth={220}
+                testId="t-excel-onerror"
+              />
+            ) : null}
+            <p className="t-ut-note">
+              Masters with the same name are altered; vouchers already in the books (same type, number and
+              date) are skipped. Press Enter / Ctrl+A to import
+              {app.mode === 'cloud' ? ', then Save (Ctrl+S) to upload' : ''}.
+            </p>
+          </>
+        ) : preview ? (
           <>
             {preview.tally ? (
               <InfoRows
@@ -594,7 +741,7 @@ export function DataImport({ params }: { params: { type?: ImportType; ledgerId?:
         ) : !loading ? (
           <>
             <DropZone onFile={(f) => void load(f)} text="…or drop the file here" />
-            <p className="t-ut-note">{importHelp(format)}</p>
+            <p className="t-ut-note">{importHelp(format, scope)}</p>
           </>
         ) : null}
       </TForm>
@@ -602,8 +749,12 @@ export function DataImport({ params }: { params: { type?: ImportType; ledgerId?:
   );
 }
 
-function importHelp(format: ImportFormat): string {
+function importHelp(format: ImportFormat, scope: ExcelScope): string {
   switch (format) {
+    case 'excel':
+      return scope === 'masters'
+        ? 'An .xlsx workbook with a sheet per master type: Groups, Ledgers, Units, Godowns, Stock Groups, Stock Items, Cost Centres. Other headers are matched by name — then map the rest (Map Columns). Press Alt+T for the template.'
+        : 'An .xlsx workbook with one row per ledger or item line (Voucher Type, Date, Voucher No., Ledger, Dr/Cr, Amount, Stock Item, Quantity, Rate …). Ledgers / items sheets in the same workbook are imported first. Press Alt+T for the template.';
     case 'tally':
       return 'In TallyPrime: Alt+E (Export) → Masters or Transactions → Format: XML (Data Interchange) → Export. In Tally.ERP 9: Display → List of Accounts / Day Book → Alt+E → Format: XML. Then choose that .xml file here.';
     case 'json':

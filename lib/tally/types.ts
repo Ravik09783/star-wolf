@@ -132,6 +132,16 @@ export interface CompanyConfig {
   showInventoryDetails: boolean;
   /** Default report layout: horizontal (T-form) or vertical. */
   verticalStatements: boolean;
+  /**
+   * F12 "Allow saving vouchers beyond credit limit": a voucher taking a party past its credit
+   * limit asks "Accept anyway?" instead of being stopped (TallyPrime default: stopped). (credit-limit)
+   */
+  allowBeyondCreditLimit?: boolean;
+  /**
+   * F12 "Use credit limits for Sundry Debtors": the ledger master shows "Credit limit" (like
+   * Tally's "Use Credit Limits"; a ledger that already has a limit always shows it). (credit-limit)
+   */
+  useCreditLimits?: boolean;
 }
 
 export interface Company {
@@ -158,6 +168,12 @@ export interface Company {
   gstRegistrationType: GstRegistrationType;
   /** Company GST rate details (%): the last fallback for sales / purchase ledgers without a rate (tools). */
   gstRate?: number;
+  /**
+   * Composition dealer (gstRegistrationType 'composition'): category of the levy, which sets the
+   * CMP-08 / GSTR-4 rate: manufacturer 1%, trader 1% (taxable turnover only), restaurant 5%,
+   * service provider (s.10(2A)) 6%. Unset: 1% of the turnover in the State. (gst-composition)
+   */
+  gstCompositionCategory?: 'manufacturer' | 'trader' | 'restaurant' | 'service';
   pan: string;
   /** The company's "current date" (F2). Persisted per company. */
   currentDate?: ISODate;
@@ -169,6 +185,10 @@ export interface Company {
   priceLevels?: string[];
   /** e-Way Bill threshold (consignment value, ₹); default 50,000. (adv-gst, F12 in the e-Way Bill report) */
   ewayBillThreshold?: number;
+  /** LUT / bond for zero-rated exports without payment of IGST (Company Alteration, GST details). (lut) */
+  lut?: CompanyLut;
+  /** UPI ID printed as a payment QR code on sales invoices (Company Alteration, Payment Details). (upi) */
+  upi?: CompanyUpi;
   /** GST returns marked as filed on the portal (ARN + date), one entry per return and period. (gst-filing) */
   gstFilings?: GstFiling[];
   /** F11 "Set/alter TDS details": deductor details (TAN, deductor type, responsible person). (tds-tcs) */
@@ -188,6 +208,28 @@ export interface Company {
    * (securityRole). Enforced by this app's UI. (security)
    */
   securityControl?: boolean;
+}
+
+/**
+ * Letter of Undertaking (LUT) / bond furnished for the financial year: exports and supplies to
+ * SEZ in the validity period go out zero-rated without payment of IGST. (lut)
+ */
+export interface CompanyLut {
+  /** LUT ARN / bond no. */
+  number: string;
+  /** Date of the LUT / bond (printed "DATED …"); defaults to `from`. */
+  date?: ISODate;
+  /** Validity, usually one financial year. */
+  from?: ISODate;
+  to?: ISODate;
+}
+
+/** UPI payment details: a QR code for `upi://pay?pa=<vpa>…` on sales invoices. (upi) */
+export interface CompanyUpi {
+  /** UPI ID (VPA), name@handle. */
+  vpa: string;
+  /** Payee name shown in the UPI app; defaults to the mailing name. */
+  payee?: string;
 }
 
 /** Company payroll statutory details (payroll-statutory). Missing values take the statutory defaults. */
@@ -335,6 +377,49 @@ export interface BankDetails {
   branch?: string;
 }
 
+/** A cheque book of a bank ledger ("Set cheque books"): cheque numbers `from`–`to`. (banking) */
+export interface ChequeBook {
+  name?: string;
+  from: string;
+  to: string;
+}
+
+/** Where a field is printed on a cheque: millimetres from the cheque's top-left corner. (banking) */
+export interface ChequeSpot {
+  x: number;
+  y: number;
+  /** Room for the text (mm); long texts are shrunk to fit. */
+  width?: number;
+}
+
+/**
+ * Cheque printing configuration of a bank ledger ("Enable cheque printing"). Missing values
+ * take the CTS-2010 defaults of lib/tally/engine/cheque.ts (202 × 92 mm). (banking)
+ */
+export interface ChequePrinting {
+  enabled: boolean;
+  /** Name of the cheque format, e.g. "HDFC Bank (CTS-2010)". */
+  format?: string;
+  /** Cheque size in mm. */
+  width?: number;
+  height?: number;
+  /** Date (DDMMYYYY, one digit per box): first box; `dateSpacing` mm between boxes. */
+  date?: ChequeSpot;
+  dateSpacing?: number;
+  payee?: ChequeSpot;
+  /** Amount in words: first line, and the second line it continues on. */
+  words?: ChequeSpot;
+  words2?: ChequeSpot;
+  /** Amount in figures (the ₹ box). */
+  figures?: ChequeSpot;
+  /** "For <company>" and "Authorised Signatory". */
+  signatory?: ChequeSpot;
+  /** Print the "A/c Payee" crossing at the top-left (default Yes). */
+  accountPayee?: boolean;
+  /** Print the company name above the signature (default Yes). */
+  printCompany?: boolean;
+}
+
 export interface Ledger {
   name: string;
   alias?: string;
@@ -346,6 +431,11 @@ export interface Ledger {
   billWise: boolean;
   /** Default credit period in days. */
   creditPeriodDays?: number;
+  /**
+   * Sundry Debtors: credit limit (₹). A voucher that takes the party's Dr balance above it is
+   * stopped on Accept ("Credit limit exceeded"), unless F12 allows it. (credit-limit)
+   */
+  creditLimit?: number;
   /** Opening bills (bill-wise opening). Amount signed like openingBalance. */
   openingBills?: { name: string; date: ISODate; amount: number; dueDate?: ISODate }[];
   /** Inventory values are affected (sales/purchase ledgers). */
@@ -373,6 +463,10 @@ export interface Ledger {
   gstin?: string;
   /** Bank ledgers. */
   bank?: BankDetails;
+  /** Bank ledgers: "Set cheque books" ranges (the next unused number fills Inst No.). (banking) */
+  chequeBooks?: ChequeBook[];
+  /** Bank ledgers: "Enable cheque printing" and the cheque layout. (banking) */
+  chequePrinting?: ChequePrinting;
   /** Duties & Taxes ledgers. */
   taxType?: TaxType;
   gstDutyHead?: GstDutyHead;
@@ -957,6 +1051,10 @@ export interface LedgerEntry {
   instrumentNo?: string;
   instrumentDate?: ISODate;
   bankDate?: ISODate | null;
+  /** Cheque printed on this date (Banking → Cheque Printing, or Ctrl+P on the voucher). (banking) */
+  chequePrintedOn?: ISODate;
+  /** Name printed on the cheque ("Favouring Name"); default: the party's mailing name. (banking) */
+  favouringName?: string;
   /** Invoice tax lines: computed by GST engine (amount auto-filled). */
   isAutoTax?: boolean;
   /** Rate shown in the invoice "Rate" column for tax lines, e.g. 9 (%). */
@@ -1055,6 +1153,8 @@ export interface Voucher {
   isOptional?: boolean;
   isCancelled?: boolean;
   isPostDated?: boolean;
+  /** Purchase / expense on which the recipient pays GST under reverse charge (s.9(3)/9(4)). (gst-composition) */
+  reverseCharge?: boolean;
   /** Invoice: party / dispatch details ("I: More Details"). */
   party?: {
     name?: string;
@@ -1068,6 +1168,11 @@ export interface Voucher {
     consigneeAddress?: string;
     consigneeState?: string;
     consigneeGstin?: string;
+    /**
+     * Export / SEZ supply: under LUT / bond without payment of IGST ('lut') or with payment of
+     * IGST ('igst'). Unset: LUT when the company's LUT is valid on the invoice date. (lut)
+     */
+    exportType?: 'lut' | 'igst';
   };
   dispatch?: {
     deliveryNoteNos?: string;

@@ -12,12 +12,15 @@ import { useRef, type ReactNode } from 'react';
 import { GST_STATE_CODES } from '@/lib/tally/defaults';
 import type { Books } from '@/lib/tally/engine/books';
 import { hsnOf, isGstLedger, isIntraState, stateFromGstin, taxSummary } from '@/lib/tally/engine/gst';
+import { exportEndorsement, exportSupplyOf } from '@/lib/tally/engine/lut';
 import { amountInWords, formatAmount, formatDate, formatQty, round2 } from '@/lib/tally/format';
 import type { LedgerEntry, TallyRecord, VoucherBase } from '@/lib/tally/types';
+import { upiPayment } from '@/lib/tally/upi';
 import { PRIORITY, useKeys } from '../../../core/keys';
 import { BILL_TYPE_LABEL } from './BillAllocation';
 import { TRANSACTION_TYPE_LABEL } from './BankAllocation';
 import { defaultParty } from './PartyDetails';
+import { UpiQr } from './UpiQr';
 
 type V = TallyRecord<'voucher'>;
 
@@ -282,9 +285,18 @@ export function buildInvoice(books: Books, v: V, base: VoucherBase) {
   const total = partyEntry ? round2(Math.abs(partyEntry.amount)) : sum;
   const party = defaultParty(books, d);
   const placeOfSupply = party.placeOfSupply || party.state || '';
-  const summary = books.data.features.gst
+  // (lut) Export / SEZ supply: under LUT / bond it is zero-rated (no tax in the HSN summary).
+  const exportSupply = exportSupplyOf(books, {
+    base,
+    partyLedgerId: d.partyLedgerId,
+    party: d.party,
+    date: d.date,
+  });
+  const rates = books.data.features.gst
     ? taxSummary(books, d.inventoryEntries, d.ledgerEntries, placeOfSupply)
     : [];
+  const summary =
+    exportSupply?.type === 'lut' ? rates.map((r) => ({ ...r, cgst: 0, sgst: 0, igst: 0 })) : rates;
   const taxTotal = round2(summary.reduce((s, r) => s + r.cgst + r.sgst + r.igst, 0));
   return {
     partyEntry,
@@ -297,6 +309,10 @@ export function buildInvoice(books: Books, v: V, base: VoucherBase) {
     qtyTotal: units.size === 1 && qtyTotal ? formatQty(qtyTotal, [...units][0], maxDecimals) : '',
     summary: taxTotal ? summary : [],
     taxTotal,
+    /** (lut) Rule 46 endorsement of an export / SEZ sales invoice. */
+    endorsement: base === 'Sales' ? exportEndorsement(books.data, exportSupply) : null,
+    /** (upi) Payment QR of a sales invoice (not for exports: UPI is for payers in India). */
+    upi: base === 'Sales' && exportSupply?.kind !== 'export' ? upiPayment(books.data, total, d.number) : null,
   };
 }
 
@@ -643,6 +659,11 @@ function InvoiceDoc({ books, voucher, base }: { books: Books; voucher: V; base: 
       ) : null}
 
       <div className="t-pd-box t-pd-foot">
+        {inv.endorsement ? (
+          <div className="t-pd-lut" data-testid="t-print-lut">
+            {inv.endorsement}
+          </div>
+        ) : null}
         {inv.taxTotal ? (
           <div>
             Tax Amount (in words) : <b>{amountInWords(inv.taxTotal, currency)}</b>
@@ -658,6 +679,7 @@ function InvoiceDoc({ books, voucher, base }: { books: Books; voucher: V; base: 
             Company&apos;s PAN : <b>{c.pan}</b>
           </div>
         ) : null}
+        {inv.upi ? <UpiQr pay={inv.upi} /> : null}
         <div className="t-pd-sign">
           <div className="t-pd-decl">
             <u>Declaration</u>

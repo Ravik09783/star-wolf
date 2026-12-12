@@ -10,9 +10,12 @@ import { useRef } from 'react';
 import type { Books } from '@/lib/tally/engine/books';
 import { amountInWords, formatAmount, formatDate, formatQty, round2 } from '@/lib/tally/format';
 import type { TallyRecord } from '@/lib/tally/types';
+import { qrEncode, qrRuns, type QrCode } from '@/lib/tally/export/qr';
+import { upiPayment, type UpiPayment } from '@/lib/tally/upi';
 import type { TallyApp } from '../../core/app';
 import { PRIORITY, useKeys } from '../../core/keys';
 import { downloadFile } from '../utilities/files';
+import { UpiQr } from '../vouchers/extras/UpiQr';
 import { modeLabel } from './pos';
 
 type V = TallyRecord<'voucher'>;
@@ -86,6 +89,19 @@ export function receiptLines(books: Books, v: V): ReceiptLine[] {
   return out;
 }
 
+/**
+ * (upi) Payment QR of a POS bill: for the part paid by UPI, or the whole bill when no payment
+ * is recorded yet; none when other modes settle it.
+ */
+export function receiptUpi(books: Books, v: V): UpiPayment | null {
+  const d = v.data;
+  const pays = d.pos?.payments ?? [];
+  const amount = pays.length
+    ? pays.filter((p) => p.mode === 'upi').reduce((s, p) => s + p.amount, 0)
+    : d.ledgerEntries.filter((e) => e.amount > 0).reduce((s, e) => s + e.amount, 0);
+  return upiPayment(books.data, round2(amount), d.number);
+}
+
 export function openPosReceipt(app: TallyApp, books: Books, voucher: V): void {
   void app.openDialog((close) => (
     <PosReceiptPreview app={app} books={books} voucher={voucher} onClose={() => close()} />
@@ -96,8 +112,11 @@ export function openPosReceipt(app: TallyApp, books: Books, voucher: V): void {
 
 const MM = 72 / 25.4;
 
-/** The receipt as an 80 mm wide PDF (height fits the content). */
-export async function receiptPdf(lines: readonly ReceiptLine[]): Promise<Uint8Array> {
+/** The receipt as an 80 mm wide PDF (height fits the content); `upi` adds the payment QR under it. */
+export async function receiptPdf(
+  lines: readonly ReceiptLine[],
+  upi?: UpiPayment | null,
+): Promise<Uint8Array> {
   const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
   const { pdfSafe } = await import('@/lib/pdf/layout');
   const width = 80 * MM;
@@ -130,7 +149,18 @@ export async function receiptPdf(lines: readonly ReceiptLine[]): Promise<Uint8Ar
       rows.push({ text: p, right: i === parts.length - 1 ? right : undefined, kind: l.kind }),
     );
   }
-  const height = margin * 2 + rows.length * lead + 6;
+  // (upi) Payment QR (36 mm, centred) and its caption under the receipt.
+  let qr: QrCode | null = null;
+  if (upi)
+    try {
+      qr = qrEncode(upi.uri);
+    } catch {
+      qr = null;
+    }
+  const qrSize = 36 * MM;
+  const caption = qr && upi ? [pdfSafe(upi.text), pdfSafe(`UPI ID: ${upi.vpa}`)] : [];
+  const extra = qr ? qrSize + caption.length * lead + 4 : 0;
+  const height = margin * 2 + rows.length * lead + 6 + extra;
   const page = doc.addPage([width, height]);
   let y = height - margin - size;
   const ink = rgb(0, 0, 0);
@@ -150,6 +180,26 @@ export async function receiptPdf(lines: readonly ReceiptLine[]): Promise<Uint8Ar
     }
     y -= lead;
   }
+  if (qr) {
+    const cell = qrSize / (qr.size + 8);
+    const x0 = margin + (inner - qrSize) / 2;
+    const top = y + size;
+    for (const r of qrRuns(qr))
+      page.drawRectangle({
+        x: x0 + (r.col + 4) * cell,
+        y: top - (r.row + 5) * cell,
+        width: r.len * cell,
+        height: cell + 0.01,
+        color: ink,
+      });
+    y = top - qrSize - size;
+    for (const t of caption) {
+      const text = t.length > cols ? `${t.slice(0, cols - 3)}...` : t;
+      const w = font.widthOfTextAtSize(text, size);
+      page.drawText(text, { x: margin + Math.max(0, (inner - w) / 2), y, size, font, color: ink });
+      y -= lead;
+    }
+  }
   return doc.save();
 }
 
@@ -168,9 +218,10 @@ function PosReceiptPreview({
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const lines = receiptLines(books, voucher);
+  const upi = receiptUpi(books, voucher);
   const doPrint = () => window.print();
   const pdf = () => {
-    void receiptPdf(lines)
+    void receiptPdf(lines, upi)
       .then((bytes) => {
         downloadFile(
           bytes as BlobPart,
@@ -265,6 +316,7 @@ function PosReceiptPreview({
               </div>
             ),
           )}
+          {upi ? <UpiQr pay={upi} size={120} className="t-ct-r-upi" /> : null}
         </div>
       </div>
     </div>

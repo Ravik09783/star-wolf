@@ -9,7 +9,7 @@
  *   Ctrl+M      E-mail the current report / voucher as a PDF (Web Share with the file;
  *               fallback: download + mail draft)
  *   Ctrl+Alt+W  WhatsApp the current report / voucher (same, fallback: download + WhatsApp)
- *   Ctrl+F1     Keyboard shortcuts (help)
+ *   Ctrl+F1     Keyboard shortcuts (help), starting with the keys of the screen on top
  *
  * Screens that handle these keys themselves (vouchers print their own layout)
  * get them first: this runs just above the Shell's global priority.
@@ -44,6 +44,7 @@ import {
 } from '../export-tools/render';
 import { shareVoucherPdf, voucherPdfName, vouchersPdf } from '../export-tools/voucherPdf';
 import { InfoRows } from './fields';
+import { openShortcuts } from './help/open';
 import { printHtml, shareFile, type ShareChannel } from './files';
 import { safeFileName, tableToPrintHtml, tableToText } from './io';
 
@@ -74,7 +75,7 @@ export function GlobalUtilityKeys() {
           void shareCurrent(app, top.instance, 'whatsapp');
           return true;
         case 'Ctrl+F1':
-          if (top.screen !== 'help.shortcuts') nav.push('help.shortcuts');
+          openShortcuts(nav);
           return true;
       }
       return false;

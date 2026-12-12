@@ -18,6 +18,7 @@ import { defaultInward, type Books } from '@/lib/tally/engine/books';
 import { computeGst, isGstLedger, ledgerGstRate, stateFromGstin } from '@/lib/tally/engine/gst';
 import { isStatLedger, statInvoiceLine } from '@/lib/tally/engine/tds';
 import { filedWarnings } from '@/lib/tally/engine/gst-filing';
+import { exportUnderLut } from '@/lib/tally/engine/lut';
 import { formatAmount, formatDate, round2, roundTo } from '@/lib/tally/format';
 import { newId } from '@/lib/tally/ids';
 import type {
@@ -39,7 +40,7 @@ export type EntryMode =
 export type Side = 'Dr' | 'Cr';
 export type BankFields = Pick<
   LedgerEntry,
-  'transactionType' | 'instrumentNo' | 'instrumentDate' | 'bankDate'
+  'transactionType' | 'instrumentNo' | 'instrumentDate' | 'bankDate' | 'chequePrintedOn' | 'favouringName'
 >;
 
 export interface LineDraft {
@@ -338,7 +339,9 @@ export function computeInvoice(books: Books, draft: VoucherDraft): InvoiceCalc {
     ),
   ];
   const gstIds = draft.lines.flatMap((l, i) => (kinds[i] === 'gst' && l.ledgerId ? [l.ledgerId] : []));
-  if (gstIds.length) {
+  // (lut) Export / SEZ under LUT / bond: GST rows stay 0.
+  const lut = exportUnderLut(books, draft.base, draft.partyId, draft.details?.party, draft.date);
+  if (gstIds.length && !lut) {
     const gst = computeGst(books, taxable, [...new Set(gstIds)], placeOfSupply(books, draft));
     const used = new Set<string>();
     draft.lines.forEach((l, i) => {
@@ -443,6 +446,9 @@ function cleanBank(b: BankFields | undefined): Partial<LedgerEntry> {
   if (b.instrumentNo) out.instrumentNo = b.instrumentNo;
   if (b.instrumentDate) out.instrumentDate = b.instrumentDate;
   if (b.bankDate !== undefined) out.bankDate = b.bankDate;
+  // Cheque printing (banking): kept while the voucher is altered.
+  if (b.chequePrintedOn) out.chequePrintedOn = b.chequePrintedOn;
+  if (b.favouringName) out.favouringName = b.favouringName;
   return out;
 }
 
@@ -680,6 +686,7 @@ export function entryAmountFor(books: Books, draft: VoucherDraft, key: string | 
 export function autoTaxLines(books: Books, draft: VoucherDraft): LineDraft[] {
   if (!books.data.features.gst || draft.mode !== 'item-invoice') return [];
   if (draft.lines.some((l) => l.ledgerId)) return [];
+  if (exportUnderLut(books, draft.base, draft.partyId, draft.details?.party, draft.date)) return []; // (lut)
   const items = draft.items.filter((i) => i.stockItemId);
   if (!items.length) return [];
   const order: Record<string, number> = { CGST: 0, SGST: 1, IGST: 2, Cess: 3 };
@@ -754,6 +761,8 @@ function lineFrom(e: LedgerEntry, amount: number, side: Side | null): LineDraft 
       instrumentNo: e.instrumentNo,
       instrumentDate: e.instrumentDate,
       bankDate: e.bankDate,
+      chequePrintedOn: e.chequePrintedOn,
+      favouringName: e.favouringName,
     };
   }
   if (e.forex) l.forex = { ...e.forex, amount: Math.abs(e.forex.amount) };
@@ -822,6 +831,8 @@ export function draftFromVoucher(books: Books, data: Voucher, base: VoucherBase)
         instrumentNo: acc.instrumentNo,
         instrumentDate: acc.instrumentDate,
         bankDate: acc.bankDate,
+        chequePrintedOn: acc.chequePrintedOn,
+        favouringName: acc.favouringName,
       };
     }
     return d;

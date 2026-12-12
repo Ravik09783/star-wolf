@@ -468,6 +468,15 @@ test('Bank Reconciliation: a typed bank date moves "Balance as per Bank"; Ctrl+A
   const bankAfter = await bankRow.innerText();
   expect(await booksRow.innerText()).toBe(booksBefore); // books are not affected
 
+  // Unsaved bank dates: Ctrl+G (Switch To) asks before leaving; N keeps them.
+  await press(page, 'Ctrl+G');
+  await typeText(page, 'Day Book');
+  await press(page, 'Enter');
+  await expect(confirmBox(page)).toContainText(/Quit ?\?/);
+  await press(page, 'n');
+  await expectScreen(page, 'utility.brs');
+  await expect(table.locator('.t-vt-row.is-changed')).toHaveCount(1);
+
   await press(page, 'Ctrl+A');
   await expect(message(page)).toContainText('Bank dates saved for 1 entry');
   // Saved: the line is reconciled now (gone from the list) and the bank balance stays moved.
@@ -701,7 +710,7 @@ test('Top menus Alt+K/Y/Z/O/E/M/P and F1 open the right drop-downs and their ite
     ['Alt+E', 'Export', ['Current', 'Others', 'Masters', 'Transactions', 'Tally Format (XML)', 'Backup']],
     ['Alt+M', 'Share', ['E-mail Current', 'WhatsApp Current']],
     ['Alt+P', 'Print', ['Current', 'Multi Voucher']],
-    ['F1', 'Help', ['Keyboard Shortcuts', 'Troubleshooting (Repair)', 'Settings', 'About']],
+    ['F1', 'Help', ['Keyboard Shortcuts', 'Feature Guide', 'Troubleshooting (Repair)', 'Settings', 'About']],
   ];
   for (const [combo, title, labels] of expected) {
     await press(page, combo);
@@ -742,6 +751,7 @@ test('Top menus Alt+K/Y/Z/O/E/M/P and F1 open the right drop-downs and their ite
     ['Alt+E', 'x', 'data.export', 'Export in Tally Format (XML)'],
     ['Alt+E', 'b', 'data.backup', 'Backup'],
     ['F1', 'k', 'help.shortcuts', 'Keyboard Shortcuts'],
+    ['F1', 'f', 'help.features', 'Feature Guide'],
     ['F1', 'r', 'data.repair', 'Repair'],
     ['F1', 's', 'configure', 'Configuration'],
     ['F1', 'b', 'help.about', 'About'],

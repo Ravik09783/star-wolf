@@ -189,6 +189,8 @@ export function deleteBlocker(
 export interface LedgerProfile {
   /** Sundry Debtors / Sundry Creditors. */
   party: boolean;
+  /** Sundry Debtors: may have a credit limit (credit-limit). */
+  debtor?: boolean;
   /** Bank Accounts / Bank OD A/c. */
   bank: boolean;
   /** Duties & Taxes. */
@@ -225,6 +227,7 @@ export function ledgerProfile(
   const stock = under('Stock-in-Hand');
   return {
     party,
+    debtor: under('Sundry Debtors'),
     bank,
     duties,
     salesPurchase,
@@ -299,6 +302,20 @@ export function cleanLedger(data: Ledger, profile: LedgerProfile, features: Comp
     out.pincode = undefined;
   }
   if (out.bank && !Object.values(out.bank).some((v) => (v ?? '').toString().trim())) out.bank = undefined;
+  // Credit limit: Sundry Debtors only, and only a positive amount (credit-limit).
+  if (!profile.debtor || !(Number(out.creditLimit) > 0)) out.creditLimit = undefined;
+  // Cheque books / cheque printing: bank ledgers only (banking).
+  if (!profile.bank) {
+    out.chequeBooks = undefined;
+    out.chequePrinting = undefined;
+  } else {
+    const books = (out.chequeBooks ?? [])
+      .map((b) => ({ ...b, from: b.from.trim(), to: b.to.trim(), name: b.name?.trim() || undefined }))
+      .filter((b) => b.from && b.to);
+    out.chequeBooks = books.length ? books : undefined;
+    if (out.chequePrinting && !out.chequePrinting.enabled && Object.keys(out.chequePrinting).length === 1)
+      out.chequePrinting = undefined;
+  }
   if (profile.party && !out.mailingName?.trim()) out.mailingName = out.name;
   return out;
 }

@@ -10,7 +10,8 @@
  *   report.register           { base | voucherTypeId, from?, to? }   month-wise
  *   report.register-vouchers  { base | voucherTypeId, from, to }     a month's vouchers
  *   report.outstandings       { kind? }        menu, or the report when kind is given
- *   report.outstanding        { kind, ledgerId?, groupId?, overdueOnly?, asOf? }
+ *   report.outstanding        { kind, ledgerId?, groupId?, overdueOnly?, asOf? }   F9: Reminder Letter
+ *   report.credit-limits      { asOf?, all? }  Sundry Debtors' credit limits (exceeded highlighted)
  *   report.exceptions                          Exception Reports menu (Ctrl+J = popup)
  *   report.exception-vouchers { filter: optional | cancelled | post-dated | unbalanced }
  *   report.negative-ledgers, report.negative-stock-items
@@ -27,6 +28,7 @@ import { DayBook, ExceptionVouchers, RegisterVouchers } from './DayBook';
 import { NegativeLedgers, NegativeStockItems } from './Exceptions';
 import { registerTitle, VOUCHER_FILTER_TITLES, type RegisterBase, type VoucherFilter } from './logic';
 import { AccountBooks, ExceptionReportsMenu, MoreReports, moreTitle } from './MoreReports';
+import { CreditLimits } from './CreditLimits';
 import { Outstanding, Outstandings, outstandingTitle, type OutstandingParams } from './Outstanding';
 import {
   GodownPicker,
@@ -77,6 +79,7 @@ export const screens: ScreenRegistry = {
     component: Outstanding,
     needsCompany: true,
   },
+  'report.credit-limits': { title: 'Credit Limits', component: CreditLimits, needsCompany: true },
   'report.negative-ledgers': { title: 'Negative Ledgers', component: NegativeLedgers, needsCompany: true },
   'report.negative-stock-items': {
     title: 'Negative Stock',
@@ -185,6 +188,19 @@ export const gotoEntries: GotoEntry[] = [
     screen: 'report.pick-group',
     params: { next: 'report.outstanding', nextParams: { kind: 'group' } },
     keywords: 'outstanding bills',
+  },
+  {
+    label: 'Credit Limits',
+    group: 'Statements of Accounts',
+    screen: 'report.credit-limits',
+    keywords: 'credit limit debtors exceeded available',
+  },
+  {
+    label: 'Reminder Letters',
+    group: 'Statements of Accounts',
+    screen: 'report.outstanding',
+    params: { kind: 'receivables', overdueOnly: true },
+    keywords: 'reminder letter overdue receivables dunning payment due',
   },
   {
     label: 'Statistics',

@@ -636,6 +636,14 @@ function headerIndex(header: string[], spec: Record<string, string[]>): Record<s
 
 const yes = (s: string) => /^(y|yes|true|1)$/i.test(s.trim());
 
+/** The read side of the store the row importers need (an Excel import passes a staged view). */
+export type StoreView = Pick<TallyStore, 'list' | 'get'>;
+
+export interface RowImportOptions {
+  /** Row number shown in messages for data row `i` (0-based, after the header). Default i + 2. */
+  rowNo?: (i: number) => number;
+}
+
 export interface CsvImportResult {
   records: TallyRecord[];
   created: number;
@@ -671,7 +679,8 @@ export const LEDGER_CSV_COLUMNS = [
   'Bank Name',
 ] as const;
 
-const LEDGER_SPEC: Record<string, string[]> = {
+/** Ledger fields → header names (first = the template caption). Shared with the Excel import. */
+export const LEDGER_SPEC: Record<string, string[]> = {
   name: ['Name', 'Ledger Name', 'Ledger', 'Account Name', 'Party Name'],
   under: ['Under', 'Group', 'Parent', 'Group Name', 'Under Group'],
   opening: ['Opening Balance', 'Opening', 'Opening Bal', 'Balance'],
@@ -787,7 +796,7 @@ export function ledgerCsvTemplate(): string {
   ]);
 }
 
-function natureFinder(store: TallyStore, companyId: string) {
+function natureFinder(store: StoreView, companyId: string) {
   const groups = new Map(store.list(companyId, 'group').map((g) => [g.id, g]));
   return (groupId: string | null): GroupNature | undefined => {
     let g = groupId ? groups.get(groupId) : undefined;
@@ -801,7 +810,12 @@ function natureFinder(store: TallyStore, companyId: string) {
 }
 
 /** Create / update ledgers from CSV rows (first row = header). */
-export function importLedgerRows(store: TallyStore, companyId: string, rows: string[][]): CsvImportResult {
+export function importLedgerRows(
+  store: StoreView,
+  companyId: string,
+  rows: string[][],
+  opts: RowImportOptions = {},
+): CsvImportResult {
   const result: CsvImportResult = { records: [], created: 0, updated: 0, skipped: 0, extra: 0, warnings: [] };
   if (rows.length < 2) {
     result.warnings.push('The file has no ledger rows.');
@@ -825,7 +839,7 @@ export function importLedgerRows(store: TallyStore, companyId: string, rows: str
   const get = (row: string[], f: string) => (h[f] !== undefined ? (row[h[f]!] ?? '').trim() : '');
 
   rows.slice(1).forEach((row, i) => {
-    const line = i + 2;
+    const line = opts.rowNo ? opts.rowNo(i) : i + 2;
     const name = get(row, 'name');
     if (!name) {
       result.skipped++;
@@ -920,7 +934,7 @@ export function importLedgerRows(store: TallyStore, companyId: string, rows: str
 }
 
 /** Ids of groups whose name matches `re`, plus all their sub-groups. */
-function groupsUnder(store: TallyStore, companyId: string, re: RegExp): Set<string> {
+function groupsUnder(store: StoreView, companyId: string, re: RegExp): Set<string> {
   const groups = store.list(companyId, 'group');
   const out = new Set(groups.filter((g) => re.test(g.data.name)).map((g) => g.id));
   for (let grew = true; grew;) {
@@ -955,7 +969,8 @@ export const STOCK_ITEM_CSV_COLUMNS = [
   'MRP',
 ] as const;
 
-const ITEM_SPEC: Record<string, string[]> = {
+/** Stock item fields → header names (first = the template caption). Shared with the Excel import. */
+export const ITEM_SPEC: Record<string, string[]> = {
   name: ['Name', 'Item Name', 'Stock Item', 'Item', 'Product'],
   under: ['Under', 'Stock Group', 'Group'],
   category: ['Category', 'Stock Category'],
@@ -971,6 +986,7 @@ const ITEM_SPEC: Record<string, string[]> = {
   value: ['Opening Value', 'Value', 'Amount'],
   reorder: ['Reorder Level'],
   mrp: ['MRP'],
+  godown: ['Godown', 'Opening Godown', 'Location'],
 };
 
 export function stockItemsToCsvRows(store: TallyStore, companyId: string): Cell[][] {
@@ -1037,7 +1053,12 @@ const TAXABILITY: Record<string, StockItem['taxability']> = {
 };
 
 /** Create / update stock items from CSV rows; missing stock groups, categories and units are created. */
-export function importStockItemRows(store: TallyStore, companyId: string, rows: string[][]): CsvImportResult {
+export function importStockItemRows(
+  store: StoreView,
+  companyId: string,
+  rows: string[][],
+  opts: RowImportOptions = {},
+): CsvImportResult {
   const result: CsvImportResult = { records: [], created: 0, updated: 0, skipped: 0, extra: 0, warnings: [] };
   if (rows.length < 2) {
     result.warnings.push('The file has no stock item rows.');
@@ -1054,6 +1075,7 @@ export function importStockItemRows(store: TallyStore, companyId: string, rows: 
   const cats = byName('stockCategory');
   const units = new Map(store.list(companyId, 'unit').map((u) => [u.data.symbol.toLowerCase(), u.id]));
   const items = new Map(store.list(companyId, 'stockItem').map((s) => [s.data.name.toLowerCase(), s]));
+  const godowns = new Map(store.list(companyId, 'godown').map((g) => [g.data.name.toLowerCase(), g.id]));
   const seen = new Set<string>();
   const get = (row: string[], f: string) => (h[f] !== undefined ? (row[h[f]!] ?? '').trim() : '');
   const num = (s: string) => {
@@ -1078,7 +1100,7 @@ export function importStockItemRows(store: TallyStore, companyId: string, rows: 
   };
 
   rows.slice(1).forEach((row, i) => {
-    const line = i + 2;
+    const line = opts.rowNo ? opts.rowNo(i) : i + 2;
     const name = get(row, 'name');
     if (!name) {
       result.skipped++;
@@ -1127,6 +1149,15 @@ export function importStockItemRows(store: TallyStore, companyId: string, rows: 
     const gstRate = num(get(row, 'gstRate'));
     const tax = TAXABILITY[get(row, 'taxability').toLowerCase().replace(/\s+/g, '')];
     const text = (f: string) => get(row, f) || undefined;
+    const godownName = get(row, 'godown');
+    let godownId: string | undefined;
+    if (godownName) {
+      godownId = godowns.get(godownName.toLowerCase());
+      if (!godownId)
+        result.warnings.push(
+          `Row ${line}: godown "${godownName}" not found — opening stock kept without a godown.`,
+        );
+    }
     const patch: Partial<StockItem> = {
       ...(groupName ? { groupId } : {}),
       ...(catName ? { categoryId } : {}),
@@ -1142,6 +1173,7 @@ export function importStockItemRows(store: TallyStore, companyId: string, rows: 
       ...(value !== undefined ? { openingValue: value } : {}),
       ...(num(get(row, 'reorder')) !== undefined ? { reorderLevel: num(get(row, 'reorder')) } : {}),
       ...(num(get(row, 'mrp')) !== undefined ? { mrp: num(get(row, 'mrp')) } : {}),
+      ...(godownId ? { openingGodownId: godownId } : {}),
     };
     const existing = items.get(key);
     if (existing) {

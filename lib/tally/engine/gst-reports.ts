@@ -28,6 +28,7 @@ import type {
 } from '../types';
 import type { Books } from './books';
 import { gstRateOf, hsnOf, isGstLedger, isIntraState, stateFromGstin } from './gst';
+import { exportTypeFor } from './lut';
 
 /* ----------------------------------------------------------------- types -- */
 
@@ -283,6 +284,11 @@ export function gstDocOf(books: Books, v: TallyRecord<'voucher'>): GstDoc | null
     stateFromGstin(books.data.gstin) ||
     '';
   const intra = !isExport && !isSez && isIntraState(books, placeOfSupply);
+  // (lut) Export / SEZ supply under LUT / bond: zero-rated, no IGST (GSTR-1 WOPAY / SEWOP).
+  const underLut =
+    (isExport || isSez) &&
+    direction === 'outward' &&
+    exportTypeFor(books.data, v.data.party, v.data.date) === 'lut';
 
   // ---- taxable lines
   const raw: RawLine[] = [];
@@ -353,7 +359,7 @@ export function gstDocOf(books: Books, v: TallyRecord<'voucher'>): GstDoc | null
         : 'nil-rated'
       : taxabilityOf(books, r.stockItemId, r.ledgerId, rate);
     const effRate = taxability === 'taxable' ? rate : 0;
-    const tax = (r.amount * effRate) / 100;
+    const tax = underLut ? 0 : (r.amount * effRate) / 100;
     const item = r.stockItemId ? books.stockItems.get(r.stockItemId)?.data : undefined;
     const ledger = r.ledgerId ? books.ledgers.get(r.ledgerId)?.data : undefined;
     return {

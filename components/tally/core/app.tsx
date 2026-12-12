@@ -29,6 +29,7 @@ import { financialYearStart } from '@/lib/tally/defaults';
 import type { SyncEngine } from '@/lib/tally/store/sync';
 import type { TallyStore } from '@/lib/tally/store/store';
 import type { ISODate, Kind, TallyRecord } from '@/lib/tally/types';
+import { PRIORITY, useKeys } from './keys';
 import type { ButtonDef, ScreenEntry } from './screens';
 
 /* ------------------------------------------------------------------ dialogs */
@@ -230,6 +231,18 @@ export function useButtons(buttons: ButtonDef[]): void {
       })),
     );
   }, [screen.instance, sig]);
+  // ButtonDef.action runs on its key too, when nothing on the screen (or globally) took the key.
+  // Only Alt/Ctrl combos and F-keys: a plain letter typed into a field never fires a button.
+  useKeys(
+    (k) => {
+      if (!/^(Ctrl|Alt)\+|^(Shift\+)?F\d{1,2}$/.test(k.combo)) return false;
+      const b = ref.current.find((x) => x.key === k.combo && x.action && !x.disabled);
+      if (!b) return false;
+      b.action!();
+      return true;
+    },
+    { priority: PRIORITY.buttons },
+  );
 }
 
 /** Override the title strip text for the current screen. */

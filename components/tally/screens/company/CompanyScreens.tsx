@@ -17,8 +17,10 @@ import {
   INDIAN_STATES,
   seedCompany,
 } from '@/lib/tally/defaults';
+import { lutProblem } from '@/lib/tally/engine/lut';
 import { formatDate, formatPeriod, fyEnd, todayISO } from '@/lib/tally/format';
-import type { Company, GstRegistrationType } from '@/lib/tally/types';
+import type { Company, CompanyLut, CompanyUpi, GstRegistrationType } from '@/lib/tally/types';
+import { vpaProblem } from '@/lib/tally/upi';
 import { useButtons, useNav, useStoreVersion, useTally, type TallyApp } from '../../core/app';
 import { PRIORITY, useKeys } from '../../core/keys';
 import { DateInput, MultiLineInput, SelectInput, TextInput, TForm, YesNoInput } from '../../ui/Form';
@@ -85,6 +87,20 @@ function CompanyForm({ initial, id }: { initial: Company; id?: string }) {
     setDirty(true);
   };
   const gstStateCode = Object.entries(GST_STATE_CODES).find(([, s]) => s === c.state)?.[0];
+  // (lut) LUT / bond: entering the number fills the validity with the current financial year.
+  const setLut = (patch: Partial<CompanyLut>) => {
+    const next: CompanyLut = { ...(c.lut ?? { number: '' }), ...patch };
+    if (!next.from) {
+      next.from = financialYearStart(c.currentDate || todayISO());
+      next.to ??= fyEnd(next.from);
+    }
+    set('lut', next.number ? next : undefined);
+  };
+  // (upi) UPI ID for the payment QR on sales invoices.
+  const setUpi = (patch: Partial<CompanyUpi>) => {
+    const next: CompanyUpi = { ...(c.upi ?? { vpa: '' }), ...patch };
+    set('upi', next.vpa ? next : undefined);
+  };
 
   useButtons([
     ...(id ? [{ key: 'Alt+D', label: 'Delete' }] : []),
@@ -162,6 +178,11 @@ function CompanyForm({ initial, id }: { initial: Company; id?: string }) {
       app.notify(secError, 'error');
       return false;
     }
+    const payError = lutProblem(c.lut) ?? vpaProblem(c.upi?.vpa);
+    if (payError) {
+      app.notify(payError, 'error');
+      return false;
+    }
     const data: Company = {
       ...c,
       name,
@@ -170,6 +191,10 @@ function CompanyForm({ initial, id }: { initial: Company; id?: string }) {
       booksFrom,
       securityControl: sec.control || undefined,
     };
+    // (lut / upi) Kept only when set, so companies without them store nothing new.
+    if (!c.features.gst || !c.lut?.number.trim()) delete data.lut;
+    if (!c.upi?.vpa.trim()) delete data.upi;
+    else data.upi = { vpa: c.upi.vpa.trim(), ...(c.upi.payee?.trim() ? { payee: c.upi.payee.trim() } : {}) };
     if (id) {
       const prev = app.store.get<'company'>(id)!;
       app.store.put({ ...prev, data });
@@ -342,6 +367,44 @@ function CompanyForm({ initial, id }: { initial: Company; id?: string }) {
                   }}
                 />
               ) : null}
+              {c.gstRegistrationType !== 'unregistered' ? (
+                <TextInput
+                  label="LUT / Bond No."
+                  value={c.lut?.number ?? ''}
+                  onChange={(v) => setLut({ number: v.toUpperCase().trim() })}
+                  maxLength={30}
+                  indent={1}
+                  testId="t-company-lut-no"
+                />
+              ) : null}
+              {c.gstRegistrationType !== 'unregistered' && c.lut?.number ? (
+                <>
+                  <DateInput
+                    label="Date of LUT / Bond"
+                    value={c.lut.date ?? null}
+                    onChange={(v) => setLut({ date: v })}
+                    required={false}
+                    indent={2}
+                    testId="t-company-lut-date"
+                  />
+                  <DateInput
+                    label="Valid from"
+                    value={c.lut.from ?? null}
+                    onChange={(v) => setLut({ from: v })}
+                    indent={2}
+                    testId="t-company-lut-from"
+                  />
+                  <DateInput
+                    label="Valid to"
+                    value={c.lut.to ?? null}
+                    onChange={(v) => setLut({ to: v })}
+                    reference={c.lut.from}
+                    min={c.lut.from}
+                    indent={2}
+                    testId="t-company-lut-to"
+                  />
+                </>
+              ) : null}
             </>
           ) : null}
           <TextInput
@@ -352,6 +415,25 @@ function CompanyForm({ initial, id }: { initial: Company; id?: string }) {
             validate={(v) => (v && !PAN_RE.test(v) ? 'Invalid PAN (e.g. AABCS1429B)' : null)}
             testId="t-company-pan"
           />
+          <TextInput
+            label="UPI ID (VPA) for payment QR"
+            value={c.upi?.vpa ?? ''}
+            onChange={(v) => setUpi({ vpa: v.trim() })}
+            maxLength={100}
+            validate={vpaProblem}
+            testId="t-company-upi"
+          />
+          {c.upi?.vpa ? (
+            <TextInput
+              label="Payee name"
+              value={c.upi.payee ?? ''}
+              onChange={(v) => setUpi({ payee: v })}
+              placeholder={c.mailingName || c.name}
+              maxLength={60}
+              indent={1}
+              testId="t-company-upi-payee"
+            />
+          ) : null}
           <CompanySecurityFields
             draft={sec}
             onChange={(s) => {

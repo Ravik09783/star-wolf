@@ -2,8 +2,8 @@
  * Voucher / invoice PDFs: the content of the print preview
  * (vouchers/extras/PrintVoucher.tsx) mapped onto the PDF writer's documents —
  * tax invoice for Sales / Purchase / Credit Note / Debit Note (GSTIN, HSN
- * summary, amount in words, company bank details, signatory, IRN + QR), the
- * voucher slip for everything else.
+ * summary, amount in words, company bank details, signatory, IRN + QR, UPI
+ * payment QR, LUT endorsement of exports), the voucher slip for everything else.
  */
 import type { Books } from '@/lib/tally/engine/books';
 import { stateFromGstin } from '@/lib/tally/engine/gst';
@@ -204,6 +204,8 @@ function invoiceDoc(books: Books, v: V, base: VoucherBase): InvoicePrint {
     remarks: d.narration || undefined,
     pan: c.pan || undefined,
     bank: sales ? companyBank(books) : undefined,
+    endorsement: inv.endorsement ?? undefined,
+    upi: inv.upi ? { uri: inv.upi.uri, text: inv.upi.text, vpa: inv.upi.vpa } : undefined,
     declaration:
       'We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.',
     signatoryFor: c.mailingName || c.name,

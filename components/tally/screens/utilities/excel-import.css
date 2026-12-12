@@ -1,0 +1,53 @@
+/* Import from Excel (.xlsx): Map Columns step and the preview (ExcelImportFields.tsx). */
+
+.t-xl-map {
+  margin: 2px 0 4px;
+}
+.t-xl-map-title {
+  font-weight: 700;
+  font-style: italic;
+  line-height: var(--t-row);
+}
+
+.t-xl-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 16em) minmax(0, 14em) repeat(3, minmax(4.6em, 6em));
+  margin: 6px 0 8px;
+}
+.t-xl-summary > div {
+  min-width: 0;
+  padding: 0 6px;
+  line-height: var(--t-row, 20px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.t-xl-summary > .t-xl-head {
+  font-weight: 700;
+  border-bottom: 1px solid var(--t-rule);
+}
+.t-xl-summary > .t-xl-num {
+  text-align: right;
+}
+.t-xl-summary > .t-xl-total {
+  font-weight: 700;
+  border-top: 1px solid var(--t-rule);
+}
+
+.t-xl-errors {
+  max-height: 200px;
+  font-size: max(12px, calc(var(--t-fs, 13px) * 0.9));
+}
+.t-xl-errors > div {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .t-xl-summary {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) repeat(3, minmax(4.4em, 5.2em));
+    font-size: 12px;
+  }
+  .t-xl-summary > div {
+    padding: 0 3px;
+  }
+}

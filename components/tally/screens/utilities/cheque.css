@@ -1,0 +1,159 @@
+/* Cheque printing (utilities/ChequePrint.tsx): the cheque preview and the list of cheques. */
+
+.t-vt-row.is-marked:not(.is-active) {
+  background: var(--t-row-active);
+}
+
+/* ------------------------------------------------------------- preview */
+.t-print-doc.t-chq-doc {
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  page: t-chq;
+}
+
+.t-chq {
+  position: relative;
+  max-width: 100%;
+  container-type: inline-size;
+  overflow: hidden;
+  background: linear-gradient(160deg, #fdfbf3, #eef4f8);
+  border: 1px solid #9fb3c2;
+  box-shadow: 0 2px 10px #0000004d;
+  color: #000;
+  font-family: Arial, 'Liberation Sans', Helvetica, sans-serif;
+}
+
+/* Every printed field: positioned in % of the cheque, text 10 pt of a 202 mm cheque. */
+.t-chq-f,
+.t-chq-label {
+  position: absolute;
+  font-size: 1.75cqw;
+  line-height: 1;
+  white-space: nowrap;
+}
+.t-chq-label {
+  font-size: 1.4cqw;
+  color: #6b7f8e;
+}
+.t-chq-payee,
+.t-chq-figures {
+  font-weight: 700;
+  font-size: 1.9cqw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.t-chq-words {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.t-chq-figures {
+  border: 1px solid #9fb3c2;
+  padding: 0.4cqw 0.8cqw;
+  margin-top: -0.5cqw;
+}
+
+.t-chq-date {
+  display: flex;
+  margin-top: -0.4cqw;
+}
+.t-chq-digit {
+  flex: 1;
+  text-align: center;
+  font-weight: 700;
+  font-size: 2cqw;
+  padding: 0.3cqw 0;
+  border: 1px solid #9fb3c2;
+  border-left-width: 0;
+}
+.t-chq-digit:first-child {
+  border-left-width: 1px;
+}
+
+.t-chq-sign {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6cqw;
+  font-size: 1.45cqw;
+  text-align: center;
+  white-space: normal;
+}
+.t-chq-sign-label {
+  border-top: 1px dotted #000;
+  padding-top: 0.3cqw;
+}
+
+/* "A/c Payee" between two slanted lines, top-left. */
+.t-chq-cross {
+  position: absolute;
+  left: 3%;
+  top: 9%;
+  padding: 0.4cqw 1.5cqw;
+  border-top: 1px solid #000;
+  border-bottom: 1px solid #000;
+  font-size: 1.4cqw;
+  font-weight: 700;
+  transform: rotate(-32deg);
+  transform-origin: left top;
+  white-space: nowrap;
+}
+
+.t-chq-bank {
+  position: absolute;
+  left: 32%;
+  top: 4%;
+  font-weight: 700;
+  font-size: 1.6cqw;
+  color: #3f5d72;
+}
+.t-chq-no {
+  position: absolute;
+  left: 3%;
+  bottom: 4%;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 1.4cqw;
+  color: #3f5d72;
+}
+
+@media print {
+  .t-print-doc.t-chq-doc {
+    display: block !important;
+  }
+  .t-chq {
+    break-after: page;
+    background: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    max-width: none !important;
+  }
+  .t-chq:last-child {
+    break-after: auto;
+  }
+  /* Pre-printed cheque: only the values are printed. */
+  .t-chq-guide,
+  .t-chq-label {
+    display: none !important;
+  }
+  .t-chq-digit,
+  .t-chq-figures {
+    border-color: transparent !important;
+  }
+}
+
+/* Print layer toolbar that wraps on phones (all buttons and ✕ stay on screen). */
+.t-print-toolbar.t-print-toolbar--wrap {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.t-print-toolbar--wrap .t-print-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-left: auto;
+}

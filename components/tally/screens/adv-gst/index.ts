@@ -7,11 +7,15 @@
  *   report.eway-bill {view?, from?, to?}     e-Way Bill register, details (Enter), NIC JSON (Alt+E)
  *   report.einvoice {view?, from?, to?}      e-Invoice register, IRN details (Enter), INV-01 JSON (Alt+E)
  *   report.gst-rate-setup                    HSN/SAC + GST rate of stock groups, items and ledgers
+ *   report.cmp08 {section?, from?, to?}      CMP-08 composition quarterly statement → vouchers, payments
+ *   report.gstr4 {section?, from?, to?}      GSTR-4 composition annual return (tables 4, 5, 6, 8) → vouchers
  *
- * Calculations: lib/tally/engine/gst-returns.ts.
+ * Calculations: lib/tally/engine/gst-returns.ts, gst-composition.ts (CMP-08 / GSTR-4).
  */
 import { RECON_LABELS, type ReconStatus } from '@/lib/tally/engine/gst-returns';
 import type { GotoEntry, ScreenRegistry } from '../../core/screens';
+import { Cmp08Screen, titleOfCmp08 } from './CompositionCmp08';
+import { Gstr4Screen, titleOfGstr4 } from './CompositionGstr4';
 import { EInvoiceScreen, einvoiceTitle } from './EInvoice';
 import { EwayBillScreen, ewayTitle } from './EwayBill';
 import { Gstr2aScreen, Gstr2bScreen } from './Gstr2';
@@ -28,6 +32,8 @@ export const screens: ScreenRegistry = {
   'report.eway-bill': { title: ewayTitle, component: EwayBillScreen, needsCompany: true },
   'report.einvoice': { title: einvoiceTitle, component: EInvoiceScreen, needsCompany: true },
   'report.gst-rate-setup': { title: 'GST Rate Setup', component: GstRateSetupScreen, needsCompany: true },
+  'report.cmp08': { title: titleOfCmp08, component: Cmp08Screen, needsCompany: true },
+  'report.gstr4': { title: titleOfGstr4, component: Gstr4Screen, needsCompany: true },
 };
 
 const STAT = 'Statutory Reports';
@@ -58,5 +64,17 @@ export const gotoEntries: GotoEntry[] = [
     group: STAT,
     screen: 'report.gst-rate-setup',
     keywords: 'hsn sac gst rate taxability',
+  },
+  {
+    label: 'CMP-08',
+    group: STAT,
+    screen: 'report.cmp08',
+    keywords: 'gst composition quarterly statement challan cmp08 reverse charge',
+  },
+  {
+    label: 'GSTR-4',
+    group: STAT,
+    screen: 'report.gstr4',
+    keywords: 'gst composition annual return gstr4 reverse charge',
   },
 ];

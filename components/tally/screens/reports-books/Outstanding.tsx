@@ -6,13 +6,14 @@
  * Due on, Overdue by days); other ledgers show their balance in one line.
  * Enter on a bill opens the voucher that raised it; on a ledger line, Ledger
  * Vouchers. F2 changes the "as on" date, F4 the ledger / group, F8 toggles
- * overdue bills only.
+ * overdue bills only. Receivables: F9 (or Ctrl+P → Reminder Letters) prints
+ * reminder letters to the marked parties, or asks which party.
  */
 import { useMemo, useState } from 'react';
 import { formatAmount, formatDate, round2 } from '@/lib/tally/format';
 import type { ISODate } from '@/lib/tally/types';
 import { forexOutstandingTexts } from '@/lib/tally/engine/forex';
-import { useBooks, useButtons, useNav, useTally } from '../../core/app';
+import { useBooks, useButtons, useNav, useScreen, useTally } from '../../core/app';
 import { useReportExport } from '../../core/export';
 import { useKeys } from '../../core/keys';
 import type { Column } from '../../ui/Report';
@@ -30,6 +31,8 @@ import { openExceptionReports, resolveScreen } from './Exceptions';
 import { outstandingRows, type OutstandingKind } from './logic';
 import { MoreReports } from './MoreReports';
 import { exportRows, VirtualTable, type VRow } from './VirtualTable';
+import { printCurrent } from '../utilities/GlobalUtilityKeys';
+import { openReminderLetters } from './ReminderLetters';
 
 export interface OutstandingParams {
   kind?: OutstandingKind;
@@ -185,6 +188,33 @@ export function Outstanding({ params }: { params: OutstandingParams }) {
     ],
   }));
 
+  // Reminder letters (receivables side): marked parties, the ledger shown, or ask.
+  const screen = useScreen();
+  const reminderOn =
+    kind !== 'payables' && (kind !== 'ledger' || books.ledgerUnder(target.ledgerId, 'Sundry Debtors'));
+  const reminders = () => {
+    const marked = [...new Set(list.filter((r) => lines.marked.has(r.key)).map((r) => r.ledgerId))];
+    const scope = marked.length ? marked : kind === 'ledger' && target.ledgerId ? [target.ledgerId] : null;
+    void openReminderLetters(app, books, asOf, scope, new Set(list.map((r) => r.ledgerId)));
+    return true;
+  };
+  const printMenu = () => {
+    void pickFromList(app, {
+      heading: 'Print',
+      listTitle: 'What to print',
+      options: [
+        { id: 'report', label: 'Current Report' },
+        { id: 'reminder', label: 'Reminder Letters' },
+      ],
+      initialId: 'report',
+      testId: 't-outstanding-print-choice',
+    }).then((id) => {
+      if (id === 'report') void printCurrent(app, screen.instance);
+      else if (id === 'reminder') reminders();
+    });
+    return true;
+  };
+
   const pickTarget = () => {
     if (kind === 'ledger') {
       const options = [...books.ledgers.values()]
@@ -247,6 +277,10 @@ export function Outstanding({ params }: { params: OutstandingParams }) {
       case 'Ctrl+J':
         void openExceptionReports(app, nav, 'accounts');
         return true;
+      case 'F9':
+        return reminderOn ? reminders() : false;
+      case 'Ctrl+P':
+        return reminderOn ? printMenu() : false;
     }
     return false;
   });
@@ -268,6 +302,7 @@ export function Outstanding({ params }: { params: OutstandingParams }) {
     { key: '-', label: '' },
     ...(resolveScreen('report.outstanding-ageing') ? [{ key: 'F6', label: 'Ageing' }] : []),
     { key: 'F8', label: overdueOnly ? 'All Bills' : 'Overdue Bills' },
+    ...(reminderOn ? [{ key: 'F9', label: 'Reminder Letter' }] : []),
     { key: '-', label: '' },
     { key: 'Ctrl+J', label: 'Exception Reports' },
     ...summaryButtons({ hasRow: rows.length > 0, hidden: lines.hiddenCount }),

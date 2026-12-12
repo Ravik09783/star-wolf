@@ -307,18 +307,29 @@
   flex: none;
 }
 .t-shortcuts-search .t-input {
-  width: 320px;
+  flex: 0 1 34em;
+  min-width: 0;
   background: var(--t-input-focus-bg);
+}
+.t-shortcuts-count {
+  white-space: nowrap;
 }
 .t-shortcuts-list {
   flex: 1;
+  min-height: 0;
   overflow: auto;
   padding: 4px 18px 20px;
-  columns: 2 460px;
-  column-gap: 32px;
+}
+.t-shortcuts-section + .t-shortcuts-section {
+  margin-top: 14px;
+  border-top: 1px solid var(--t-rule);
+}
+.t-shortcuts-section-title {
+  font-size: inherit;
+  font-weight: 700;
+  margin: 8px 0 2px;
 }
 .t-shortcuts-group {
-  break-inside: avoid;
   margin-bottom: 10px;
 }
 .t-shortcuts-group-title {
@@ -329,18 +340,72 @@
 }
 .t-shortcuts-row {
   display: grid;
-  grid-template-columns: 170px minmax(0, 1fr);
+  grid-template-columns: minmax(200px, 16%) minmax(0, 1fr);
+  column-gap: 8px;
   line-height: 20px;
+  padding: 0 4px;
+  cursor: pointer;
+}
+.t-shortcuts-row.is-active {
+  background: var(--t-sel-bg);
+  color: var(--t-sel-fg);
 }
 .t-shortcuts-key {
   font-weight: 700;
   color: var(--t-input-fg);
+  overflow-wrap: anywhere;
+}
+.t-shortcuts-row.is-active .t-shortcuts-key {
+  color: inherit;
+}
+.t-guide-row {
+  grid-template-columns: minmax(260px, 24%) minmax(0, 1fr);
+}
+.t-guide-row:not(.is-open) .t-shortcuts-action {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.t-shortcuts-how {
+  grid-column: 1 / -1;
+  margin: 2px 0 6px 24px;
+  line-height: 19px;
+}
+.t-shortcuts-how ol {
+  margin: 2px 0 0;
+  padding-left: 22px;
+  list-style: decimal;
+}
+.t-shortcuts-row.is-active .t-shortcuts-how .t-muted {
+  color: inherit;
+  opacity: 0.8;
+}
+.t-guide-hint {
+  margin-top: 2px;
+  font-style: italic;
 }
 
 /* ------------------------------------------------------------ export box */
 .t-export-box .t-label {
   flex-basis: 110px;
   width: 110px;
+}
+
+@media (max-width: 600px) {
+  .t-shortcuts-search {
+    flex-wrap: wrap;
+    padding: 6px 10px;
+  }
+  .t-shortcuts-list {
+    padding: 4px 10px 16px;
+  }
+  .t-shortcuts-row,
+  .t-guide-row {
+    grid-template-columns: 112px minmax(0, 1fr);
+  }
+  .t-shortcuts-how {
+    margin-left: 8px;
+  }
 }
 
 @media (max-width: 900px) {
