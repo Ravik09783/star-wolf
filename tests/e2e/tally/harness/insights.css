@@ -1,0 +1,15 @@
+/* Tailwind input of the insights harness pages: the site's own globals (tokens, fonts, base styles). */
+@import '../../../../app/globals.css';
+
+/* The harness has no admin header above the page: sticky toolbars and table headers start at the top. */
+.insights-root {
+  --insights-top: 0px;
+}
+
+/* Next injects --font-sans / --font-display (next/font) in the real layout; without them the
+   font stacks in tailwind.config.ts are invalid and the browser falls back to serif. */
+:root {
+  --font-sans: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-deva: system-ui;
+}

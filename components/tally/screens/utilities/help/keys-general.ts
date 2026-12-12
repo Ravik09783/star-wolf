@@ -644,6 +644,15 @@ export const GENERAL_GROUPS: ShortcutGroup[] = [
         tags: 'reset progress lessons',
         how: ['Learn Tally: asks first, then clears every ✓ and goes back to lesson 1.'],
       },
+      {
+        keys: ['Alt+X'],
+        action: 'Close the lesson panel',
+        screens: ['help.learn'],
+        tags: 'close tour dock keyboard',
+        how: [
+          'Learn Tally, while a lesson is open at the bottom of the window: closes that panel (the same as its ✕). F1 → Learn Tally → Enter opens it again.',
+        ],
+      },
     ],
   },
 ];

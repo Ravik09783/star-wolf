@@ -26,6 +26,7 @@ import {
 import type { ISODate, TallyRecord } from '@/lib/tally/types';
 import { importNote, withEditLogImport } from '@/lib/tally/store/edit-log';
 import { useButtons, useMaybeBooks, useNav, useStoreVersion, useTally } from '../../core/app';
+import { tallyEvent } from '../../core/events';
 import { useKeys } from '../../core/keys';
 import { ChoiceInput, SelectInput, TextInput, TForm, useForm } from '../../ui/Form';
 import {
@@ -358,6 +359,7 @@ export function DataImport({ params }: { params: { type?: ImportType; ledgerId?:
           withEditLogImport('import', importNote('Tally XML import', fileName), () =>
             app.store.putMany(result.records),
           );
+          tallyEvent(app, 'import.xml', { file: fileName, mode: 'merge', imported: result.records.length });
           app.notify(
             `Merged into "${app.company?.data.name}": ${summary(result.counts, result.records.length)}`,
             'success',
@@ -374,6 +376,11 @@ export function DataImport({ params }: { params: { type?: ImportType; ledgerId?:
         withEditLogImport('import', importNote('Tally XML import', fileName), () =>
           app.store.putMany(records),
         );
+        tallyEvent({ mode: app.mode, companyId: company.id }, 'import.xml', {
+          file: fileName,
+          mode: 'new',
+          imported: records.length,
+        });
         app.selectCompany(company.id);
         app.notify(
           `Company "${(company as TallyRecord<'company'>).data.name}" imported: ${summary(t.result.counts, records.length)}`,
@@ -395,6 +402,12 @@ export function DataImport({ params }: { params: { type?: ImportType; ledgerId?:
           withEditLogImport('import', importNote('Data import', fileName), () =>
             app.store.putMany(result.records),
           );
+          tallyEvent(app, 'restore', {
+            file: fileName,
+            mode: 'merge',
+            imported: result.records.length,
+            skipped: result.matched,
+          });
           app.notify(
             `Merged into "${app.company?.data.name}": ${result.records.length} new record(s), ${result.matched} already present.${result.warnings.length ? ` ${result.warnings[0]}` : ''}`,
             'success',
@@ -411,6 +424,11 @@ export function DataImport({ params }: { params: { type?: ImportType; ledgerId?:
           withEditLogImport('restore', importNote('Data replaced from', fileName), () =>
             app.store.putMany(restoreReplace(app.store, chosen[0]!)),
           );
+          tallyEvent({ mode: app.mode, companyId: chosen[0]!.id }, 'restore', {
+            file: fileName,
+            mode: 'replace',
+            imported: chosen[0]!.records.length,
+          });
           app.selectCompany(chosen[0]!.id);
           app.notify(`"${chosen[0]!.name}" replaced from the file.`, 'success');
           nav.home();
@@ -424,6 +442,11 @@ export function DataImport({ params }: { params: { type?: ImportType; ledgerId?:
           names.push(company.data.name);
           withEditLogImport('restore', importNote('Data import', fileName), () => app.store.putMany(records));
           first ??= company.id;
+          tallyEvent({ mode: app.mode, companyId: company.id }, 'restore', {
+            file: fileName,
+            mode: 'new',
+            imported: records.length,
+          });
         }
         if (first) app.selectCompany(first);
         app.notify(`${chosen.length} compan${chosen.length === 1 ? 'y' : 'ies'} imported as new.`, 'success');
@@ -461,6 +484,13 @@ export function DataImport({ params }: { params: { type?: ImportType; ledgerId?:
         );
         rememberMaps(plans);
         const t = result.totals;
+        tallyEvent(app, 'import.excel', {
+          file: fileName,
+          scope,
+          imported: t.created + t.altered,
+          skipped: t.skipped,
+          errors: result.errors.length,
+        });
         app.notify(
           `${t.created} created, ${t.altered} altered${t.extra ? `, ${t.extra} group/unit/category created` : ''}${t.skipped ? `, ${t.skipped} skipped` : ''}.`,
           'success',
@@ -482,6 +512,12 @@ export function DataImport({ params }: { params: { type?: ImportType; ledgerId?:
         withEditLogImport('import', importNote('CSV import', fileName), () =>
           app.store.putMany(result.records),
         );
+        tallyEvent(app, 'import.excel', {
+          file: fileName,
+          scope: preview.format,
+          imported: result.created + result.updated,
+          skipped: result.skipped,
+        });
         app.notify(
           `${result.created} created, ${result.updated} altered${result.extra ? `, ${result.extra} group/unit/category created` : ''}${result.skipped ? `, ${result.skipped} skipped` : ''}.`,
           'success',
@@ -498,6 +534,7 @@ export function DataImport({ params }: { params: { type?: ImportType; ledgerId?:
         }
         const changes = new Map<string, ISODate | null>(matches.map((m) => [m.key, m.line.date]));
         app.store.putMany(applyBankDates(books, changes));
+        tallyEvent(app, 'import.excel', { file: fileName, scope: 'bank', imported: matches.length });
         app.notify(
           `Bank date set on ${matches.length} entr${matches.length === 1 ? 'y' : 'ies'}.`,
           'success',

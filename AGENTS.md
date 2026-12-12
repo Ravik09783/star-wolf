@@ -71,7 +71,7 @@ mode; cloud mode needs the `accounts` permission. The page shows the site's bran
 | `components/tally/core/`                             | `app.tsx` (state, Save, notify, `confirm`, `openDialog`), `keys.tsx` (useKeys dispatcher), `screens.ts`.                                                                                                                                                                      |
 | `components/tally/ui/`                               | Dialog, Dialogs, ListPopup, Form, MenuPanel, Report: the only popup and list primitives.                                                                                                                                                                                      |
 | `components/tally/screens/<area>/index.ts`           | Each area exports `screens` and `gotoEntries`, registered in `screens/registry.ts`.                                                                                                                                                                                           |
-| `supabase/migrations/20260101000012_tally_books.sql` | `tally_records` table and the `tally_push` RPC. Applied to live Supabase (checked 2026-12-12).                                                                                                                                                                                |
+| `supabase/migrations/20260101000012_tally_books.sql` | `tally_records` table and the `tally_push` RPC. Migrations 1–13 are applied on live Supabase (2026-12-12). Apply new ones with `node scripts/db-migrate.mjs push` (needs `SUPABASE_DB_PASSWORD` in `.env`); never edit an applied file.                                       |
 
 **UI rules**
 
@@ -127,6 +127,7 @@ next-intl (English at `/`, Hindi at `/hi`). Brand: Star Wolf.
 | Supabase clients, env, `proxy.ts`, security, cache tags, i18n, motion, UI, brand, deployment | [docs/modules/platform.md](docs/modules/platform.md)               |
 | Migrations, tables, enums, RLS, storage buckets, SQL functions, db scripts                   | [docs/modules/database.md](docs/modules/database.md)               |
 | Tally accounts app                                                                           | The Tally section above, then [docs/TALLY.md](docs/TALLY.md)       |
+| Owner insights: what the owner sees, history, red flags                                      | [docs/modules/insights.md](docs/modules/insights.md)               |
 
 Other docs (open only when the task needs them): `docs/DEPLOYMENT.md`, `docs/SECURITY.md`, `docs/PERFORMANCE.md`,
 `docs/SEO-CHECKLIST.md`, `docs/CONTENT-CHECKLIST.md`, `docs/PAYMENTS-TEST-CHECKLIST.md`.
@@ -157,4 +158,7 @@ Site e2e specs (`tests/e2e/backend`, `tests/e2e/demo`) need a running server; ne
 - Brand emblem: `lib/brand.ts` → `public/brand/star-wolf-emblem.png` (orange and white, needs a dark backing).
   Header, footer, favicon, OG image and e-mails use it unless an uploaded `brand.logo_url` is set.
 - Site settings still hold the placeholders "Your Brand" and "Your City" until the owner saves them in Admin.
+- Migration 13 (insights history, events, flag reviews, settings) is applied on live Supabase (2026-12-12). New schema
+  changes go in `20260101000014_*.sql`. `/admin/insights` (owner view of the Tally books) needs the `insights`
+  permission; admins have it.
 - Pending, needs the owner's OK: React Email 6 migration (`@react-email/components` is deprecated), Node `22.x` pin, ESLint 10.

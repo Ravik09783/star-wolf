@@ -2328,8 +2328,9 @@ export function applyRateEdit<T extends StockItem | StockGroup | Ledger>(data: T
     (edit.rate !== undefined && edit.rate !== (next.gstRate ?? null)) ||
     (edit.slabs !== undefined && JSON.stringify(edit.slabs ?? []) !== JSON.stringify(next.gstSlabs ?? []));
   // (gst-law) A rate that changes from a date (e.g. 22-Sep-2025, Notification 9/2025-CT(Rate)) keeps
-  // the old one for earlier vouchers: the old details apply up to the day before `from`.
-  if (isStock && edit.from && changes) {
+  // the old one for earlier vouchers: the old details apply up to the day before `from`. Stock
+  // masters and sales / purchase / service ledgers alike (ledgers: rate only).
+  if (edit.from && changes) {
     const cut = addDays(edit.from, -1);
     const history = (next.gstHistory ?? []).filter((h) => h.upTo < cut);
     const straddle = (next.gstHistory ?? [])
@@ -2350,6 +2351,9 @@ export function applyRateEdit<T extends StockItem | StockGroup | Ledger>(data: T
     if (s.length) {
       next.gstSlabs = s.map((x) => ({ upTo: x.upTo, rate: roundTo(x.rate, 3) }));
       next.gstApplicable = true;
+      // With slabs the flat rate has no meaning: a line without quantity falls back to the lowest
+      // slab (rateFromDetails), never to a stale rate the slabs replaced.
+      if (edit.rate === undefined) delete next.gstRate;
     } else delete next.gstSlabs;
   }
   if (edit.hsn !== undefined) {
@@ -2369,6 +2373,35 @@ export function applyRateEdit<T extends StockItem | StockGroup | Ledger>(data: T
     }
   }
   return next;
+}
+
+/** Slabs as saved: rates rounded, ascending limits, the last one open-ended. undefined when none. */
+export function cleanSlabs(slabs: readonly GstRateSlab[] | undefined): GstRateSlab[] | undefined {
+  const s = (slabs ?? [])
+    .filter((x) => Number.isFinite(x.rate))
+    .map((x) => ({ upTo: x.upTo, rate: roundTo(x.rate, 3) }))
+    .sort((a, b) => (a.upTo ?? Infinity) - (b.upTo ?? Infinity));
+  if (!s.length) return undefined;
+  s[s.length - 1] = { ...s[s.length - 1]!, upTo: null };
+  return s;
+}
+
+/**
+ * Rate, slabs and history of a stock item / group to save from its form. With slabs on, the flat
+ * rate is dropped: a line without quantity falls back to the lowest slab (rateFromDetails), never
+ * to a stale rate the slabs replaced. With "Applicable From", the record's previous rate / slabs are
+ * kept for vouchers dated before it (applyRateEdit, the same rule as GST Rate Setup).
+ */
+export function stockRateToSave<T extends StockItem | StockGroup>(
+  original: T | undefined,
+  draft: Pick<StockItem, 'gstRate' | 'gstSlabs' | 'gstHistory'>,
+  from: ISODate | null,
+): Pick<StockItem, 'gstRate' | 'gstSlabs' | 'gstHistory'> {
+  const slabs = cleanSlabs(draft.gstSlabs);
+  const rate = slabs ? undefined : (draft.gstRate ?? undefined);
+  if (!original || !from) return { gstRate: rate, gstSlabs: slabs, gstHistory: draft.gstHistory };
+  const dated = applyRateEdit(original, { rate: rate ?? null, slabs: slabs ?? null, from });
+  return { gstRate: rate, gstSlabs: slabs, gstHistory: dated.gstHistory };
 }
 
 /** All stock items under a stock group, at any depth. */

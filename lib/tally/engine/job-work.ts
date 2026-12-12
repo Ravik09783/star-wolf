@@ -1024,7 +1024,13 @@ export function itc04(
       if (base === 'Material Out') {
         for (const e of v.data.inventoryEntries) {
           if (e.jobRole !== 'issue' || !e.stockItemId) continue;
-          const rate = gstRateOf(books, { stockItemId: e.stockItemId, amount: e.amount });
+          // (gst-law) Rate on the challan date, for the value per piece sent (slab-wise items).
+          const rate = gstRateOf(books, {
+            stockItemId: e.stockItemId,
+            amount: e.amount,
+            qty: e.billedQty ?? e.qty,
+            date: v.data.date,
+          });
           sent.push({
             voucherId: v.id,
             gstin,

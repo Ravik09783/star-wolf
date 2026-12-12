@@ -31,6 +31,7 @@ import {
 } from '@/lib/tally/security/permissions';
 import type { SecurityRole, TallyRecord } from '@/lib/tally/types';
 import { useButtons, useNav, useStoreVersion, useTally } from '../../core/app';
+import { tallyEvent } from '../../core/events';
 import { useKeys } from '../../core/keys';
 import { ChoiceInput, NumberInput, SelectInput, TextInput, TForm, useForm, withNone } from '../../ui/Form';
 import { filterOptions, ListPopup, PickBox, PickValue, type ListOption } from '../../ui/ListPopup';
@@ -229,6 +230,7 @@ function RoleEditor({ companyId, record }: { companyId: string; record?: TallyRe
     const gone = { ...record, deleted: true };
     if (!canWrite(app, [gone])) return;
     app.store.putMany([gone]);
+    tallyEvent(app, 'security.change', { what: 'role-deleted', role: initial.name });
     app.notify(`User role ${initial.name} deleted.`, 'success');
     nav.pop();
   };
@@ -306,6 +308,15 @@ function RoleEditor({ companyId, record }: { companyId: string; record?: TallyRe
         };
     if (!canWrite(app, [rec])) return false;
     app.store.put(rec);
+    tallyEvent(app, 'security.change', {
+      what: record ? 'role-altered' : 'role-created',
+      role: data.name,
+      base: data.base,
+      allow: data.allow.length,
+      disallow: data.disallow.length,
+      backDays: data.backDays ?? null,
+      autoLogoutMinutes: data.autoLogoutMinutes ?? null,
+    });
     app.notify(`User role ${data.name} ${record ? 'altered' : 'created'}.`, 'success');
     nav.pop();
   };

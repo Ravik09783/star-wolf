@@ -13,6 +13,7 @@
  */
 import { useMemo, useState } from 'react';
 import { GST_STATE_CODES, INDIAN_STATES } from '@/lib/tally/defaults';
+import { applyRateEdit } from '@/lib/tally/engine/gst-returns';
 import { addDays, formatAmount, formatDate, formatDrCr, round2 } from '@/lib/tally/format';
 import type {
   BankDetails,
@@ -127,6 +128,8 @@ export function LedgerForm({ host, id, initialName, defaults }: MasterFormProps)
   const createGroup = useQuickCreate('group');
 
   const [showContact, setShowContact] = useState(() => Boolean(data.phone || data.email));
+  /** (gst-law) "Applicable from" of a changed GST rate: earlier vouchers keep the rate they had. */
+  const [gstFrom, setGstFrom] = useState<ISODate | null>(null);
   const [showBank, setShowBank] = useState(() =>
     Boolean(data.bank && Object.values(data.bank).some(Boolean)),
   );
@@ -148,6 +151,13 @@ export function LedgerForm({ host, id, initialName, defaults }: MasterFormProps)
   const accept = () => {
     if (ro) return false;
     const next = cleanLedger(data, profile, features);
+    // (gst-law) A GST rate changed from a date keeps the old one for earlier vouchers (as GST Rate Setup).
+    const original = id ? app.store.get<'ledger'>(id)?.data : undefined;
+    if (gstFrom && original) {
+      const history = applyRateEdit(original, { rate: next.gstRate ?? null, from: gstFrom }).gstHistory;
+      if (history?.length) next.gstHistory = history;
+      else delete next.gstHistory;
+    }
     host.done(save(next));
   };
 
@@ -490,6 +500,31 @@ export function LedgerForm({ host, id, initialName, defaults }: MasterFormProps)
                         indent={1}
                         testId="t-ledger-gstrate"
                       />
+                    ) : null}
+                    {(data.taxability ?? 'taxable') === 'taxable' && id && host.mode !== 'create' ? (
+                      <DateInput
+                        label="Rate applicable from"
+                        value={gstFrom}
+                        onChange={(v) => setGstFrom(v || null)}
+                        required={false}
+                        disabled={ro}
+                        labelWidth={LW}
+                        indent={1}
+                        testId="t-ledger-gst-from"
+                      />
+                    ) : null}
+                    {data.gstHistory?.length ? (
+                      <span
+                        className="t-mform-hint"
+                        style={{ paddingLeft: `calc(${LW} + 14px)` }}
+                        data-testid="t-ledger-gst-history"
+                      >
+                        Earlier rates:{' '}
+                        {[...data.gstHistory]
+                          .sort((a, b) => a.upTo.localeCompare(b.upTo))
+                          .map((h) => `${h.rate ?? 0}% up to ${formatDate(h.upTo)}`)
+                          .join(', ')}
+                      </span>
                     ) : null}
                   </>
                 ) : null}

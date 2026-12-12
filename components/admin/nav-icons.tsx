@@ -36,6 +36,7 @@ import {
   CornerUpRight,
   CircleHelp,
   type LucideIcon,
+  Gauge,
 } from 'lucide-react';
 
 export const NAV_ICONS: Record<string, LucideIcon> = {
@@ -75,4 +76,5 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   globe: Globe,
   rupee: IndianRupee,
   tags: Tags,
+  insights: Gauge,
 };

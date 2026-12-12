@@ -481,6 +481,8 @@ export interface Ledger {
   gstApplicable?: boolean;
   hsn?: string;
   gstRate?: number;
+  /** Earlier GST rates of a sales / purchase / service ledger, by the last date they applied (gst-law). */
+  gstHistory?: GstRateHistory[];
   taxability?: Taxability;
   /** "Type of Ledger" for round-off / discount style ledgers. */
   ledgerKind?: 'normal' | 'round-off' | 'discount';

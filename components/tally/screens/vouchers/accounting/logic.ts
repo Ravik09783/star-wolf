@@ -331,7 +331,8 @@ export function computeInvoice(books: Books, draft: VoucherDraft): InvoiceCalc {
       stockItemId: it.stockItemId,
       ledgerId: itemLedgerOf(draft, it),
       amount: itemAmount(it),
-      qty: it.qty, // (gst-law) slab-wise rates use the value per unit
+      // (gst-law) slab-wise rates use the value per BILLED unit (free quantity is not billed).
+      qty: it.extra?.billedQty ?? it.qty,
     })),
     ...draft.lines.flatMap((l, i) =>
       l.ledgerId && !kinds[i] && !isGstLedger(books, l.ledgerId) && autoKindOf(books, l.ledgerId) === null
@@ -729,7 +730,7 @@ export function autoTaxLines(books: Books, draft: VoucherDraft): LineDraft[] {
     stockItemId: it.stockItemId,
     ledgerId: itemLedgerOf(draft, it),
     amount: itemAmount(it),
-    qty: it.qty,
+    qty: it.extra?.billedQty ?? it.qty,
   }));
   const gst = computeGst(
     books,

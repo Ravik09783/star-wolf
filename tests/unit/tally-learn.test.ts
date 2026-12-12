@@ -3,16 +3,20 @@
  * screens, Go To entries and keys; its checks tick from the books and the screens visited; the
  * glossary has unique terms; the Gateway hints fit their two-line slot.
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GATEWAY_HINTS } from '@/components/tally/screens/gateway/hints';
 import { LESSONS } from '@/components/tally/screens/learn/lessons';
 import { checkPassed, takeBaseline, type WatchCtx } from '@/components/tally/screens/learn/progress';
 import {
   getLearn,
+  LEARN_KEY,
   nextUnfinished,
   passCheck,
+  reloadLearn,
   resetLearn,
   setLearn,
+  shouldWelcome,
+  WELCOME_TEST_KEY,
 } from '@/components/tally/screens/learn/state';
 import { findTerms, GLOSSARY, matchesTerm } from '@/components/tally/screens/learn/terms';
 import { GOTO_ENTRIES, SCREENS } from '@/components/tally/screens/registry';
@@ -166,6 +170,63 @@ describe('lesson checks tick from the books and the screens', () => {
     resetLearn();
     expect(getLearn().done).toEqual([]);
     expect(getLearn().passed).toEqual([]);
+  });
+});
+
+describe('Learn state in the browser', () => {
+  function browser(
+    stored: Record<string, string | null>,
+    opts: { webdriver?: boolean; broken?: boolean } = {},
+  ) {
+    const fail = () => {
+      throw new Error('SecurityError');
+    };
+    vi.stubGlobal('window', {});
+    vi.stubGlobal('navigator', { webdriver: opts.webdriver ?? false });
+    vi.stubGlobal('localStorage', {
+      getItem: opts.broken ? fail : (k: string) => stored[k] ?? null,
+      setItem: opts.broken ? fail : (k: string, v: string) => void (stored[k] = v),
+    });
+    reloadLearn();
+  }
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    reloadLearn();
+  });
+
+  it('bad or missing JSON in localStorage never crashes; unknown lessons are dropped', () => {
+    browser({ [LEARN_KEY]: '{not json' });
+    expect(getLearn().welcomed).toBe(false);
+    expect(getLearn().current).toBe(LESSONS[0]!.id);
+    browser({ [LEARN_KEY]: JSON.stringify({ welcomed: true, current: 'gone', done: ['gone', 'sales', 7] }) });
+    expect(getLearn()).toMatchObject({ welcomed: true, current: LESSONS[0]!.id, done: ['sales'] });
+  });
+
+  it('a storage that throws (private mode) keeps the progress for the visit', () => {
+    browser({}, { broken: true });
+    expect(getLearn().open).toBe(false);
+    setLearn({ open: true });
+    expect(getLearn().open).toBe(true);
+  });
+
+  it('welcome: once, never with companies, never for an automated browser unless asked', () => {
+    const stored: Record<string, string | null> = {};
+    browser(stored);
+    expect(shouldWelcome(true)).toBe(false);
+    expect(shouldWelcome(false)).toBe(true);
+    setLearn({ welcomed: true });
+    expect(shouldWelcome(false)).toBe(false);
+    expect(JSON.parse(stored[LEARN_KEY]!).welcomed).toBe(true);
+    browser({}, { webdriver: true });
+    expect(shouldWelcome(false)).toBe(false);
+    browser({ [WELCOME_TEST_KEY]: '1' }, { webdriver: true });
+    expect(shouldWelcome(false)).toBe(true);
+  });
+
+  it('the Learn Tally screen documents its own keys (Alt+L beats the global GSTIN check)', () => {
+    const on = (key: string) =>
+      SHORTCUTS.some((g) => g.items.some((i) => i.keys.includes(key) && i.screens?.includes('help.learn')));
+    for (const key of ['Alt+L', 'Alt+R', 'Alt+X']) expect(on(key), key).toBe(true);
   });
 });
 

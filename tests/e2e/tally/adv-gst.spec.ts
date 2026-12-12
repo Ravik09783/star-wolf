@@ -625,13 +625,14 @@ test('GST Rate Setup: slab-wise rate from 22-Sep-2025 keeps the old rate for ear
   await press(page, 'Ctrl+A');
   const after = await withTally(page, (t, id: string) => t.store.get(id)!.data, bags);
   expect(after).toMatchObject({
-    gstRate: 18,
     gstSlabs: [
       { upTo: 2500, rate: 5 },
       { upTo: null, rate: 18 },
     ],
     gstHistory: [{ upTo: '2025-09-21', rate: 18 }],
   });
+  // Slabs replace the flat rate (a line without quantity falls back to the lowest slab).
+  expect((after as { gstRate?: number }).gstRate).toBeUndefined();
   expect(errors).toEqual([]);
 });
 
@@ -681,13 +682,15 @@ test('Stock Item GST details: slab-wise rates from "Applicable from" keep the ol
   await expect
     .poll(() => withTally(page, (t, id: string) => t.store.get(id)!.data, bags))
     .toMatchObject({
-      gstRate: 18,
       gstSlabs: [
         { upTo: 2500, rate: 5 },
         { upTo: null, rate: 18 },
       ],
       gstHistory: [{ upTo: '2025-09-21', rate: 18 }],
     });
+  // Slabs replace the flat rate (a line without quantity falls back to the lowest slab).
+  const saved = await withTally(page, (t, id: string) => t.store.get(id)!.data, bags);
+  expect((saved as { gstRate?: number }).gstRate).toBeUndefined();
   expect(errors).toEqual([]);
 });
 

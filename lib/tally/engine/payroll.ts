@@ -139,7 +139,14 @@ export interface StatutoryPayHook {
   amount(
     type: StatutoryPayType,
     basis: number,
-    state: { earnings: number; deductions: number; amountOf: ReadonlyMap<string, number> },
+    state: {
+      /** Earnings and deductions of the lines above this one (structure order). */
+      earnings: number;
+      deductions: number;
+      /** Earnings of every line of the structure: the month's gross remuneration. */
+      totalEarnings: number;
+      amountOf: ReadonlyMap<string, number>;
+    },
   ): number;
 }
 
@@ -177,6 +184,11 @@ export function computeEmployeePay(
   const days = periodDays(ctx.from, ctx.to);
   const months = Math.max(1, monthsOfPeriod(ctx.from, ctx.to).length);
   const att = (id: string | null | undefined) => (id ? (ctx.attendance.get(id) ?? 0) : 0);
+  // The Labour Codes' 50% wage test (payroll-statutory codeWages) is on the month's whole
+  // remuneration, so a statutory head also gets the earnings of every line, not only of those above it.
+  const totalEarnings = ctx.statutory
+    ? payTotals(computeEmployeePay(lines, payHeads, { ...ctx, statutory: undefined }), payHeads).earnings
+    : 0;
 
   for (const line of lines) {
     const rec = payHeads.get(line.payHeadId);
@@ -203,6 +215,7 @@ export function computeEmployeePay(
           ctx.statutory.amount(ph.statutoryType, Math.max(0, round2(basis)), {
             earnings,
             deductions,
+            totalEarnings,
             amountOf,
           }),
         ),

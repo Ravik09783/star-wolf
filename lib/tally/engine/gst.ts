@@ -122,7 +122,7 @@ export function gstRateOf(books: Books, line: TaxableLine): number {
     }
   }
   if (line.ledgerId) {
-    const rate = ledgerGstRate(books, line.ledgerId);
+    const rate = ledgerGstRate(books, line.ledgerId, line.date);
     if (rate !== undefined) return rate;
   }
   return 0;
@@ -130,13 +130,15 @@ export function gstRateOf(books: Books, line: TaxableLine): number {
 
 /**
  * GST rate of a sales / purchase (or other revenue) ledger like TallyPrime resolves it:
- * the ledger's own GST details, else its account group's (walking up), else the company's
- * GST rate details. undefined = no rate anywhere (the tax on that line works out to 0).
+ * the ledger's own GST details (on `date`: an earlier rate in gstHistory still applies to
+ * vouchers of its time), else its account group's (walking up), else the company's GST rate
+ * details. undefined = no rate anywhere (the tax on that line works out to 0).
  */
-export function ledgerGstRate(books: Books, ledgerId: string): number | undefined {
+export function ledgerGstRate(books: Books, ledgerId: string, date?: ISODate | null): number | undefined {
   const l = books.ledgers.get(ledgerId);
   if (!l) return undefined;
-  if (l.data.gstRate !== undefined && l.data.gstRate !== null) return l.data.gstRate;
+  const own = detailsOn(l.data, date).rate;
+  if (own !== undefined && own !== null) return own;
   let gid = l.data.groupId ?? null;
   const seen = new Set<string>();
   while (gid && !seen.has(gid)) {
@@ -266,7 +268,7 @@ export function taxSummary(
     const l = books.ledgers.get(e.ledgerId);
     if (!l || isGstLedger(books, e.ledgerId)) continue;
     // Accounting-invoice lines posted to sales/purchase/income/expense ledgers are taxable too.
-    if (ledgerGstRate(books, e.ledgerId) !== undefined && books.isRevenueGroup(l.data.groupId)) {
+    if (ledgerGstRate(books, e.ledgerId, date) !== undefined && books.isRevenueGroup(l.data.groupId)) {
       add({ ledgerId: e.ledgerId, amount: Math.abs(e.amount), date });
     }
   }

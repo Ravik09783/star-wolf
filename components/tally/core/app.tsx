@@ -29,6 +29,7 @@ import { financialYearStart } from '@/lib/tally/defaults';
 import type { SyncEngine } from '@/lib/tally/store/sync';
 import type { TallyStore } from '@/lib/tally/store/store';
 import type { ISODate, Kind, TallyRecord } from '@/lib/tally/types';
+import { tallyEvent } from './events';
 import { PRIORITY, useKeys } from './keys';
 import type { ButtonDef, ScreenEntry } from './screens';
 
@@ -453,9 +454,19 @@ export function TallyProvider({
     (id: string | null, close: string | null = null) => {
       setCompanyId(id);
       companyGate?.opened?.(id);
-      const next = loadedRef.current.filter((x) => x !== id && x !== close);
+      const before = loadedRef.current;
+      const next = before.filter((x) => x !== id && x !== close);
       if (id) next.push(id);
       loadedRef.current = next;
+      // Insights activity: shut / load (new to this session) / select (switch among the loaded ones).
+      const nameOf = (c: string) => ({ name: store.get<'company'>(c)?.data.name ?? '' });
+      if (close) tallyEvent({ mode, companyId: close }, 'company.shut', nameOf(close));
+      if (id && id !== before[before.length - 1])
+        tallyEvent(
+          { mode, companyId: id },
+          before.includes(id) ? 'company.select' : 'company.load',
+          nameOf(id),
+        );
       setLoaded(next);
       const prefs = readPrefs();
       prefs.companyId = id ?? undefined;
@@ -467,7 +478,7 @@ export function TallyProvider({
         setPeriodState({ from: d.from, to: d.to });
       }
     },
-    [store],
+    [store, mode],
   );
 
   const app = useMemo<TallyApp>(
@@ -509,6 +520,9 @@ export function TallyProvider({
             const prefs = readPrefs();
             prefs.loaded = next;
             writePrefs(prefs);
+            tallyEvent({ mode, companyId: id }, 'company.shut', {
+              name: store.get<'company'>(id)?.data.name ?? '',
+            });
             return;
           }
           const others = loadedRef.current.filter((x) => x !== id && live.has(x));

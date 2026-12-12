@@ -460,14 +460,10 @@ function writeGst(el: XNode, g: TGst, ctx: WriteCtx, dated = false): void {
   if (old && historyKey(old.history) !== historyKey(g.history)) writeHistory(el, d, g, ctx);
 }
 
-const gstField = F('gst', 'GSTDETAILS.LIST', 'raw', {
-  gen: false,
-  get: (el) => readGst(el),
-  eq: gstEq,
-  set: (el, v, _t, ctx) => writeGst(el, v as TGst, ctx),
-});
-
-/** Stock items / groups: also the slab-wise rates and the dated history (gstSlabs, gstHistory). */
+/**
+ * Ledgers, stock items and groups: the GST details with the slab-wise rates and the dated history
+ * (gstSlabs, gstHistory; a ledger has rates only).
+ */
 const gstDatedField = F('gst', 'GSTDETAILS.LIST', 'raw', {
   gen: false,
   get: (el) => readGst(el, true),
@@ -742,7 +738,7 @@ const ledgerFields: Field[] = [
   // Currency of ledger (forex): the base currency (₹ / Rs. / INR) and none are the same.
   F('currencyName', 'CURRENCYNAME', 'text', { eq: (a, c) => currencyKey(a) === currencyKey(c) }),
   billsField,
-  gstField,
+  gstDatedField,
 ];
 
 /** MAILINGNAME.LIST needs a list wrapper; handled as an extra so `fields` stay flat. */
@@ -815,6 +811,7 @@ const ledgerSpec: MasterSpec<'ledger'> = {
       gstApplicable: t.gstApplicable === undefined ? undefined : b(t.gstApplicable),
       hsn: opt(gst.hsn),
       gstRate: gst.rate || undefined,
+      gstHistory: gst.history,
       taxability: taxabilityOf(gst.taxability),
     };
     const cur = currencyKey(t.currencyName) ? (r.currency?.(s(t.currencyName)) ?? null) : null;
@@ -861,7 +858,12 @@ const ledgerSpec: MasterSpec<'ledger'> = {
         amount: round2(-x.amount),
         creditPeriod: x.dueDate && x.date ? daysBetweenIso(x.date, x.dueDate) : 0,
       })),
-      gst: { hsn: d.hsn ?? '', rate: d.gstRate ?? 0, taxability: taxabilityText(d.taxability) },
+      gst: {
+        hsn: d.hsn ?? '',
+        rate: d.gstRate ?? 0,
+        taxability: taxabilityText(d.taxability),
+        ...(d.gstHistory?.length ? { history: d.gstHistory } : {}),
+      },
     };
   },
   genExtra(t) {
@@ -874,7 +876,7 @@ const ledgerSpec: MasterSpec<'ledger'> = {
       });
     for (const x of t.bills as TBill[]) out.push(billNode(x));
     const g = t.gst as TGst;
-    if (g.hsn || g.rate) out.push(gstNode(g));
+    if (g.hsn || g.rate || g.history?.length) out.push(...gstNodes(g));
     return out;
   },
 };

@@ -42,7 +42,8 @@ for (const tax of ['TDS', 'TCS'] as StatTax[]) {
   registerStatTax({
     id: tax,
     label: tax,
-    options: (books) => statNatureOptions(books, tax),
+    // Sections as the law stands on the payment voucher's date (s.393 / 394 from 1-Apr-2026).
+    options: (books, _companyId, date) => statNatureOptions(books, tax, date),
     pendingPayment: (ctx) =>
       pendingStatPayment(ctx.books, tax, {
         date: ctx.date,

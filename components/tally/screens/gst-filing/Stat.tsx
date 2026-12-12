@@ -141,8 +141,8 @@ function StatDialog({
     () =>
       kind === 'adjustment' && provider?.adjustmentOptions === false
         ? []
-        : (provider?.options?.(books, books.companyId) ?? []),
-    [kind, provider, books],
+        : (provider?.options?.(books, books.companyId, date) ?? []),
+    [kind, provider, books, date],
   );
   const adjustments = useMemo(
     () => (kind === 'adjustment' ? (provider?.adjustments?.(books, books.companyId) ?? []) : []),

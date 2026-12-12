@@ -7,7 +7,16 @@
  * welcome tests ask for it with localStorage "tally-learn-welcome-test" = "1".
  */
 import { expect, test, type Page } from '@playwright/test';
-import { expectScreen, message, openTally, press, seedSample, typeText, waitReady } from './support';
+import {
+  barButton,
+  expectScreen,
+  message,
+  openTally,
+  press,
+  seedSample,
+  typeText,
+  waitReady,
+} from './support';
 
 test.describe.configure({ mode: 'parallel' });
 
@@ -181,4 +190,33 @@ test('"What is this screen?" on Ctrl+F1 from a voucher explains it above its key
   expect(aboutBox!.y).toBeLessThan(keysBox!.y);
   await typeText(page, 'ctrl');
   await expect(about).toHaveCount(0);
+});
+
+test('keyboard only: Alt+L opens the Glossary from Learn Tally; Alt+X closes the lesson panel', async ({
+  page,
+}) => {
+  await openTally(page);
+  await press(page, 'F1');
+  await press(page, 'l');
+  await expectScreen(page, 'help.learn');
+  await press(page, 'Enter'); // start lesson 1: the panel opens, back on the Gateway
+  await expectScreen(page, 'gateway');
+  await expect(dock(page)).toBeVisible();
+
+  await press(page, 'F1');
+  await press(page, 'l');
+  await expectScreen(page, 'help.learn');
+  // Alt+L is the Glossary here, not the global "Validate a GSTIN" box.
+  await press(page, 'Alt+L');
+  await expectScreen(page, 'help.glossary');
+  await expect(page.locator('.t-dialog')).toHaveCount(0);
+  await press(page, 'Esc');
+  await expectScreen(page, 'help.learn');
+  await expect(barButton(page, 'Alt+X')).toContainText('Close Tour');
+  await press(page, 'Alt+X');
+  await expect(dock(page)).toHaveCount(0);
+  await expect(message(page)).toContainText('Tour closed');
+  await expect(barButton(page, 'Alt+X')).toHaveCount(0);
+  await press(page, 'Esc');
+  await expectScreen(page, 'gateway');
 });

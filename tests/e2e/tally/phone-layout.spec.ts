@@ -35,6 +35,8 @@ async function goTo(page: Page, label: string, screenId: string): Promise<void> 
   await press(page, 'Alt+G');
   await expect(page.getByTestId('t-goto')).toBeVisible();
   await typeText(page, label);
+  // The highlighted entry must be the one asked for before Enter (the list filters as you type).
+  await expect(page.getByTestId('t-goto').locator('.t-list-item.is-active')).toContainText(label);
   await press(page, 'Enter');
   await expect(page.getByTestId('t-goto')).toHaveCount(0);
   await expectScreen(page, screenId);

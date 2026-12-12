@@ -11,6 +11,7 @@ import { openLocalDb } from '@/lib/tally/store/idb';
 import type { Kind, TallyRecord } from '@/lib/tally/types';
 import { importNote, withEditLogImport } from '@/lib/tally/store/edit-log';
 import { useButtons, useNav, useStoreVersion, useTally, type TallyApp } from '../../core/app';
+import { tallyEvent } from '../../core/events';
 import { useKeys } from '../../core/keys';
 import { DialogFrame } from '../../ui/Dialog';
 import { ChoiceInput, TextInput, TForm } from '../../ui/Form';
@@ -100,6 +101,7 @@ export function DataBackup() {
     else downloadFile(serializeBackup(file), name, 'application/json');
     const n = file.companies.reduce((s, c) => s + c.records.length, 0);
     app.notify(`Backup saved as "${saved}" (${n.toLocaleString('en-IN')} records).`, 'success');
+    tallyEvent(app, 'backup', { which, format, companies: file.companies.length, records: n });
     nav.pop();
   };
 
@@ -267,6 +269,11 @@ export function DataRestore() {
       withEditLogImport('restore', importNote('Restore from backup', fileName), () =>
         app.store.putMany(restoreReplace(app.store, single)),
       );
+      tallyEvent({ mode: app.mode, companyId: single.id }, 'restore', {
+        file: fileName,
+        mode: 'replace',
+        records: single.records.length,
+      });
       app.selectCompany(single.id);
       app.notify(`"${single.name}" restored from the backup. Press Save to upload it.`, 'success');
       nav.home();
@@ -283,6 +290,11 @@ export function DataRestore() {
         app.store.putMany(records),
       );
       firstId ??= company.id;
+      tallyEvent({ mode: app.mode, companyId: company.id }, 'restore', {
+        file: fileName,
+        mode: 'new',
+        records: records.length,
+      });
     }
     if (firstId) app.selectCompany(firstId);
     app.notify(
@@ -750,6 +762,7 @@ async function runRepair(app: TallyApp): Promise<void> {
     if (companyId && !app.store.get(companyId)) app.selectCompany(app.store.companies()[0]?.id ?? null);
     setRepair({ phase: 'done', count: n, at: new Date().toISOString() });
     app.notify(`Repair complete: ${n.toLocaleString('en-IN')} record(s) downloaded again.`, 'success');
+    tallyEvent(app, 'repair', { downloaded: n });
   } catch (error) {
     setRepair({ phase: 'error', count: 0, error: error instanceof Error ? error.message : String(error) });
     app.notify(

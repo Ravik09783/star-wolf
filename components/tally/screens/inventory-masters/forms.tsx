@@ -16,7 +16,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { UQC_CODES } from '@/lib/tally/defaults';
 import { getBooks, type Books } from '@/lib/tally/engine/books';
 import { keepOpeningSplit } from '@/lib/tally/engine/opening-stock';
-import { applyRateEdit, slabsLabel } from '@/lib/tally/engine/gst-returns';
+import { slabsLabel, stockRateToSave } from '@/lib/tally/engine/gst-returns';
 import { formatDate, roundTo } from '@/lib/tally/format';
 import { newId } from '@/lib/tally/ids';
 import type {
@@ -298,35 +298,8 @@ const DEFAULT_SLABS: GstRateSlab[] = [
   { upTo: null, rate: 18 },
 ];
 
+/** The rate, slabs and history fields of the form; saved through stockRateToSave (engine/gst-returns). */
 type GstRateDraft = Pick<StockItem, 'gstRate' | 'gstSlabs' | 'gstHistory'>;
-
-/** Slabs as saved: rates rounded, ascending limits, the last one open-ended. undefined when none. */
-function cleanSlabs(slabs: GstRateSlab[] | undefined): GstRateSlab[] | undefined {
-  const s = (slabs ?? [])
-    .filter((x) => Number.isFinite(x.rate))
-    .map((x) => ({ upTo: x.upTo, rate: roundTo(x.rate, 3) }))
-    .sort((a, b) => (a.upTo ?? Infinity) - (b.upTo ?? Infinity));
-  if (!s.length) return undefined;
-  s[s.length - 1] = { ...s[s.length - 1]!, upTo: null };
-  return s;
-}
-
-/**
- * Rate, slabs and history to save. With "Applicable From", the record's previous rate / slabs are kept
- * for vouchers dated before it (applyRateEdit, the same rule as GST Rate Setup).
- */
-function gstRateToSave<T extends StockItem | StockGroup>(
-  original: T | undefined,
-  d: GstRateDraft,
-  from: ISODate | null,
-): GstRateDraft {
-  const slabs = cleanSlabs(d.gstSlabs);
-  // With slabs the flat rate is only the fallback for a line without quantity (as GST Rate Setup).
-  const rate = d.gstRate ?? slabs?.[0]!.rate;
-  if (!original || !from) return { gstRate: rate, gstSlabs: slabs, gstHistory: d.gstHistory };
-  const dated = applyRateEdit(original, { rate: rate ?? null, slabs: slabs ?? null, from });
-  return { gstRate: rate, gstSlabs: slabs, gstHistory: dated.gstHistory };
-}
 
 function GstRateFields({
   d,
@@ -459,7 +432,7 @@ export function StockGroupForm({ id, mode, secondary, initialName, onSaved, onQu
     }
     const applicable = gst ? d.gstApplicable : undefined;
     const original = id ? app.store.get<'stockGroup'>(id)?.data : undefined;
-    const rate = gstRateToSave(original, d, gstFrom);
+    const rate = stockRateToSave(original, d, gstFrom);
     const data: StockGroup = {
       name,
       alias: cleanName(d.alias) || undefined,
@@ -1113,7 +1086,7 @@ export function StockItemForm({ id, mode, secondary, initialName, onSaved, onQui
     const applicable = gst ? d.gstApplicable : false;
     const taxability = applicable ? (d.taxability ?? 'taxable') : undefined;
     const original = id ? app.store.get<'stockItem'>(id)?.data : undefined;
-    const rate = applicable && taxability === 'taxable' ? gstRateToSave(original, d, gstFrom) : null;
+    const rate = applicable && taxability === 'taxable' ? stockRateToSave(original, d, gstFrom) : null;
     const data: StockItem = {
       ...d,
       name,

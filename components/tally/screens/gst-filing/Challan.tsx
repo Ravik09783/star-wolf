@@ -87,7 +87,7 @@ export function ChallanReconScreen({ params }: ScreenProps<Params>) {
       shown.map((r) => {
         const label = statTax(r.taxType)?.label ?? r.taxType;
         const opt = statTax(r.taxType)
-          ?.options?.(books, books.companyId)
+          ?.options?.(books, books.companyId, r.date)
           .find((o) => o.value === r.option)?.label;
         const part = `${label}${opt && r.option !== 'tax' ? ` ${opt}` : ''} for ${formatPeriod(r.from, r.to)}`;
         const cells = {

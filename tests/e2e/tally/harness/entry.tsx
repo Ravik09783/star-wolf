@@ -10,9 +10,10 @@ import '@/components/tally/styles/forms.css';
 import '@/components/tally/styles/reports.css';
 import '@/components/tally/styles/vouchers.css';
 import { TallyPwa } from '@/components/tally/pwa/TallyPwa';
+import { configureTallyEvents } from '@/components/tally/core/events';
 import { TallyApp } from '@/components/tally/TallyApp';
 import { BRAND_EMBLEM } from '@/lib/brand';
-import { fakeRemote } from './fake-remote';
+import { fakeEventRpc, fakeRemote } from './fake-remote';
 
 /**
  * URL flags:
@@ -22,6 +23,8 @@ import { fakeRemote } from './fake-remote';
 const flags = new URLSearchParams(location.search);
 const cloud = flags.get('cloud');
 const remote = cloud ? fakeRemote(cloud) : undefined;
+// Activity events (Insights) go to the same fake cloud; Supabase is not configured in the harness.
+if (cloud) configureTallyEvents({ configured: true, rpc: fakeEventRpc(cloud) });
 
 createRoot(document.getElementById('root')!).render(
   <div className="tally-root">

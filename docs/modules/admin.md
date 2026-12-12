@@ -13,7 +13,11 @@ dashboard, reports and exports, site settings, team and roles, audit log, messag
 Sections in `lib/admin/nav.ts`: Dashboard, Enquiries, Quotes (RFQ), Samples, Orders, Payments to verify, Returns,
 Production board, Dispatch, Products, Inventory, Categories, Collections, Size charts, Customers, B2B approvals,
 Coupons, Reviews, Testimonials & logos, Pages, Blog, FAQs, Media library, Navigation, Redirects, Translations,
-Reports, Site settings, Shipping rules, Tax & invoices, Team & roles, Message log, Audit log.
+Business insights (permission `insights`, owner view of the Tally books → [insights.md](insights.md)), Reports, Site settings,
+Shipping rules, Tax & invoices, Team & roles, Message log, Audit log.
+The dashboard (`app/[locale]/(admin)/admin/page.tsx`) shows an "Accounts at a glance" widget only to `insights` holders:
+`components/insights/views/GlanceWidget.tsx` (async server component in `<Suspense>`, `loadInsights` + `buildGlanceVM`; 4 KPIs
+and the top critical red flags, linking into /admin/insights).
 `/admin/tally` is NOT in this shell (own route group, see AGENTS.md).
 
 ## Code map

@@ -15,6 +15,7 @@ import { useState } from 'react';
 import { buildBackup, serializeBackup } from '../utilities/io';
 import { downloadFile } from '../utilities/files';
 import { useButtons, useNav, useStoreVersion, useTally } from '../../core/app';
+import { tallyEvent } from '../../core/events';
 import { useKeys } from '../../core/keys';
 import { FormSection, TextInput, TForm } from '../../ui/Form';
 import { changeVault, enableVault, passwordProblem, removeVault } from './ops';
@@ -102,6 +103,7 @@ function VaultForm({ companyId, vaulted }: { companyId: string; vaulted: boolean
         setBusy('Decrypting the books…');
         const n = await removeVault(app, companyId);
         setBusy(null);
+        tallyEvent(app, 'security.change', { what: 'vault-removed', records: n });
         app.notify(
           `TallyVault removed: ${n.toLocaleString('en-IN')} record(s) are stored without encryption.`,
           'success',
@@ -117,6 +119,7 @@ function VaultForm({ companyId, vaulted }: { companyId: string; vaulted: boolean
       setBusy('Encrypting the books with the new password…');
       const n = await changeVault(app, companyId, password);
       setBusy(null);
+      tallyEvent(app, 'security.change', { what: 'vault-password-changed', records: n });
       app.notify(
         `TallyVault password changed (${n.toLocaleString('en-IN')} record(s) encrypted again).`,
         'success',
@@ -132,6 +135,7 @@ function VaultForm({ companyId, vaulted }: { companyId: string; vaulted: boolean
     setBusy('Encrypting the books…');
     const n = await enableVault(app, companyId, password);
     setBusy(null);
+    tallyEvent(app, 'security.change', { what: 'vault-on', records: n });
     app.notify(
       `TallyVault is on: ${n.toLocaleString('en-IN')} record(s) encrypted${app.sync.enabled ? '. Press Save to send the encrypted copy to the cloud' : ''}.`,
       'success',

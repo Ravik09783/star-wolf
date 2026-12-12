@@ -7,7 +7,7 @@
 import '../masters/masters.css';
 import { useCallback, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { Books } from '@/lib/tally/engine/books';
-import { TCS_NATURE_SEEDS, TDS_NATURE_SEEDS, type StatTax } from '@/lib/tally/engine/tds';
+import { natureLabel, TCS_NATURE_SEEDS, TDS_NATURE_SEEDS, type StatTax } from '@/lib/tally/engine/tds';
 import { newId } from '@/lib/tally/ids';
 import { makeRecord, type TallyStore } from '@/lib/tally/store/store';
 import type { CompanyFeatures, KindData, TallyRecord } from '@/lib/tally/types';
@@ -70,12 +70,8 @@ export function natureOptions(books: Books, tax: StatTax, keep?: string | null):
     .map((r) => ({ id: r.id, label: r.data.name, sub: r.data.section }));
 }
 
-/** "Payment to Contractors (194C)". */
-export function natureLabel(books: Books, tax: StatTax, id: string | undefined | null): string {
-  if (!id) return '';
-  const n = tax === 'TDS' ? books.tdsNatures.get(id)?.data : books.tcsNatures.get(id)?.data;
-  return n ? `${n.name} (${n.section})` : '';
-}
+/** "Payment to Contractors (194C)"; pass the period's date for the section in force then (engine natureLabel). */
+export { natureLabel };
 
 export function statTitle(kind: StatKind, host: Pick<MasterHost, 'mode' | 'dialog'>): string {
   const action = host.mode === 'create' ? 'Creation' : host.mode === 'alter' ? 'Alteration' : 'Display';

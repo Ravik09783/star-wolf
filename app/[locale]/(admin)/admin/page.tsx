@@ -1,10 +1,11 @@
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { RankedBars } from '@/components/admin/charts/RankedBars';
 import { SalesChart } from '@/components/admin/charts/SalesChart';
 import { ChannelSplit } from '@/components/admin/dashboard/ChannelSplit';
 import { PeriodSwitcher } from '@/components/admin/dashboard/PeriodSwitcher';
 import { PageHeader, Panel, StatCard } from '@/components/admin/ui';
+import { GlanceSkeleton, GlanceWidget } from '@/components/insights/views/GlanceWidget';
 import { Badge } from '@/components/ui/badge';
 import { Alert } from '@/components/ui/misc';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -86,6 +87,11 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
     <>
       <PageHeader title="Dashboard" description={`${period.label} · all dates in India time (IST)`} />
       {deniedAlert}
+      {can(user.profile, 'insights') ? (
+        <Suspense fallback={<GlanceSkeleton />}>
+          <GlanceWidget />
+        </Suspense>
+      ) : null}
       <PeriodSwitcher period={period} />
 
       {data.demoOrders > 0 ? (

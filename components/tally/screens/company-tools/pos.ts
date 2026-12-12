@@ -47,18 +47,22 @@ export interface PosTotals {
   total: number;
 }
 
-/** Item value, GST per tax ledger (local supply) and the invoice total. */
+/**
+ * Item value, GST per tax ledger (local supply) and the invoice total.
+ * `date` — the invoice date: a back-dated bill uses the rates in force then (gst-law).
+ */
 export function posTotals(
   books: Books,
   lines: readonly PosLine[],
   salesLedgerId: string | null,
   taxLedgerIds: readonly string[],
+  date?: ISODate | null,
 ): PosTotals {
   const taxable = lines
     .filter((l) => l.stockItemId && l.qty)
     .map((l) => ({ stockItemId: l.stockItemId, ledgerId: salesLedgerId, amount: lineAmount(l), qty: l.qty }));
   const subtotal = round2(taxable.reduce((s, l) => s + l.amount, 0));
-  const gst = computeGst(books, taxable, [...taxLedgerIds], books.data.state || null);
+  const gst = computeGst(books, taxable, [...taxLedgerIds], books.data.state || null, date);
   const taxes = taxLedgerIds
     .map((id) => ({ ledgerId: id, amount: gst.get(id)?.amount ?? 0, rate: gst.get(id)?.rate ?? 0 }))
     .filter((t) => t.amount !== 0);
@@ -113,7 +117,7 @@ export interface PosInput {
 /** The Sales voucher of a POS invoice (balanced: Σ ledger entries = 0). */
 export function buildPosVoucher(books: Books, input: PosInput): Voucher {
   const lines = input.lines.filter((l) => l.stockItemId && l.qty);
-  const t = posTotals(books, lines, input.salesLedgerId, input.taxLedgerIds);
+  const t = posTotals(books, lines, input.salesLedgerId, input.taxLedgerIds, input.date);
   const cash = posCashPart(t.total, input.payments);
   const payments: PosPayment[] = [];
   for (const p of input.payments) {

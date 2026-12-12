@@ -758,7 +758,8 @@ describe('Tally XML: slab-wise rates and dated GST details', () => {
     const c = itemOf(b, 'T-Shirt');
     expect(c.gstSlabs).toEqual(APPAREL);
     expect(c.gstHistory).toEqual([{ upTo: '2025-09-21', rate: 5 }]);
-    expect(c.gstRate).toBe(5);
+    // Slabs replace the flat rate: a line without quantity falls back to the lowest slab.
+    expect(c.gstRate).toBeUndefined();
     expect(buildTallyXml(b, { scope: 'masters' }).text).toBe(out);
     // Taking the slabs and history off again writes a single "On Value" entry.
     const edited = [...books().stockItems.values()].find((i) => i.data.name === 'T-Shirt')!;

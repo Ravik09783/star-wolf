@@ -16,6 +16,7 @@
 import { isSecured } from '@/lib/tally/security/guard';
 import type { TallyStore } from '@/lib/tally/store/store';
 import { useTally, type TallyApp } from '../../core/app';
+import { tallyEvent } from '../../core/events';
 import { FormSection, TextInput, YesNoInput } from '../../ui/Form';
 import { administratorOf, enableVault, passwordProblem, setAdministrator } from './ops';
 
@@ -68,22 +69,31 @@ export function securityDraftError(
 
 /** Run after the company record is stored (both the creation and the alteration). */
 export function applySecurityDraft(
-  app: Pick<TallyApp, 'store' | 'sync' | 'notify'>,
+  app: Pick<TallyApp, 'store' | 'sync' | 'notify' | 'mode'>,
   companyId: string,
   draft: SecurityDraft,
 ): void {
   const store = app.store;
+  // Insights activity: this company's security was set from the company form (names only, never passwords).
+  const source = { mode: app.mode, companyId };
   if (draft.control) {
     void setAdministrator(app, companyId, draft.adminName, draft.adminPassword || null);
+    tallyEvent(source, 'security.change', {
+      what: 'security-control-on',
+      user: draft.adminName.trim(),
+      role: 'Owner',
+      from: 'company-form',
+    });
   }
   if (draft.vault && !store.vault.isVaulted(companyId)) {
     void enableVault(app, companyId, draft.vaultPassword)
-      .then((n) =>
+      .then((n) => {
+        tallyEvent(source, 'security.change', { what: 'vault-on', records: n, from: 'company-form' });
         app.notify(
           `TallyVault is on: ${n.toLocaleString('en-IN')} record(s) of this company are encrypted${app.sync.enabled ? ' (press Save to send the encrypted copy to the cloud)' : ''}.`,
           'success',
-        ),
-      )
+        );
+      })
       .catch((error: unknown) =>
         app.notify(
           `TallyVault could not be set: ${error instanceof Error ? error.message : String(error)}`,

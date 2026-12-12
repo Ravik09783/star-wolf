@@ -38,7 +38,8 @@ customer account area (orders, invoices, addresses, profile, B2B application, qu
 - `profiles` (1:1 with `auth.users`, created by trigger `handle_new_user`): `role` = `customer | b2b | staff | admin`,
   `staff_permissions text[]`, name, phone, business fields. `protect_profile_columns` stops users raising their own role.
 - `addresses`. SQL helpers: `is_staff()`, `is_admin()`, `has_permission(perm)`, `is_approved_b2b()`.
-- Permissions: `dashboard enquiries quotes orders production dispatch products customers content marketing reports accounts settings team audit`.
+- Permissions: `dashboard enquiries quotes orders production dispatch products customers content marketing reports accounts insights settings team audit`.
+  `insights` = the owner view of the Tally books (/admin/insights: history, red flags); accountants never get it.
   Admins have all; staff have `profiles.staff_permissions`.
 
 ## Flows

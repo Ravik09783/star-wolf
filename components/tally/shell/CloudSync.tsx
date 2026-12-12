@@ -15,6 +15,7 @@ import { TALLY_PATH } from '@/lib/tally/access';
 import { AutoSync } from '@/lib/tally/store/autosync';
 import type { SyncEngine } from '@/lib/tally/store/sync';
 import { runAfterSave, useTally } from '../core/app';
+import { tallyEvent } from '../core/events';
 
 export type BootState =
   | { step: 'opening' }
@@ -24,6 +25,8 @@ export type BootState =
 
 /** Pull on a timer while the page is visible (focus and reconnect pull too). */
 const PULL_EVERY_MS = 60_000;
+/** Insights `heartbeat` event while the tab is visible. */
+const HEARTBEAT_MS = 10 * 60_000;
 
 /** localStorage: this browser holds the cloud books of {id, name}. Removed on sign-out (lib/tally/signout.ts). */
 export const CLOUD_USER_KEY = 'tally-cloud-user';
@@ -148,8 +151,10 @@ export function AutoSave({ catchUp }: { catchUp: boolean }) {
   const app = useTally();
   const { sync, store } = app;
   const notify = useRef(app.notify);
+  const appRef = useRef(app);
   useEffect(() => {
     notify.current = app.notify;
+    appRef.current = app;
   });
 
   useEffect(() => {
@@ -178,6 +183,11 @@ export function AutoSave({ catchUp }: { catchUp: boolean }) {
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible') auto.poke();
     }, PULL_EVERY_MS);
+    // Insights activity: a heartbeat while the tab is visible (hidden tabs are skipped).
+    const heartbeat = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      tallyEvent(appRef.current, 'heartbeat', { unsynced: store.dirtyCount(), online: navigator.onLine });
+    }, HEARTBEAT_MS);
     const hook = (window as unknown as { __tally?: { auto?: AutoSync } }).__tally;
     if (process.env.NODE_ENV !== 'production' && hook) hook.auto = auto;
     return () => {
@@ -187,6 +197,7 @@ export function AutoSave({ catchUp }: { catchUp: boolean }) {
       window.removeEventListener('pagehide', onPageHide);
       document.removeEventListener('visibilitychange', onVisibility);
       clearInterval(timer);
+      clearInterval(heartbeat);
     };
     // catchUp matters only for the first start.
     // eslint-disable-next-line react-hooks/exhaustive-deps

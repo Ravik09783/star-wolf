@@ -301,7 +301,8 @@ export const GLOSSARY: GlossaryTerm[] = [
   {
     term: 'GST',
     means:
-      'Goods and Services Tax: the tax on sales. You collect it from customers and pay it to the government after taking credit for the GST on your purchases.',
+      'Goods and Services Tax: the tax on the goods and services you sell. You collect it from customers and pay it to the government after taking credit for the GST on your purchases.',
+    example: 'Garments: 5% up to ₹2,500 a piece, 18% above (since 22 Sep 2025). Fabric: 5%.',
     tags: 'tax',
   },
   {
@@ -324,7 +325,7 @@ export const GLOSSARY: GlossaryTerm[] = [
   {
     term: 'HSN / SAC code',
     means:
-      'A code for the kind of goods (HSN) or services (SAC). It goes on the invoice and decides the GST rate.',
+      'A code for the kind of goods (HSN) or services (SAC). It goes on the invoice, and the GST rate follows from it (for garments the price per piece matters too: 5% up to ₹2,500, 18% above).',
     tags: 'hsn sac code tax rate',
   },
   {

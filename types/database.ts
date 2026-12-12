@@ -761,6 +761,63 @@ export type Database = {
         };
         Relationships: [];
       };
+      insights_flag_reviews: {
+        Row: {
+          id: string;
+          company_id: string;
+          flag_key: string;
+          rule_id: string;
+          status: string;
+          note: string;
+          fingerprint: string;
+          reviewed_by: string | null;
+          reviewed_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          flag_key: string;
+          rule_id: string;
+          status: string;
+          note?: string;
+          fingerprint?: string;
+          reviewed_by?: string | null;
+          reviewed_at?: string;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          flag_key?: string;
+          rule_id?: string;
+          status?: string;
+          note?: string;
+          fingerprint?: string;
+          reviewed_by?: string | null;
+          reviewed_at?: string;
+        };
+        Relationships: [];
+      };
+      insights_settings: {
+        Row: {
+          key: string;
+          value: Json;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          key: string;
+          value?: Json;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          key?: string;
+          value?: Json;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       internal_notes: {
         Row: {
           id: string;
@@ -2721,6 +2778,78 @@ export type Database = {
         };
         Relationships: [];
       };
+      tally_events: {
+        Row: {
+          id: number;
+          company_id: string | null;
+          user_id: string | null;
+          event: string;
+          detail: Json;
+          user_agent: string | null;
+          ip: string | null;
+          at: string;
+        };
+        Insert: {
+          id?: number;
+          company_id?: string | null;
+          user_id?: string | null;
+          event: string;
+          detail?: Json;
+          user_agent?: string | null;
+          ip?: string | null;
+          at?: string;
+        };
+        Update: {
+          id?: number;
+          company_id?: string | null;
+          user_id?: string | null;
+          event?: string;
+          detail?: Json;
+          user_agent?: string | null;
+          ip?: string | null;
+          at?: string;
+        };
+        Relationships: [];
+      };
+      tally_record_history: {
+        Row: {
+          id: number;
+          record_id: string;
+          company_id: string;
+          kind: string;
+          op: string;
+          seq: number;
+          data: Json | null;
+          old_data: Json | null;
+          changed_by: string | null;
+          changed_at: string;
+        };
+        Insert: {
+          id?: number;
+          record_id: string;
+          company_id: string;
+          kind: string;
+          op: string;
+          seq: number;
+          data?: Json | null;
+          old_data?: Json | null;
+          changed_by?: string | null;
+          changed_at?: string;
+        };
+        Update: {
+          id?: number;
+          record_id?: string;
+          company_id?: string;
+          kind?: string;
+          op?: string;
+          seq?: number;
+          data?: Json | null;
+          old_data?: Json | null;
+          changed_by?: string | null;
+          changed_at?: string;
+        };
+        Relationships: [];
+      };
       tally_records: {
         Row: {
           id: string;
@@ -2876,6 +3005,7 @@ export type Database = {
       create_order: { Args: { p_order: Json; p_items: Json }; Returns: Database["public"]["Tables"]["orders"]["Row"] };
       has_permission: { Args: { perm: string }; Returns: boolean };
       has_purchased: { Args: { p_product_id: string }; Returns: boolean };
+      insights_people: { Args: { p_ids: string[] }; Returns: unknown[] };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_approved_b2b: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean };
@@ -2884,6 +3014,7 @@ export type Database = {
       refresh_product_facets: { Args: { p_product_id: string }; Returns: undefined };
       restock_order: { Args: { p_order_id: string }; Returns: undefined };
       search_products: { Args: { q: string; max_results?: number }; Returns: Database["public"]["Tables"]["products"]["Row"][] };
+      tally_log_event: { Args: { p_company: string; p_event: string; p_detail?: Json }; Returns: number };
       tally_push: { Args: { p_rows: Json }; Returns: Json };
     };
     Enums: {

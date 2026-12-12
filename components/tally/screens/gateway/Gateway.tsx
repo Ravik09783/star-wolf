@@ -11,7 +11,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { lastVoucherDate, prewarmBooks } from '@/lib/tally/engine/books';
 import { formatDateWithDay, formatPeriod } from '@/lib/tally/format';
-import { useButtons, useNav, useTally } from '../../core/app';
+import { useButtons, useDialogs, useNav, useTally } from '../../core/app';
+import { tallyEvent } from '../../core/events';
 import { useKeys } from '../../core/keys';
 import { MenuPanel, type MenuItem } from '../../ui/MenuPanel';
 import { loadSampleCompany } from '../company/loadSample';
@@ -27,13 +28,15 @@ export function Gateway() {
   const nav = useNav();
   const router = useRouter();
   const [highlighted, setHighlighted] = useState(0);
+  const dialogOpen = useDialogs().dialogs.length > 0;
 
   // First visit, no company yet: a short welcome with the first steps (once per browser).
+  // Never on top of another box (TallyVault, a sync question …): it waits until that closes.
   useEffect(() => {
-    if (!shouldWelcome(app.store.companies().length > 0)) return;
+    if (dialogOpen || !shouldWelcome(app.store.companies().length > 0)) return;
     setLearn({ welcomed: true });
     void openWelcome(app, nav);
-  }, [app, nav]);
+  }, [app, nav, dialogOpen]);
 
   // The Gateway itself needs no Books (cold start stays quick with big books); build
   // them while the user reads it, so the first report opens at once.
@@ -50,6 +53,7 @@ export function Gateway() {
     () =>
       void app.confirm('Quit?').then((yes) => {
         if (!yes) return;
+        tallyEvent(app, 'signout', { unsynced: app.store.dirtyCount(), from: 'gateway' });
         if (app.store.dirtyCount() > 0 && app.mode === 'cloud') {
           void app.save().then(() => router.push('/admin'));
         } else router.push('/admin');

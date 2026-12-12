@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useButtons, useNav, useTally } from '../../core/app';
 import { useKeys } from '../../core/keys';
 import { LESSONS, lessonIndex } from './lessons';
-import { isPassed, nextUnfinished, resetLearn, startLesson, useLearn } from './state';
+import { closeTour, isPassed, nextUnfinished, resetLearn, startLesson, useLearn } from './state';
 
 export function LearnScreen() {
   const app = useTally();
@@ -31,9 +31,32 @@ export function LearnScreen() {
     nav.pop();
   };
   const move = (to: number) => setActive(Math.max(0, Math.min(LESSONS.length - 1, to)));
+  const openGlossary = () => nav.push('help.glossary');
+  const startAgain = () =>
+    void app.confirm('Clear the ticks and start again from lesson 1?').then((yes) => {
+      if (!yes) return;
+      resetLearn();
+      setActive(0);
+    });
+  const close = () => {
+    closeTour();
+    app.notify('Tour closed. F1 → Learn Tally brings it back where you left off.', 'info');
+  };
 
+  // Alt+L / Alt+R / Alt+X are handled here, at screen priority: the global tools layer takes
+  // Alt+L (Validate a GSTIN) before a button-bar action would see it.
   useKeys((k) => {
     switch (k.combo) {
+      case 'Alt+L':
+        openGlossary();
+        return true;
+      case 'Alt+R':
+        startAgain();
+        return true;
+      case 'Alt+X':
+        if (!learn.open) return false;
+        close();
+        return true;
       case 'Up':
         move(active - 1);
         return true;
@@ -64,17 +87,10 @@ export function LearnScreen() {
   useButtons([
     { key: 'F2', label: 'Date' },
     { key: 'F3', label: 'Company' },
-    { key: 'Alt+L', label: 'Glossary', action: () => nav.push('help.glossary') },
-    {
-      key: 'Alt+R',
-      label: 'Start Again',
-      action: () =>
-        void app.confirm('Clear the ticks and start again from lesson 1?').then((yes) => {
-          if (!yes) return;
-          resetLearn();
-          setActive(0);
-        }),
-    },
+    { key: 'Alt+L', label: 'Glossary', action: openGlossary },
+    { key: 'Alt+R', label: 'Start Again', action: startAgain },
+    // Keyboard-only users close the lesson panel from here (its ✕ is mouse-only).
+    ...(learn.open ? [{ key: 'Alt+X', label: 'Close Tour', action: close }] : []),
   ]);
 
   return (

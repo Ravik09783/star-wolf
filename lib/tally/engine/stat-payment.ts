@@ -15,6 +15,7 @@
  * the engine); the voucher screen turns them into entries. Areas may extend these
  * interfaces additively (optional members only).
  */
+import type { ISODate } from '../types';
 import type { Books } from './books';
 
 export interface StatOption {
@@ -51,8 +52,12 @@ export interface StatTaxProvider {
   /** 'GST' | 'TDS' | 'TCS' | 'PF' | 'ESI' | 'PT' | 'Income Tax' … */
   id: string;
   label: string;
-  /** Sub-choices for the dialog (e.g. TDS sections); omit when there are none. */
-  options?(books: Books, companyId: string): StatOption[];
+  /**
+   * Sub-choices for the dialog (e.g. TDS sections); omit when there are none. `date` is the
+   * voucher's date, for labels that follow the law in force then (TDS: 1961 Act sections up to
+   * 31-Mar-2026, Income-tax Act 2025 sections after); providers may ignore it.
+   */
+  options?(books: Books, companyId: string, date?: ISODate): StatOption[];
   /** Caption of the options field in the dialog (default "Type of Payment"). (gst-filing) */
   optionsLabel?: string;
   /** false → the options are for payments only (not asked in Stat Adjustment). Default true. (gst-filing) */

@@ -31,3 +31,4 @@ npm-debug.log*
 
 # esbuild bundle of the /admin/tally e2e harness
 /tests/e2e/tally/harness/dist
+/tests/e2e/tally/harness/dist-*

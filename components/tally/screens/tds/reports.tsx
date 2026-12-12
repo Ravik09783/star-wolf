@@ -301,7 +301,10 @@ export function StatOutstandingScreen({
     }
     return false;
   });
-  const sub = detail ? natureLabel(books, tax, params.natureId) : `Interest as on ${formatDate(asOn)}`;
+  // Section as the law stands at the period's end, like the table's rows (statOutstanding).
+  const sub = detail
+    ? natureLabel(books, tax, params.natureId, period.to)
+    : `Interest as on ${formatDate(asOn)}`;
   useReportExport(() => ({
     title,
     subtitle: `${sub} — ${formatPeriod(period.from, period.to)}`,
@@ -362,7 +365,7 @@ export function StatComputationScreen({ params }: ScreenProps<{ tax?: StatTax }>
       cells: {
         name: party?.name ?? '',
         pan: party?.pan || 'Not available',
-        nature: natureLabel(books, tax, r.natureId),
+        nature: natureLabel(books, tax, r.natureId, period.to),
         assessable: amt(r.assessable),
         deductible: amt(r.deductible),
         deducted: amt(r.deducted),
@@ -396,7 +399,7 @@ export function StatComputationScreen({ params }: ScreenProps<{ tax?: StatTax }>
     rows: list.map((r) => [
       books.ledgers.get(r.partyId)?.data.name ?? '',
       books.ledgers.get(r.partyId)?.data.pan ?? '',
-      natureLabel(books, tax, r.natureId),
+      natureLabel(books, tax, r.natureId, period.to),
       r.assessable,
       r.deductible,
       r.deducted,

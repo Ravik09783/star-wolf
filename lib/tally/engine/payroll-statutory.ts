@@ -455,8 +455,10 @@ export const LABOUR_CODES_FROM: ISODate = '2025-11-21';
  * PF wages under the Labour Codes: s.2(88) Code on Social Security 2020 (= s.2(y) Code on
  * Wages 2019). `basis` is basic + DA + retaining allowance (the PF head's computation);
  * when the excluded payments (HRA, conveyance, overtime, commission, bonus …) are more than
- * 50% of all remuneration (`total`, the month's earnings), the excess is added back, i.e. the
- * wages are at least half the remuneration. From 21-Nov-2025 (November 2025 pro rata by days);
+ * 50% of all remuneration (`total`, the month's gross earnings), the excess is added back, i.e. the
+ * wages are at least half the remuneration. The employer's provident / pension fund contribution
+ * and the value of perquisites, which the s.2(y) proviso also counts (clauses (b), (c)), are not
+ * part of the gross here and are not counted. From 21-Nov-2025 (November 2025 pro rata by days);
  * earlier months keep the EPF Act "basic wages".
  */
 export function codeWages(basis: number, total: number, month: ISODate): number {
@@ -985,7 +987,9 @@ export function statutoryHook(pay: Payroll, books: Books): AutoFillInput['statut
           case 'pf-admin':
           case 'edli-admin': {
             if (emp.pfApplicable === false) return 0;
-            const pf = pfContribution(codeWages(basis, state.earnings, monthStart), cfg.pf, {
+            // Labour Codes wages from the month's whole gross (every earning line, not only those
+            // above the PF line), as the PF Monthly Statement does.
+            const pf = pfContribution(codeWages(basis, state.totalEarnings, monthStart), cfg.pf, {
               eps: epsApplicable(emp, monthStart),
               month: monthStart,
             });
@@ -1136,21 +1140,39 @@ export interface PfStatement {
   missingUan: string[];
 }
 
-/** PF Monthly Statement of a period (normally a month) from the payroll vouchers. */
+/**
+ * PF Monthly Statement of a period (normally a month) from the payroll vouchers. A longer period
+ * works each wage month out on its own: the 50% wage rule (from 21-Nov-2025) and the ceiling
+ * (₹15,000 up to 16-Sep-2026, the September split, ₹25,000 after) follow the month.
+ */
 export function pfMonthly(pay: Payroll, books: Books, from: ISODate, to: ISODate): PfStatement {
   const cfg = statutoryConfig(books.company.data);
   const att = attendanceTotals(books, from, to);
   const rows: PfRow[] = [];
   const PF_TYPES: StatutoryPayType[] = ['pf-ee', 'pf-er', 'eps', 'edli', 'pf-admin', 'edli-admin'];
   const list = employeeAmounts(pay, books, from, to);
+  const months = monthsBetween(from, to).map((m) => ({
+    month: m.from,
+    byEmployee: new Map(
+      employeeAmounts(pay, books, m.from < from ? from : m.from, m.to > to ? to : m.to).map(
+        (x) => [x.employeeId, x] as const,
+      ),
+    ),
+  }));
   for (const e of list) {
     const t = e.byType;
     if (!PF_TYPES.some((x) => t[x])) continue;
     const emp = pay.employees.get(e.employeeId)?.data;
-    const head = firstHeadOf(pay, ['pf-ee', 'pf-er', 'eps'], e.amounts);
-    const month = startOfMonth(from);
-    const basis = codeWages(head ? headBasis(pay, head, e.amounts) : e.gross, e.gross, month);
-    const capped = pfCappedWages(basis, cfg.pf.wageCeiling, month);
+    let basis = 0;
+    let capped = 0;
+    for (const m of months) {
+      const em = m.byEmployee.get(e.employeeId);
+      if (!em) continue;
+      const head = firstHeadOf(pay, ['pf-ee', 'pf-er', 'eps'], em.amounts);
+      const wages = codeWages(head ? headBasis(pay, head, em.amounts) : em.gross, em.gross, m.month);
+      basis = round2(basis + wages);
+      capped = round2(capped + pfCappedWages(wages, cfg.pf.wageCeiling, m.month));
+    }
     rows.push({
       employeeId: e.employeeId,
       uan: emp?.uan ?? '',

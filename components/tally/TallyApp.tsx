@@ -24,6 +24,13 @@ import { RETRY_MS, type AutoSync } from '@/lib/tally/store/autosync';
 import { tallyStore, type TallyStore } from '@/lib/tally/store/store';
 import { SyncEngine, type TallyRemote } from '@/lib/tally/store/sync';
 import { TallyProvider, useNav, useTally, type Nav, type TallyApp as TallyAppApi } from './core/app';
+import {
+  isOfflineApp,
+  recentTallyEvents,
+  screenSizeClass,
+  useTallyEvents,
+  type LoggedTallyEvent,
+} from './core/events';
 import type { GotoEntry } from './core/screens';
 import { SyncConflicts } from './screens/company/SyncConflicts';
 import { GOTO_ENTRIES, SCREENS } from './screens/registry';
@@ -54,6 +61,8 @@ export interface TallyDevHook {
   selectCompany?: (id: string | null) => void;
   screens?: string[];
   goto?: GotoEntry[];
+  /** The last 50 activity events handed to the Insights logger (core/events.ts), newest last. */
+  events?: LoggedTallyEvent[];
 }
 
 function devHook(): TallyDevHook | undefined {
@@ -183,6 +192,7 @@ export function TallyApp({ userKey, mode, brand, logo = null, user, remote }: Ta
           engine: DEV_ENGINE,
           screens: Object.keys(SCREENS),
           goto: GOTO_ENTRIES,
+          events: recentTallyEvents,
         };
         (window as unknown as { __tally?: TallyDevHook }).__tally = hook;
       }
@@ -224,11 +234,32 @@ export function TallyApp({ userKey, mode, brand, logo = null, user, remote }: Ta
     <TallyProvider store={tallyStore} sync={sync} mode={mode} brand={brand} logo={logo} user={user}>
       <Shell />
       <SyncConflicts />
+      <OpenEvent />
       {sync.enabled ? <AutoSave catchUp={!boot.caughtUp} /> : null}
       {mode === 'local' && userKey === 'local' ? <SignedOutNotice /> : null}
       {process.env.NODE_ENV !== 'production' ? <DevHookBridge /> : null}
     </TallyProvider>
   );
+}
+
+/** Insights activity: one `open` event per page load (cloud mode; core/events.ts drops local mode). */
+let openLogged = false;
+function OpenEvent() {
+  const log = useTallyEvents();
+  useEffect(() => {
+    if (openLogged) return;
+    openLogged = true;
+    log('open', {
+      screen: screenSizeClass(),
+      width: window.innerWidth,
+      height: window.innerHeight,
+      offlineApp: isOfflineApp(),
+      online: navigator.onLine,
+    });
+    // Once per page load only; the company it opened with is read when the effect runs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return null;
 }
 
 /** Exposes the app context and navigation on window.__tally (dev/test only). */

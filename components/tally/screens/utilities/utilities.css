@@ -425,14 +425,14 @@
   .t-ut-info {
     grid-template-columns: 150px 14px minmax(0, 1fr);
   }
-}
-
-/* Phone widths (screen only; 1366 / 1920 unchanged). */
-@media screen and (max-width: 760px) {
   .t-features .t-form-col .t-label {
     flex-basis: 220px;
     width: 220px;
   }
+}
+
+/* Phone widths (screen only; 1366 / 1920 unchanged). */
+@media screen and (max-width: 760px) {
   /* F11 / F12 labels: Configuration passes a desktop width (480px) inline, which
      pushed its Yes/No fields off the screen. Leave room for the colon and a field,
      and wrap long labels instead of cutting them. */

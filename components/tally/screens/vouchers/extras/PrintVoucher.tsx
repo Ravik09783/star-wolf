@@ -23,6 +23,7 @@ import { exportEndorsement, exportSupplyOf } from '@/lib/tally/engine/lut';
 import { amountInWords, formatAmount, formatDate, formatQty, round2 } from '@/lib/tally/format';
 import type { LedgerEntry, TallyRecord, VoucherBase } from '@/lib/tally/types';
 import { upiPayment } from '@/lib/tally/upi';
+import { useTallyEvents, voucherDetail } from '../../../core/events';
 import { PRIORITY, useKeys } from '../../../core/keys';
 import { BILL_TYPE_LABEL } from './BillAllocation';
 import { TRANSACTION_TYPE_LABEL } from './BankAllocation';
@@ -62,19 +63,29 @@ const amt = (n: number) => formatAmount(n);
 export function PrintPreview({ books, voucher, onClose }: { books: Books; voucher: V; onClose: () => void }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const base = books.baseOf(voucher);
-  const doPrint = () => window.print();
+  // Insights activity: print / pdf / share.* with the voucher's kind, number and date only.
+  const log = useTallyEvents();
+  const doPrint = () => {
+    log('print', { ...voucherDetail(books, voucher), format: 'browser' });
+    window.print();
+  };
   // export-tools: S / Save as PDF downloads the document as a PDF (direct, no print box).
   const savePdf = () => {
     void import('../../export-tools/voucherPdf').then(async ({ vouchersPdf, voucherPdfName }) => {
       const { saveBytes } = await import('../../export-tools/render');
       saveBytes(await vouchersPdf(books, [voucher]), voucherPdfName(books, voucher), 'application/pdf');
+      log('pdf', { ...voucherDetail(books, voucher), format: 'pdf' });
     });
   };
   // export-tools: Ctrl+M / Ctrl+Alt+W share the PDF (Web Share, else download + mail / WhatsApp).
   const sharePdf = (channel: 'email' | 'whatsapp') => {
-    void import('../../export-tools/voucherPdf').then(({ shareVoucherPdf }) =>
-      shareVoucherPdf(books, voucher, channel),
-    );
+    void import('../../export-tools/voucherPdf').then(async ({ shareVoucherPdf }) => {
+      const result = await shareVoucherPdf(books, voucher, channel);
+      log(channel === 'email' ? 'share.email' : 'share.whatsapp', {
+        ...voucherDetail(books, voucher),
+        result,
+      });
+    });
   };
 
   useKeys(

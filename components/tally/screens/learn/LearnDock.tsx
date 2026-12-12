@@ -154,7 +154,7 @@ function Dock({ lesson }: { lesson: Lesson }) {
           />
           <DockButton
             icon="✕"
-            title="Close the tour (F1 → Learn Tally opens it again)"
+            title="Close the tour (keyboard: F1 → Learn Tally → Alt+X; F1 → Learn Tally opens it again)"
             onClick={closeTour}
             testId="t-learn-close"
           />

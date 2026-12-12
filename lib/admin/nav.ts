@@ -108,7 +108,11 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   },
   {
     title: 'Insights',
-    items: [{ href: '/admin/reports', label: 'Reports', icon: 'reports', permission: 'reports' }],
+    items: [
+      // Owner view of the Tally books: only the 'insights' permission (admins) ever sees it.
+      { href: '/admin/insights', label: 'Business insights', icon: 'insights', permission: 'insights' },
+      { href: '/admin/reports', label: 'Reports', icon: 'reports', permission: 'reports' },
+    ],
   },
   {
     title: 'Settings',

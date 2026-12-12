@@ -18,6 +18,7 @@ import { newId } from '@/lib/tally/ids';
 import { isSecured, rolesOf, sessions, usersOf } from '@/lib/tally/security/guard';
 import type { TallyRecord } from '@/lib/tally/types';
 import { useButtons, useNav, useStoreVersion, useTally } from '../../core/app';
+import { tallyEvent } from '../../core/events';
 import { useKeys } from '../../core/keys';
 import { FormSection, SelectInput, TextInput, TForm, useForm, withNone, YesNoInput } from '../../ui/Form';
 import type { ListOption } from '../../ui/ListPopup';
@@ -100,6 +101,7 @@ function EnableSecurity({ companyId }: { companyId: string }) {
     const company = app.store.get<'company'>(companyId);
     if (!company) return false;
     app.store.put({ ...company, data: { ...company.data, securityControl: true } });
+    tallyEvent(app, 'security.change', { what: 'security-control-on', user: name.trim(), role: 'Owner' });
     app.notify('Security Control is on. Add the users of this company now.', 'success');
     return true;
   };
@@ -294,6 +296,20 @@ function UsersTable({ companyId }: { companyId: string }) {
       }
       if (!canWrite(app, records)) return false;
       app.store.putMany(records);
+      // Insights activity: who changed (names and roles only; never passwords or hashes).
+      const roleName = (id: string | null | undefined) =>
+        id ? (app.store.get<'securityRole'>(id)?.data.name ?? '') : '';
+      tallyEvent(app, 'security.change', {
+        what: 'users',
+        users: live.length,
+        changed: records
+          .filter((r) => !r.deleted)
+          .map((r) => {
+            const d = r.data as { name: string; roleId?: string | null };
+            return `${d.name} (${roleName(d.roleId)})`;
+          }),
+        removed: records.filter((r) => r.deleted).map((r) => (r.data as { name: string }).name),
+      });
       const me = sessions.get(companyId);
       const mine = me && records.find((x) => x.id === me.userId && !x.deleted);
       if (me && mine) {

@@ -1789,6 +1789,20 @@ export function natureName(books: Books, tax: StatTax, natureId: string): string
     ''
   );
 }
+/**
+ * "Payment to Contractors (194C)" for the report screens: the stored section without a date, the
+ * section as the law stands on `date` with one ("393(1) Sl. 6(i)" from 1-Apr-2026). "" when unknown.
+ */
+export function natureLabel(
+  books: Books,
+  tax: StatTax,
+  natureId: string | undefined | null,
+  date?: ISODate,
+): string {
+  if (!natureId) return '';
+  const n = tax === 'TDS' ? books.tdsNatures.get(natureId)?.data : books.tcsNatures.get(natureId)?.data;
+  return n ? `${n.name} (${natureSection(books, tax, natureId, date)})` : '';
+}
 /** Section and code of a nature as the law stands on `date` (the stored 1961 section when no date). */
 function sectionOf(
   books: Books,

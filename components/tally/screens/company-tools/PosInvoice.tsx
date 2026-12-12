@@ -208,7 +208,7 @@ function PosEditor({
       rate: l.rate ?? 0,
       discountPct: l.discountPct ?? 0,
     }));
-  const totals = posTotals(books, posLines, salesLedgerId, taxLedgerIds);
+  const totals = posTotals(books, posLines, salesLedgerId, taxLedgerIds, date);
   const payments: PosPayment[] = pays.map((p) => ({
     mode: p.mode,
     ledgerId: p.ledgerId ?? '',

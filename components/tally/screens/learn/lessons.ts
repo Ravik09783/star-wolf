@@ -264,8 +264,9 @@ export const LESSONS: Lesson[] = [
     title: 'GST basics',
     summary: 'CGST + SGST or IGST, and the GSTR-1 and GSTR-3B returns.',
     explain: [
-      'GST is a tax on sales. You collect it from customers and pay it to the government, minus the GST you paid on purchases (input tax credit).',
+      'GST is a tax on the goods and services you sell. You collect it from customers and pay it to the government, minus the GST you paid on purchases (input tax credit).',
       'Sale inside your own state: CGST + SGST, half the rate each. Sale to another state: IGST, the full rate. The app chooses from the party’s state.',
+      'Garments are taxed by the price of each piece: 5% up to ₹2,500 a piece, 18% above (since 22 Sep 2025). Fabric is 5%.',
       'Each month or quarter you file GSTR-1 (your sales invoices) and GSTR-3B (tax on sales minus tax credit = tax to pay).',
     ],
     example: 'At 5% GST a ₹1,000 sale in your state has ₹25 CGST + ₹25 SGST; to another state, ₹50 IGST.',

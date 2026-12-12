@@ -14,6 +14,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { formatDate } from '@/lib/tally/format';
 import type { Kind, RemoteRow, TallyRecord, Voucher } from '@/lib/tally/types';
 import { useTally } from '../../core/app';
+import { tallyEvent } from '../../core/events';
 import { KeyLayer, PRIORITY, useKeys } from '../../core/keys';
 import { CloseButton } from '../../ui/Dialog';
 import styles from './company.module.css';
@@ -86,13 +87,19 @@ function ConflictBox({ conflicts, onClose }: { conflicts: RemoteRow[]; onClose: 
   const resolve = (c: RemoteRow, keep: 'mine' | 'theirs') => {
     const remaining = conflicts.length - 1;
     app.sync.resolve(c, keep);
+    tallyEvent({ mode: app.mode, companyId: c.company_id }, 'sync.conflict', { kind: c.kind, keep });
     const mine = mineSoFar + (keep === 'mine' ? 1 : 0);
     setMineSoFar(mine);
     if (remaining === 0) finish(mine);
   };
 
   const resolveAll = (keep: 'mine' | 'theirs') => {
-    for (const c of [...conflicts]) app.sync.resolve(c, keep);
+    const kinds: Record<string, number> = {};
+    for (const c of [...conflicts]) {
+      app.sync.resolve(c, keep);
+      kinds[c.kind] = (kinds[c.kind] ?? 0) + 1;
+    }
+    tallyEvent(app, 'sync.conflict', { keep, all: true, count: conflicts.length, kinds });
     finish(mineSoFar + (keep === 'mine' ? conflicts.length : 0));
   };
 
