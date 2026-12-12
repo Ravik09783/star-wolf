@@ -15,9 +15,9 @@
  *   surface on purpose (zero recedes), which the ordinal check reports; every other step passes.
  *
  * SVG presentation attributes cannot read CSS variables, so the hexes are fixed here. Charts take the
- * mode from `ChartModeContext` (default light; a dark shell wraps its charts in the provider).
+ * mode from `ChartModeContext` in `./chart-mode.tsx` (client-only; default light). This file stays
+ * free of React so Server Components can import it through `ui/index.ts`.
  */
-import { createContext, useContext } from 'react';
 import { inr } from '@/lib/insights/format';
 
 export type ChartMode = 'light' | 'dark';
@@ -69,15 +69,7 @@ export const PALETTES: Record<ChartMode, ChartPalette> = {
   },
 };
 
-/** Which palette the charts below use; a dark shell provides 'dark'. */
-export const ChartModeContext = createContext<ChartMode>('light');
-
-/** The palette of the current mode (hook; charts are client components). */
-export function useChartPalette(): ChartPalette {
-  return PALETTES[useContext(ChartModeContext)];
-}
-
-/** Light-mode slots, for code that cannot use the hook. */
+/** Light-mode slots, for code that cannot use the hook (`useChartPalette` in ./chart-mode.tsx). */
 export const SERIES_COLORS = PALETTES.light.series;
 
 /** Colour of a series: an explicit hex, or a 1-based slot number, or the slot by index. */

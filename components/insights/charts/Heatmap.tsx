@@ -1,6 +1,8 @@
+'use client';
+
 import Link from 'next/link';
 import { InfoTip } from '../ui/InfoTip';
-import { useChartPalette } from '../ui/chart-theme';
+import { useChartPalette } from '../ui/chart-mode';
 import type { HeatCell } from './types';
 
 /** Default rows: weeks start on Monday. Pass `rows` when the data starts elsewhere (e.g. Sunday). */

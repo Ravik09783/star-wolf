@@ -18,9 +18,9 @@ import {
   formatValue,
   niceScale,
   seriesColor,
-  useChartPalette,
   type ValueFormat,
 } from '../ui/chart-theme';
+import { useChartPalette } from '../ui/chart-mode';
 import type { PlotState } from './ChartFrame';
 import type { ChartPoint, ChartSeries, CompareSet } from './types';
 

@@ -1,7 +1,10 @@
+'use client';
+
 import Link from 'next/link';
 import { inrShort } from '@/lib/insights/format';
 import { InfoTip } from '../ui/InfoTip';
-import { formatValue, seriesColor, useChartPalette, type ValueFormat } from '../ui/chart-theme';
+import { formatValue, seriesColor, type ValueFormat } from '../ui/chart-theme';
+import { useChartPalette } from '../ui/chart-mode';
 import { EmptyState } from '../ui/feedback';
 import type { RankedItem } from './types';
 

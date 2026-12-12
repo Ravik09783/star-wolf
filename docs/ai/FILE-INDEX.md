@@ -5,7 +5,7 @@ One line per source file: name, line count (L), header-comment summary, exported
 files you need (with offset/limit for files over ~400 lines).
 
 Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.mjs`.
-1282 files. Skipped: public/, tests/fixtures/, generated types/database.ts.
+1283 files. Skipped: public/, tests/fixtures/, generated types/database.ts.
 
 ## .claude/hooks/
 
@@ -919,12 +919,12 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 
 ## components/insights/charts/
 
-- `AgeingBars.tsx` 134L — AgeingBars — how late the money is: one stacked bar per party (and a total bar), split 0–30 / 31–60 / 61–90 / 90+ days in one ramp of the… — exports: AGEING_LABELS, AgeingBars
+- `AgeingBars.tsx` 136L — AgeingBars — how late the money is: one stacked bar per party (and a total bar), split 0–30 / 31–60 / 61–90 / 90+ days in one ramp of the… — exports: AGEING_LABELS, AgeingBars
 - `BarsPlot.tsx` 225L — The part of recharts' tooltip props the custom tooltip reads (any value / name types). — exports: BarsPlot
-- `ChartFrame.tsx` 240L — LazyChart — Suspense boundary with a skeleton the size of the plot (charts load after the page). — exports: LazyChart, ChartFrame
-- `Heatmap.tsx` 132L — Default rows: weeks start on Monday. — exports: HEAT_ROWS_MON, HEAT_ROWS_SUN, Heatmap
-- `RankedBars.tsx` 98L — RankedBars — "top 10" as horizontal bars, largest first, one hue (one measure). — exports: RankedBars
-- `Sparkline.tsx` 63L — Sparkline — a tiny trend line (pure SVG, no library) for KPI tiles: the line in a quiet grey, the latest point in the accent. — exports: Sparkline
+- `ChartFrame.tsx` 241L — LazyChart — Suspense boundary with a skeleton the size of the plot (charts load after the page). — exports: LazyChart, ChartFrame
+- `Heatmap.tsx` 134L — Default rows: weeks start on Monday. — exports: HEAT_ROWS_MON, HEAT_ROWS_SUN, Heatmap
+- `RankedBars.tsx` 101L — RankedBars — "top 10" as horizontal bars, largest first, one hue (one measure). — exports: RankedBars
+- `Sparkline.tsx` 65L — Sparkline — a tiny trend line (pure SVG, no library) for KPI tiles: the line in a quiet grey, the latest point in the accent. — exports: Sparkline
 - `TrendChart.tsx` 134L — TrendChart — values over time as lines (or soft areas): hover for exact ₹ of every series, click a point to open its list, legend toggles… — exports: TrendChart, BarsChart
 - `TrendPlot.tsx` 229L — The part of recharts' tooltip props the custom tooltip reads (any value / name types). — exports: TrendPlot
 - `index.ts` 12L — Insights charts. — exports: TrendChart, BarsChart, RankedBars, AgeingBars, AGEING_LABELS, Heatmap, HEAT_ROWS_MON, HEAT_ROWS_SUN, +3
@@ -943,7 +943,8 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `Timeline.tsx` 163L — History op or event name (create, alter, delete, cancel, print, export …). — exports: Timeline
 - `When.tsx` 43L — When — a date ("3 Dec 2026 (Thu)") or a timestamp ("3 Dec 2026 (Thu), 6:42 pm"), India time, with the relative time ("2 hours ago", "yest… — exports: When
 - `WidgetBoard.tsx` 267L — Columns it spans on wide screens: 1, 2 or 3 (full width). — exports: WidgetBoard
-- `chart-theme.ts` 171L — Chart theme for /admin/insights — the ONE place chart colours, number formats and axis rules live. — exports: PALETTES, ChartModeContext, useChartPalette, SERIES_COLORS, seriesColor, CHART, tickINR, formatTick, +3
+- `chart-mode.tsx` 19L — Light / dark chart mode for the Insights charts. — exports: ChartModeContext, useChartPalette
+- `chart-theme.ts` 163L — Chart theme for /admin/insights — the ONE place chart colours, number formats and axis rules live. — exports: PALETTES, SERIES_COLORS, seriesColor, CHART, tickINR, formatTick, niceScale, formatValue, +1
 - `chips.tsx` 228L — SeverityChip — Critical / Warning / Info with its icon (never colour alone). — exports: SeverityChip, actionOf, ActionChip, Avatar
 - `cx.ts` 5L — Join class names (Tailwind-merge aware). — exports: cx
 - `export-registry.ts` 25L — Lists on the page register here (DataList with `exportName`), so the header's Export menu can write every list on the page to one Excel f… — exports: registerExport, exportTables, hasExports

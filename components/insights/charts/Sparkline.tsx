@@ -1,4 +1,6 @@
-import { useChartPalette } from '../ui/chart-theme';
+'use client';
+
+import { useChartPalette } from '../ui/chart-mode';
 
 /**
  * Sparkline — a tiny trend line (pure SVG, no library) for KPI tiles: the line in a quiet grey, the

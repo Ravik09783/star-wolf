@@ -1,7 +1,9 @@
+'use client';
+
 import Link from 'next/link';
 import { inr, inrShort } from '@/lib/insights/format';
 import { InfoTip } from '../ui/InfoTip';
-import { useChartPalette } from '../ui/chart-theme';
+import { useChartPalette } from '../ui/chart-mode';
 import { EmptyState } from '../ui/feedback';
 import type { AgeingRow } from './types';
 
