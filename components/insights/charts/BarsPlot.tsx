@@ -14,12 +14,13 @@ import {
 } from 'recharts';
 import { useNavigate } from '../ui/navigate';
 import {
-  AXIS,
+  axisProps,
   CHART,
   formatTick,
   formatValue,
   niceScale,
   seriesColor,
+  useChartPalette,
   type ValueFormat,
 } from '../ui/chart-theme';
 import type { PlotState } from './ChartFrame';
@@ -46,6 +47,7 @@ function BarsTooltip({
   format: ValueFormat;
   stacked: boolean;
 }) {
+  const palette = useChartPalette();
   const row = payload?.[0]?.payload as Row | undefined;
   if (!active || !row) return null;
   const i = Number(row.__i);
@@ -65,7 +67,7 @@ function BarsTooltip({
             <li key={s.key} className="flex items-center gap-2">
               <span
                 className="size-2 rounded-sm"
-                style={{ background: seriesColor(s.color, si) }}
+                style={{ background: seriesColor(s.color, si, palette) }}
                 aria-hidden="true"
               />
               <span className="font-semibold tabular-nums">{formatValue(p.values[s.key], format)}</span>
@@ -107,8 +109,9 @@ export default function BarsPlot({
   stacked?: boolean;
 }) {
   const navigate = useNavigate();
+  const palette = useChartPalette();
   const visible = series
-    .map((s, i) => ({ s, color: seriesColor(s.color, i) }))
+    .map((s, i) => ({ s, color: seriesColor(s.color, i, palette) }))
     .filter(({ s }) => !state.hidden.has(s.key));
   const rows: Row[] = points.map((p, i) => {
     const r: Row = { __i: i, label: p.label };
@@ -150,16 +153,16 @@ export default function BarsPlot({
           barCategoryGap="24%"
           barGap={2}
         >
-          <CartesianGrid vertical={false} stroke={CHART.grid} />
+          <CartesianGrid vertical={false} stroke={palette.grid} />
           <XAxis
             dataKey="label"
-            {...AXIS}
-            axisLine={{ stroke: CHART.axis }}
+            {...axisProps(palette)}
+            axisLine={{ stroke: palette.axis }}
             interval="preserveStartEnd"
             minTickGap={12}
           />
           <YAxis
-            {...AXIS}
+            {...axisProps(palette)}
             width={52}
             axisLine={false}
             domain={scale.domain}
@@ -188,7 +191,7 @@ export default function BarsPlot({
               fill={color}
               maxBarSize={CHART.barMax}
               stackId={stacked ? 'stack' : undefined}
-              stroke={stacked ? CHART.surface : undefined}
+              stroke={stacked ? palette.surface : undefined}
               strokeWidth={stacked ? 2 : 0}
               isAnimationActive={false}
               cursor={clickable ? 'pointer' : undefined}
@@ -208,7 +211,7 @@ export default function BarsPlot({
                   stroke={color}
                   strokeOpacity={CHART.compareOpacity + 0.2}
                   strokeWidth={1.5}
-                  dot={{ r: 2.5, fill: color, fillOpacity: 0.6, stroke: CHART.surface, strokeWidth: 1 }}
+                  dot={{ r: 2.5, fill: color, fillOpacity: 0.6, stroke: palette.surface, strokeWidth: 1 }}
                   activeDot={false}
                   isAnimationActive={false}
                 />

@@ -919,14 +919,14 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 
 ## components/insights/charts/
 
-- `AgeingBars.tsx` 136L — AgeingBars — how late the money is: one stacked bar per party (and a total bar), split 0–30 / 31–60 / 61–90 / 90+ days in one blue ramp (… — exports: AGEING_LABELS, AgeingBars
-- `BarsPlot.tsx` 222L — The part of recharts' tooltip props the custom tooltip reads (any value / name types). — exports: BarsPlot
-- `ChartFrame.tsx` 239L — LazyChart — Suspense boundary with a skeleton the size of the plot (charts load after the page). — exports: LazyChart, ChartFrame
+- `AgeingBars.tsx` 134L — AgeingBars — how late the money is: one stacked bar per party (and a total bar), split 0–30 / 31–60 / 61–90 / 90+ days in one ramp of the… — exports: AGEING_LABELS, AgeingBars
+- `BarsPlot.tsx` 225L — The part of recharts' tooltip props the custom tooltip reads (any value / name types). — exports: BarsPlot
+- `ChartFrame.tsx` 240L — LazyChart — Suspense boundary with a skeleton the size of the plot (charts load after the page). — exports: LazyChart, ChartFrame
 - `Heatmap.tsx` 132L — Default rows: weeks start on Monday. — exports: HEAT_ROWS_MON, HEAT_ROWS_SUN, Heatmap
 - `RankedBars.tsx` 98L — RankedBars — "top 10" as horizontal bars, largest first, one hue (one measure). — exports: RankedBars
-- `Sparkline.tsx` 62L — Sparkline — a tiny trend line (pure SVG, no library) for KPI tiles: the line in a quiet grey, the latest point in the accent. — exports: Sparkline
+- `Sparkline.tsx` 63L — Sparkline — a tiny trend line (pure SVG, no library) for KPI tiles: the line in a quiet grey, the latest point in the accent. — exports: Sparkline
 - `TrendChart.tsx` 134L — TrendChart — values over time as lines (or soft areas): hover for exact ₹ of every series, click a point to open its list, legend toggles… — exports: TrendChart, BarsChart
-- `TrendPlot.tsx` 226L — The part of recharts' tooltip props the custom tooltip reads (any value / name types). — exports: TrendPlot
+- `TrendPlot.tsx` 229L — The part of recharts' tooltip props the custom tooltip reads (any value / name types). — exports: TrendPlot
 - `index.ts` 12L — Insights charts. — exports: TrendChart, BarsChart, RankedBars, AgeingBars, AGEING_LABELS, Heatmap, HEAT_ROWS_MON, HEAT_ROWS_SUN, +3
 - `types.ts` 67L — Data contracts of the insights charts (plain JSON: built on the server, drawn in the browser).
 
@@ -939,18 +939,18 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `InfoTip.tsx` 92L — InfoTip — the ⓘ "What does this mean?" tip: one simple sentence on hover, focus or tap. — exports: InfoTip
 - `Money.tsx` 72L — Money — ₹ in Indian style. — exports: Money
 - `RecordDetail.tsx` 119L — The universal record tabs, in this order. — exports: RECORD_TABS, RECORD_TAB_LABELS, RecordDetail
-- `Shell.tsx` 128L — Shell — the frame of every insights page: the side rail of the owner's questions (≥1280px; a "Sections" menu below that), a sticky toolba… — exports: Shell
+- `Shell.tsx` 134L — Shell — the frame of every insights page: the side rail of the owner's questions (≥1280px; a "Sections" menu below that), a sticky toolba… — exports: Shell
 - `Timeline.tsx` 163L — History op or event name (create, alter, delete, cancel, print, export …). — exports: Timeline
 - `When.tsx` 43L — When — a date ("3 Dec 2026 (Thu)") or a timestamp ("3 Dec 2026 (Thu), 6:42 pm"), India time, with the relative time ("2 hours ago", "yest… — exports: When
 - `WidgetBoard.tsx` 267L — Columns it spans on wide screens: 1, 2 or 3 (full width). — exports: WidgetBoard
-- `chart-theme.ts` 128L — Chart theme for /admin/insights — the ONE place chart colours, number formats and axis rules live. — exports: SERIES_COLORS, ORDINAL_BLUE, SEQUENTIAL_BLUE, CHART, seriesColor, tickINR, formatTick, niceScale, +2
+- `chart-theme.ts` 171L — Chart theme for /admin/insights — the ONE place chart colours, number formats and axis rules live. — exports: PALETTES, ChartModeContext, useChartPalette, SERIES_COLORS, seriesColor, CHART, tickINR, formatTick, +3
 - `chips.tsx` 228L — SeverityChip — Critical / Warning / Info with its icon (never colour alone). — exports: SeverityChip, actionOf, ActionChip, Avatar
 - `cx.ts` 5L — Join class names (Tailwind-merge aware). — exports: cx
 - `export-registry.ts` 25L — Lists on the page register here (DataList with `exportName`), so the header's Export menu can write every list on the page to one Excel f… — exports: registerExport, exportTables, hasExports
 - `feedback.tsx` 114L — EmptyState — says WHY a list is empty and WHAT to do. — exports: EmptyState, Skeleton, SkeletonCard, SkeletonRows, Notice
 - `icons.tsx` 47L — Icons of the insights sections (lib/insights/pages.ts → InsightsIcon). — exports: INSIGHTS_ICONS, SectionIcon
 - `index.ts` 65L — Insights design system — one import for every page view: import { Shell, Card, StatTile, DataList, TrendChart } from '@/components/insigh… — exports: cx, useNavigate, registerExport, exportTables, hasExports, INSIGHTS_ICONS, SectionIcon, Card, +39
-- `nav.tsx` 220L — Breadcrumbs — "Insights › Sales and bills › Sales bill 45". — exports: Breadcrumbs, Tabs, FilterChips
+- `nav.tsx` 230L — Breadcrumbs — "Insights › Sales and bills › Sales bill 45". — exports: Breadcrumbs, Tabs, FilterChips
 - `navigate.ts` 22L — Go to an insights URL: Next router in the app, a full page load in the harness. — exports: useNavigate
 - `tiles.tsx` 294L — StatTile — a question tile on the Insights home: the owner's question, ONE big answer, one sentence and "See details →". — exports: StatTile, KpiTile, ProgressBar, Sentence
 - `toolbar.tsx` 509L — Popover — a button that opens a panel under it; closes on outside click and Escape. — exports: Popover, SearchBar, CompanyPicker, PeriodPicker, NavEntry, SectionsMenu, ExportMenu, PrintButton, +1
@@ -967,7 +967,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `PurchasesView.tsx` 202L — Purchases and bills to pay (/admin/insights/purchases): "Whom do I have to pay?" — supplier bills still to pay (overdue, this week, later… — exports: PurchasesView
 - `RecordView.tsx` 192L — RecordView — the universal record page (/admin/insights/record/<id>): any bill, payment, party, item or employee in one layout. — exports: RecordView
 - `SalesView.tsx` 927L — Sales and bills (/admin/insights/sales): every sales bill with who has paid, customers and late payers, products, categories, months, sta… — exports: SalesView, partyColumns, orderColumns
-- `SearchView.tsx` 221L — Find anything (/admin/insights/search?q=): a bill number, party, amount, item, note or change. — exports: SearchView
+- `SearchView.tsx` 224L — Find anything (/admin/insights/search?q=): a bill number, party, amount, item, note or change. — exports: SearchView
 - `StatementView.tsx` 247L — Customer / supplier statement in plain words (/admin/insights/sales/statement/<id>): opening balance, every bill and payment with the run… — exports: StatementView
 - `StockView.tsx` 188L — /admin/insights/stock — "What stock do I have, and what is running out?": stock value by group, items below their reorder level or below… — exports: StockView
 - `TaxesView.tsx` 437L — /admin/insights/taxes — "What tax do I owe, and when?": what is due next, GST month by month (collected, claimable, payable, filed or not… — exports: TaxesView
@@ -975,7 +975,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 
 ## components/insights/views/activity/
 
-- `panels.tsx` 846L — weekday 0 = Sunday (builder) → the kit's 0 = Monday rows. — exports: PeoplePanel, DeletedPanel, SessionsPanel, DatesPanel, ClosedPanel, MastersPanel, NumberingPanel, SecurityPanel, +2
+- `panels.tsx` 848L — weekday 0 = Sunday (builder) → the kit's 0 = Monday rows. — exports: PeoplePanel, DeletedPanel, SessionsPanel, DatesPanel, ClosedPanel, MastersPanel, NumberingPanel, SecurityPanel, +2
 - `shared.tsx` 236L — DiffVM (nulls) → the kit's DiffData (optional strings). — exports: toDiffData, changeItem, eventItem, PagedTimeline, Figures, Sentences, TextFilter, ChipRow
 
 ## components/insights/views/b/
@@ -1630,7 +1630,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 ## lib/insights/
 
 - `bills.ts` 411L — The bill index: every sales / purchase bill and credit / debit note of the company — live ones from the books and deleted ones from the h… — exports: BILL_STATUS_WORDS, BILL_STATUS_HELP, movementsByBill, billIndex, billById, billCounts
-- `dataset.ts` 179L — Build a `Dataset` (one company's books + history + people) from plain rows. — exports: DEFAULT_SETTINGS, companiesOf, pickCompany, personFrom, rowsFromRecords, NoCompanyError, buildDataset, personName, +1
+- `dataset.ts` 188L — Build a `Dataset` (one company's books + history + people) from plain rows. — exports: DEFAULT_SETTINGS, companiesOf, pickCompany, personFrom, rowsFromRecords, NoCompanyError, buildDataset, personName, +1
 - `demo.ts` 1044L — Demo data for the owner pages (no Supabase keys, `?demo=1`, the e2e harness, unit tests): the Tally two-year sample company + realistic,… — exports: DEMO_RAMESH, DEMO_PRIYA, DEMO_OWNER, DEMO_PEOPLE, DEMO_LABEL, demoDataset, buildDemo
 - `events.ts` 120L — Tally events that are not record changes (opened Tally, printed, exported, backup, sync conflict resolved, device heartbeat …), saved to… — exports: EVENT_NAME_RE, MAX_DETAIL_KEYS, MAX_DETAIL_STRING, trimEventDetail, logTallyEvent
 - `format.ts` 190L — Plain-language formatting for the owner pages: ₹ in Indian style (₹4.2 lakh, ₹1.35 crore), dates as "3 Dec 2026 (Thu)", times in India ti… — exports: inr, inrShort, inrSigned, num, pct, change, weekdayOf, day, +13
@@ -1697,12 +1697,12 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 
 - `actions.ts` 217L — Mark a red flag "Checked – OK" or "Needs action", with a note. — exports: saveFlagReviewAction, clearFlagReviewAction, saveInsightsSettingsAction, saveInsightsTargetsAction, saveDashboardLayoutAction
 - `layout.ts` 44L — The owner's saved dashboard layout (insights_settings key `layout.<user id>`): widget order, hidden widgets and the chosen preset. — exports: parseLayout, loadDashboardLayout
-- `load.ts` 448L — Server loader for the owner pages: reads the cloud copy of the books Tally saves (`tally_records`), its history (`tally_record_history`),… — exports: mapHistoryRow, mapEventRow, mapReviewRow, mapSettings, mapPeople, defaultHistorySince, loadInsights, loadErrorText
+- `load.ts` 450L — Server loader for the owner pages: reads the cloud copy of the books Tally saves (`tally_records`), its history (`tally_record_history`),… — exports: mapHistoryRow, mapEventRow, mapReviewRow, mapSettings, mapPeople, defaultHistorySince, loadInsights, loadErrorText
 - `page.ts` 53L — Shared start of every /admin/insights page: permission check (`insights`), load the books (cloud, or demo when Supabase is not configured… — exports: insightsPage
 
 ## lib/insights/views/
 
-- `activity.ts` 1346L — Activity and audit (section H), from the server-written history (`tally_record_history`) and the event log (`tally_events`). — exports: ACTIVITY_TABS, eventRowVM, timelineItemVM, filteredHistory, buildActivityVM, deletedRows, numberingRows, deviceRows, +1
+- `activity.ts` 1371L — Activity and audit (section H), from the server-written history (`tally_record_history`) and the event log (`tally_events`). — exports: ACTIVITY_TABS, daySummaryLine, eventRowVM, timelineItemVM, filteredHistory, buildActivityVM, deletedRows, numberingRows, +2
 - `flags.ts` 295L — The red-flag inbox (section I): every rule over the period (default: this financial year), newest and most serious first, with filters fo… — exports: STATUS_WORDS, flagItemVM, buildFlagsVM
 - `glance.ts` 128L — "Business at a glance" widget for the /admin dashboard: four numbers and the serious red flags, each linking into /admin/insights. — exports: buildGlanceVM
 - `help.ts` 237L — "Help — what these words mean": accounting words in one plain line each, what each kind of Tally entry is, and every red-flag rule with w… — exports: GLOSSARY, buildHelpVM
@@ -1713,7 +1713,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `purchases.ts` 269L — Purchases and bills to pay (basic section D): supplier bills with what is due when (overdue / this week / later), suppliers with what you… — exports: PURCHASE_TABS, dueRows, buildPurchasesVM
 - `record.ts` 1426L — The universal record detail (/admin/insights/record/<id>): ONE layout for a bill, payment, any entry, a party or other ledger, a stock it… — exports: RECORD_TABS, eventWord, deviceOf, detailText, buildRecordVM, printVM
 - `sales.ts` 1209L — Sales and bills (section C): every sales bill with its payment status, customers and who is late, products / categories / months / states… — exports: SALES_TABS, billRowVM, partyAgeing, lastPayment, partyRowVM, receivedFromCustomers, invoiceStatusChips, statusFilter, +6
-- `search.ts` 265L — Global search (basic section L): one box finds bills and entries (number, supplier bill no., note, party, amount — "45000", "45,000" or "… — exports: SEARCH_LIMIT, highlight, buildSearchVM
+- `search.ts` 280L — Global search (basic section L): one box finds bills and entries (number, supplier bill no., note, party, amount — "45000", "45,000" or "… — exports: STOCK_BASES, SEARCH_LIMIT, highlight, buildSearchVM
 - `stock.ts` 271L — Stock ("What's in stock?"): every item with quantity on hand, value, rate, low / negative badges and its last movement, as on the end of… — exports: buildStockVM
 - `taxes.ts` 411L — Taxes ("What tax do I have to pay, and by when?"): what is due next, GST month by month (collected, claimable, to pay, returns filed and… — exports: TAX_TABS, buildTaxesVM
 
@@ -2024,7 +2024,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `gst-filing.spec.ts` 413L — GST return filing end-to-end on the sample company (keyboard first): Go To "GST Returns – Export JSON" → Alt+F2 April → sections → Ctrl+J…
 - `help.spec.ts` 154L — Help (F1): Keyboard Shortcuts filter and explain each key (Enter / click / Alt+F1), start with "Keys on this screen" for the screen they…
 - `insights-findability.spec.ts` 256L — Owner pages (/admin/insights) findability: every everyday owner question is answered from the start page in at most 3 clicks, or with ONE…
-- `insights.spec.ts` 378L — Owner pages (/admin/insights) on the demo books: the numbers match the accounting engine, a bill's detail and history, the activity timel…
+- `insights.spec.ts` 412L — Owner pages (/admin/insights) on the demo books: the numbers match the accounting engine, a bill's detail and history, the activity timel…
 - `inventory-vouchers.spec.ts` 576L — Inventory vouchers (Stock Journal, Delivery Note, Physical Stock, orders) — entered with the keyboard only, like TallyPrime.
 - `invoice-qr-lut.spec.ts` 301L — Invoice UPI payment QR and export under LUT / bond (lib/tally/upi.ts, lib/tally/engine/lut.ts): · Company Alteration: UPI ID (validated)…
 - `job-work.spec.ts` 353L — Job Work (TallyPrime Job Order Processing) — the garment flow, keyboard only: F11 Enable Job Order Processing → Job Work Out Order to "St…
@@ -2100,7 +2100,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `file-index.test.ts` 32L — docs/ai/FILE-INDEX.md must list exactly the source files in the repo, so agents grepping it never miss a file or chase a deleted one.
 - `gst.test.ts` 459L — The invariant every invoice, order row and payment link relies on.
 - `india-validation.test.ts` 331L — Publicly listed GSTINs of large companies – used only to prove the checksum algorithm.
-- `insights-activity.test.ts` 251L — Like f.build(), with audit events.
+- `insights-activity.test.ts` 276L — Like f.build(), with audit events.
 - `insights-bills.test.ts` 176L
 - `insights-demo.test.ts` 39L
 - `insights-events.test.ts` 89L
@@ -2116,12 +2116,12 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `insights-flags-view.test.ts` 122L
 - `insights-history.test.ts` 109L
 - `insights-home.test.ts` 101L
-- `insights-load.test.ts` 192L
+- `insights-load.test.ts` 270L — One alternative of an `.or()` filter: `k.eq.v` or `k.is.null`.
 - `insights-money.test.ts` 57L
 - `insights-profit.test.ts` 42L
 - `insights-record.test.ts` 176L
 - `insights-sales.test.ts` 274L
-- `insights-search.test.ts` 152L
+- `insights-search.test.ts` 167L
 - `insights-sentences.test.ts` 131L
 - `insights-stock.test.ts` 36L
 - `insights-taxes.test.ts` 52L

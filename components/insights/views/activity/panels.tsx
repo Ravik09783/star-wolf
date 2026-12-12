@@ -169,11 +169,13 @@ function PersonCard({ p }: { p: PersonActivityVM }) {
                     {time(d.first)} – {time(d.last)}
                   </span>
                 </span>
-                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                  {d.created} new · {d.altered} changed
-                  {d.deleted ? (
-                    <span className="font-semibold text-red-700"> · {d.deleted} deleted</span>
-                  ) : null}
+                <span
+                  className={cx(
+                    'shrink-0 text-xs tabular-nums',
+                    d.deleted || d.cancelled ? 'font-semibold text-red-700' : 'text-muted-foreground',
+                  )}
+                >
+                  {d.summary}
                 </span>
               </Link>
             </li>
@@ -254,7 +256,7 @@ export function PeoplePanel({ data, vm }: Panel<'people'>) {
   }
   if (!data.rows.length) return <Card>{<Empty vm={vm} title="Nobody saved anything" />}</Card>;
   return (
-    <div className="grid gap-5 lg:grid-cols-2 2xl:grid-cols-3">
+    <div className="grid items-start gap-5 lg:grid-cols-2 2xl:grid-cols-3">
       {data.rows.map((p) => (
         <PersonCard key={p.person.id ?? p.person.name} p={p} />
       ))}

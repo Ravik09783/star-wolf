@@ -5,7 +5,7 @@ import { Suspense, useId, useState, type ReactNode } from 'react';
 import { cx } from '../ui/cx';
 import { Skeleton } from '../ui/feedback';
 import { InfoTip } from '../ui/InfoTip';
-import { formatValue, seriesColor, type ValueFormat } from '../ui/chart-theme';
+import { formatValue, seriesColor, useChartPalette, type ValueFormat } from '../ui/chart-theme';
 import type { ChartCompare, ChartPoint, ChartSeries, CompareMode } from './types';
 
 const SKELETON_BARS = [40, 65, 50, 80, 60, 75, 45, 70];
@@ -65,6 +65,7 @@ export function ChartFrame({
   children: (state: PlotState) => ReactNode;
 }) {
   const id = useId();
+  const palette = useChartPalette();
   const [hidden, setHidden] = useState<Set<string>>(() => new Set());
   const [mode, setMode] = useState<CompareMode>('none');
   const [table, setTable] = useState(false);
@@ -121,7 +122,7 @@ export function ChartFrame({
                   >
                     <span
                       className="size-2.5 rounded-sm"
-                      style={{ background: seriesColor(s.color, i), opacity: off ? 0.35 : 1 }}
+                      style={{ background: seriesColor(s.color, i, palette), opacity: off ? 0.35 : 1 }}
                       aria-hidden="true"
                     />
                     {s.label}

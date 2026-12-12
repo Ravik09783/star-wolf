@@ -2,9 +2,9 @@
 
 /**
  * Find anything (/admin/insights/search?q=): a bill number, party, amount, item, note or change. Results
- * are grouped (Bills, Payments, Parties, Items, Changes, Events) with the matched text highlighted.
+ * are grouped (Bills, Payments, Stock, Parties, Items, Changes, Events) with the matched text highlighted.
  */
-import { FileText, History, Package, Search, Users, Wallet, Zap } from 'lucide-react';
+import { Boxes, FileText, History, Package, Search, Users, Wallet, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { Card, EmptyState, Money, Shell, When } from '@/components/insights/ui';
@@ -14,6 +14,7 @@ import type { SearchGroup, SearchGroupVM, SearchItemVM, SearchVM } from '@/lib/i
 const GROUP_ICON: Record<SearchGroup, typeof FileText> = {
   Bills: FileText,
   Payments: Wallet,
+  Stock: Boxes,
   Parties: Users,
   Items: Package,
   Changes: History,
@@ -22,7 +23,9 @@ const GROUP_ICON: Record<SearchGroup, typeof FileText> = {
 
 const GROUP_INFO: Record<SearchGroup, string> = {
   Bills: 'Sales and purchase bills, returns and notes.',
-  Payments: 'Money paid or received, transfers and other entries.',
+  Payments: 'Money paid or received, bank transfers and other accounting entries.',
+  Stock:
+    'Goods moved, made or counted: stock transfers, production, stock counts, delivery and receipt notes.',
   Parties: 'Customers, suppliers and other accounts.',
   Items: 'Stock items.',
   Changes: 'Saved versions in the change history.',
@@ -209,7 +212,7 @@ export function SearchView({ vm }: { vm: SearchVM }) {
           />
         </Card>
       ) : (
-        <div className="grid gap-5 2xl:grid-cols-2">
+        <div className="grid items-start gap-5 2xl:grid-cols-2">
           {shown.map((g) => (
             <ResultGroup key={g.group} g={g} now={now} collapse={shown.length > 1} />
           ))}

@@ -4,7 +4,7 @@
  * changes and Tally events. Results are grouped, with the matched text's ranges for highlighting.
  */
 import { round2 } from '@/lib/tally/format';
-import type { TallyRecord } from '@/lib/tally/types';
+import type { TallyRecord, VoucherBase } from '@/lib/tally/types';
 import { billIndex } from '../bills';
 import { buildFrame, type FrameVM } from '../frame';
 import { dateTime, day, inr, plural } from '../format';
@@ -18,7 +18,20 @@ import { personVM } from './parts';
 import { detailText, eventWord } from './record';
 import { amountQuery } from './sales';
 
-export type SearchGroup = 'Bills' | 'Payments' | 'Parties' | 'Items' | 'Changes' | 'Events';
+export type SearchGroup = 'Bills' | 'Payments' | 'Stock' | 'Parties' | 'Items' | 'Changes' | 'Events';
+
+/** Voucher bases that move goods, not money: they are listed under Stock, not Payments. */
+export const STOCK_BASES: ReadonlySet<VoucherBase> = new Set<VoucherBase>([
+  'Stock Journal',
+  'Manufacturing Journal',
+  'Physical Stock',
+  'Delivery Note',
+  'Receipt Note',
+  'Rejections In',
+  'Rejections Out',
+  'Material In',
+  'Material Out',
+]);
 
 export interface SearchItemVM {
   key: string;
@@ -150,16 +163,18 @@ export function buildSearchVM(ds: Dataset, q: InsightsQuery): SearchVM {
       amount: bill.total,
     });
   }
-  // Payments, receipts and other non-bill entries.
+  // Payments, receipts and other non-bill entries; stock movements (transfers, production, counts,
+  // delivery and receipt notes) go under Stock.
   for (let i = b.vouchers.length - 1; i >= 0; i--) {
     const v: TallyRecord<'voucher'> = b.vouchers[i]!;
-    if (BILL_BASES.has(b.baseOf(v))) continue;
+    const base = b.baseOf(v);
+    if (BILL_BASES.has(base)) continue;
     const label = voucherLabel(b, v);
     const sentence = voucherSentence(ds, v);
     const text = `${label} ${sentence} ${v.data.narration ?? ''} ${v.data.reference ?? ''} ${v.data.ledgerEntries.map((e) => e.instrumentNo ?? '').join(' ')}`;
     const amount = b.voucherAmount(v);
     if (!near(amount) && !textMatches(text, find)) continue;
-    add('Payments', {
+    add(STOCK_BASES.has(base) ? 'Stock' : 'Payments', {
       key: v.id,
       label,
       sentence: `${day(v.data.date)} — ${sentence}${v.data.narration ? ` — ${v.data.narration}` : ''}`,
@@ -233,7 +248,7 @@ export function buildSearchVM(ds: Dataset, q: InsightsQuery): SearchVM {
     });
   }
 
-  const order: SearchGroup[] = ['Bills', 'Payments', 'Parties', 'Items', 'Changes', 'Events'];
+  const order: SearchGroup[] = ['Bills', 'Payments', 'Stock', 'Parties', 'Items', 'Changes', 'Events'];
   const out: SearchGroupVM[] = order
     .filter((g) => groups.get(g)?.length)
     .map((g) => {

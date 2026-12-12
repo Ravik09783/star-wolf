@@ -387,6 +387,8 @@ async function loadCloud(opts: LoadOptions): Promise<LoadResult> {
       source: 'cloud',
       rows,
       companyId,
+      // The other companies' voucher counts come from the head queries above (their rows are not loaded).
+      companies: companies.map((c) => ({ id: c.id, name: c.name, vouchers: c.vouchers })),
       history,
       historyFrom: since,
       events,

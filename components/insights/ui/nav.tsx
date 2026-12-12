@@ -52,9 +52,10 @@ export interface TabItem {
 
 /**
  * Tabs — link tabs (the tab lives in the URL as ?tab=, so Back and shared links keep it).
- * When the tabs do not fit, the strip scrolls sideways: the active tab is scrolled into view (the page never jumps)
- * and a faded edge with an arrow shows there are more tabs (click it to scroll; keyboard users Tab through).
- * `wrap` lets the tabs wrap onto a second line instead. Props: tabs, active (id), ariaLabel, className?, wrap?.
+ * From md (768px) up the tabs wrap onto more rows so they always fit; on phones the strip scrolls sideways:
+ * the active tab is scrolled into view (the page never jumps) and a faded edge with an arrow shows there are
+ * more tabs (click it to scroll; keyboard users Tab through). `wrap` wraps on phones too.
+ * Props: tabs, active (id), ariaLabel, className?, wrap?.
  */
 export function Tabs({
   tabs,
@@ -99,25 +100,34 @@ export function Tabs({
   }, [wrap, tabs.length]);
   const nudge = (dir: 1 | -1) =>
     navRef.current?.scrollBy({ left: dir * navRef.current.clientWidth * 0.6, behavior: 'smooth' });
+  // Phones scroll the strip sideways (with edge arrows); from md up the tabs wrap so they always fit.
+  // Each tab carries its own hairline, and the list a full-width one, so every row reads as a tab bar.
   const edgeCls =
-    'absolute inset-y-0 flex w-10 items-center text-muted-foreground hover:text-foreground from-background via-background/90 to-transparent';
+    'absolute inset-y-0 flex w-10 items-center text-muted-foreground hover:text-foreground from-background via-background/90 to-transparent md:hidden';
   return (
     <div className={cx('relative print:hidden', className)}>
-      <nav ref={navRef} aria-label={ariaLabel} className={cx('-mx-1 px-1', wrap ? '' : 'overflow-x-auto')}>
+      <nav
+        ref={navRef}
+        aria-label={ariaLabel}
+        className={cx('-mx-1 px-1', wrap ? '' : 'overflow-x-auto md:overflow-visible')}
+      >
         <ul
-          className={cx('flex items-center gap-1 border-b border-border', wrap ? 'flex-wrap' : 'min-w-max')}
+          className={cx(
+            'relative flex items-stretch after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:border-b after:border-border',
+            wrap ? 'flex-wrap' : 'min-w-max md:min-w-0 md:flex-wrap',
+          )}
         >
           {tabs
             .filter((t) => !t.hidden)
             .map((t) => {
               const on = t.id === active;
               return (
-                <li key={t.id}>
+                <li key={t.id} className="flex border-b border-border">
                   <Link
                     href={t.href}
                     aria-current={on ? 'page' : undefined}
                     className={cx(
-                      '-mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors',
+                      '-mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 py-2.5 text-sm font-medium transition-colors',
                       on
                         ? 'border-brand text-foreground'
                         : 'border-transparent text-muted-foreground hover:border-border hover:text-foreground',

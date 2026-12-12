@@ -499,7 +499,7 @@ export function RelatedTab({ vm }: { vm: RecordVM }) {
     );
   }
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid items-start gap-4 lg:grid-cols-2">
       {groups.map((g) => (
         <Card key={g.title} title={g.title} info={g.info}>
           <ul className="-my-2 divide-y divide-border">

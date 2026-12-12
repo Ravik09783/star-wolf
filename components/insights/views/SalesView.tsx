@@ -219,7 +219,7 @@ function TabBody({ vm, now, empty }: { vm: SalesVM; now: string; empty: ReactNod
       const d = vm.categories;
       if (!d) return null;
       return (
-        <div className="grid gap-5 xl:grid-cols-2">
+        <div className="grid items-start gap-5 xl:grid-cols-2">
           <Card
             title="By stock group"
             info="Stock groups are the folders your accountant keeps items in (for example Fabric, Shirts)."

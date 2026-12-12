@@ -1,4 +1,4 @@
-import { CHART, SERIES_COLORS } from '../ui/chart-theme';
+import { useChartPalette } from '../ui/chart-theme';
 
 /**
  * Sparkline — a tiny trend line (pure SVG, no library) for KPI tiles: the line in a quiet grey, the
@@ -19,6 +19,7 @@ export function Sparkline({
   height?: number;
   className?: string;
 }) {
+  const palette = useChartPalette();
   const clean = points.filter((p) => Number.isFinite(p));
   if (clean.length < 2) return null;
   const min = Math.min(...clean);
@@ -41,7 +42,7 @@ export function Sparkline({
         <path
           d={d}
           fill="none"
-          stroke="#9aa1ad"
+          stroke={palette.quiet}
           strokeWidth={1.5}
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -50,8 +51,8 @@ export function Sparkline({
           cx={x(last)}
           cy={y(clean[last]!)}
           r={3}
-          fill={SERIES_COLORS[0]}
-          stroke={CHART.surface}
+          fill={palette.series[0]}
+          stroke={palette.surface}
           strokeWidth={1.5}
         />
       </svg>

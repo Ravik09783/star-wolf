@@ -116,7 +116,7 @@ function SummaryTab({ vm }: { vm: MoneyVM }) {
   const outs = d.categories.filter((c) => c.dir === 'out');
   return (
     <>
-      <div className="mb-4 grid gap-4 lg:grid-cols-2">
+      <div className="mb-4 grid items-start gap-4 lg:grid-cols-2">
         <CategoryBars title="Where money came from" rows={ins} color={3} />
         <CategoryBars title="Where money went" rows={outs} color={2} />
       </div>
@@ -658,7 +658,7 @@ function ModesTab({ vm }: { vm: MoneyVM }) {
         {pct(d.cashShare)} of all money moved in cash. Large cash amounts are risky and limited by income-tax
         rules.
       </p>
-      <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
+      <div className="grid items-start gap-4 lg:grid-cols-[2fr_1fr]">
         <Card
           title="By payment mode"
           info="Cash, UPI, cheque or bank transfer, from how each entry was made in Tally."

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { inr, inrShort } from '@/lib/insights/format';
 import { InfoTip } from '../ui/InfoTip';
-import { ORDINAL_BLUE } from '../ui/chart-theme';
+import { useChartPalette } from '../ui/chart-theme';
 import { EmptyState } from '../ui/feedback';
 import type { AgeingRow } from './types';
 
@@ -9,7 +9,8 @@ export const AGEING_LABELS = ['0–30 days', '31–60 days', '61–90 days', 'Ov
 
 /**
  * AgeingBars — how late the money is: one stacked bar per party (and a total bar), split 0–30 / 31–60 /
- * 61–90 / 90+ days in one blue ramp (darker = older). Plain HTML: each part is a link to that party's
+ * 61–90 / 90+ days in one ramp of the accent hue (darker = older; `useChartPalette().ordinal`). Plain
+ * HTML: each part is a link to that party's
  * bills in that bucket; hover shows the exact amount; a table of all amounts follows for screen readers.
  * Props: title?, info?, summary, rows (AgeingRow[]), total? (AgeingRow), labels? (4 bucket names).
  */
@@ -28,6 +29,7 @@ export function AgeingBars({
   total?: AgeingRow;
   labels?: readonly string[];
 }) {
+  const ramp = useChartPalette().ordinal;
   const all = total ? [total, ...rows] : rows;
   const max = Math.max(...all.map((r) => r.buckets.reduce((a, b) => a + Math.max(0, b), 0)), 1);
   return (
@@ -42,11 +44,7 @@ export function AgeingBars({
       <ul aria-label="Legend" className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
         {labels.map((l, i) => (
           <li key={l} className="inline-flex items-center gap-1.5">
-            <span
-              className="size-2.5 rounded-sm"
-              style={{ background: ORDINAL_BLUE[i] }}
-              aria-hidden="true"
-            />
+            <span className="size-2.5 rounded-sm" style={{ background: ramp[i] }} aria-hidden="true" />
             {l}
           </li>
         ))}
@@ -87,7 +85,7 @@ export function AgeingBars({
                         tabIndex={-1}
                         title={`${r.label} · ${labels[bi]}: ${inr(b)}`}
                         className="h-full first:rounded-l-[3px] last:rounded-r-[4px] hover:opacity-80"
-                        style={{ flexGrow: b, flexBasis: 0, background: ORDINAL_BLUE[bi] }}
+                        style={{ flexGrow: b, flexBasis: 0, background: ramp[bi] }}
                       />
                     ) : null,
                   )}

@@ -155,7 +155,7 @@ export function FlagsView({
         </Notice>
       ) : null}
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="min-w-0 space-y-4">
           <Card padded>
             <div className="space-y-3">

@@ -6,7 +6,7 @@ export type { ValueFormat };
 export interface ChartSeries {
   key: string;
   label: string;
-  /** Hex, or a 1-based slot of SERIES_COLORS (colour follows the entity: keep the same slot everywhere). */
+  /** Hex, or a 1-based palette slot (`chart-theme` PALETTES; colour follows the entity: keep the same slot everywhere). */
   color?: string | number;
 }
 

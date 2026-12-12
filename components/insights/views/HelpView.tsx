@@ -35,7 +35,7 @@ export function HelpView({ vm }: { vm: HelpVM }) {
   const nothing = needle && !glossary.length && !entries.length && !rules.length;
 
   return (
-    <Shell frame={vm.frame}>
+    <Shell frame={vm.frame} freshness={false}>
       <Card>
         <label htmlFor="help-filter" className="text-sm font-medium">
           Look up a word

@@ -167,7 +167,7 @@ export function ProfitView({ vm }: { vm: ProfitVM }) {
       ) : (
         <>
           <Sentences items={vm.sentences} />
-          <div className="grid gap-4 xl:grid-cols-[3fr_2fr]">
+          <div className="grid items-start gap-4 xl:grid-cols-[3fr_2fr]">
             <Card
               id="steps"
               title="How the profit is worked out"
@@ -240,7 +240,7 @@ export function ProfitView({ vm }: { vm: ProfitVM }) {
               />
             </Card>
           ) : null}
-          <div className="mt-4 grid gap-4 2xl:grid-cols-2">
+          <div className="mt-4 grid items-start gap-4 2xl:grid-cols-2">
             <Card title="Each month" info="Sales, gross profit, profit and margin of each month.">
               <DataList
                 rows={vm.months}

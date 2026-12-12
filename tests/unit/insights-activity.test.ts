@@ -86,6 +86,19 @@ describe('activity: timeline filters', () => {
   });
 });
 
+describe('activity: person filter', () => {
+  it('the figures and sentence above the timeline follow ?person=', () => {
+    const s = setup();
+    const ds = s.f.build();
+    const all = buildActivityVM(ds, query(ds));
+    expect(all.summary.map((f) => f.value)).toEqual([6, 2, 2, 1]);
+    const priya = buildActivityVM(ds, query(ds, { person: PRIYA }));
+    expect(priya.summary.map((f) => f.value)).toEqual([3, 1, 2, 1]);
+    expect(priya.sentences[0]).toMatch(/^3 changes saved .* by 1 person; most by Priya Shah \(3\)\.$/);
+    expect(priya.timeline!.items).toHaveLength(3);
+  });
+});
+
 describe('activity: recycle bin', () => {
   it('shows deleted entries with the amount, party and who deleted them', () => {
     const s = setup();
@@ -130,6 +143,18 @@ describe('activity: people', () => {
     const one = buildActivityVM(ds, query(ds, { tab: 'people', person: PRIYA }));
     expect(one.people!.selected!.person.id).toBe(PRIYA);
     expect(one.people!.selected!.timeline).toHaveLength(3);
+  });
+
+  it('each day of a person says what was done, cancellations included', () => {
+    const s = setup();
+    const ds = s.f.build();
+    const vm = buildActivityVM(ds, query(ds, { tab: 'people' }));
+    const priya = vm.people!.rows.find((r) => r.person.id === PRIYA)!;
+    // Newest day first: 6 Dec deleted, 5 Dec cancelled, 4 Dec changed.
+    expect(priya.days.map((d) => d.summary)).toEqual(['1 deleted', '1 cancelled', '1 changed']);
+    expect(priya.sentence).toMatch(/^Priya Shah changed 1, cancelled 1, deleted 1 /);
+    const ramesh = vm.people!.rows.find((r) => r.person.id === RAMESH)!;
+    expect(ramesh.days.map((d) => d.summary)).toEqual(['1 new', '1 new', '1 new']);
   });
 });
 

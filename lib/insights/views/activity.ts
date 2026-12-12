@@ -138,6 +138,25 @@ export interface PersonDayVM {
   first: string;
   last: string;
   href: string;
+  /** One line for the day: "3 new · 1 changed · 1 cancelled · 1 deleted" (only the non-zero parts). */
+  summary: string;
+}
+
+/** The day line of a person's activity; every kind of action counts, cancellations included. */
+export function daySummaryLine(d: {
+  created: number;
+  altered: number;
+  cancelled: number;
+  deleted: number;
+}): string {
+  return [
+    d.created && `${d.created} new`,
+    d.altered && `${d.altered} changed`,
+    d.cancelled && `${d.cancelled} cancelled`,
+    d.deleted && `${d.deleted} deleted`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 export interface PersonActivityVM {
@@ -481,6 +500,7 @@ function personActivity(
           { ...q, tab: 'timeline' },
           { tab: 'timeline', person: personId ?? '', period: 'custom', from: t.date, to: t.date },
         ),
+        summary: '',
       };
       days.set(t.date, d);
     }
@@ -503,6 +523,7 @@ function personActivity(
     if (!firstAt || h.changedAt < firstAt) firstAt = h.changedAt;
     if (!lastAt || h.changedAt > lastAt) lastAt = h.changedAt;
   }
+  for (const d of days.values()) d.summary = daySummaryLine(d);
   const person = personVM(ds, personId);
   const total = created + altered + deleted + cancelled;
   const parts = [
@@ -537,8 +558,12 @@ export function buildActivityVM(ds: Dataset, q: InsightsQuery): ActivityVM {
     ? (q.tab as ActivityTab)
     : 'timeline';
   const keep = sharedParams(q);
-  const inPeriod = ds.history.filter((h) => inPeriodTs(q, h.changedAt) && !NOISE_KINDS.has(h.kind));
-  const evInPeriod = ds.events.filter((e) => inPeriodTs(q, e.at));
+  // `?person=` narrows the figures and sentences too, so they match the list below them.
+  const who = q.params.person ?? null;
+  const inPeriod = ds.history.filter(
+    (h) => inPeriodTs(q, h.changedAt) && !NOISE_KINDS.has(h.kind) && (!who || h.changedBy === who),
+  );
+  const evInPeriod = ds.events.filter((e) => inPeriodTs(q, e.at) && (!who || e.userId === who));
   const people = new Set(inPeriod.map((h) => h.changedBy ?? ''));
   const deletes = inPeriod.filter((h) => h.op === 'delete' || h.op === 'purge');
   const alters = inPeriod.filter((h) => h.op === 'alter');

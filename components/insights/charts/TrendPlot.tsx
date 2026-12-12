@@ -12,12 +12,13 @@ import {
 } from 'recharts';
 import { useNavigate } from '../ui/navigate';
 import {
-  AXIS,
+  axisProps,
   CHART,
   formatTick,
   formatValue,
   niceScale,
   seriesColor,
+  useChartPalette,
   type ValueFormat,
 } from '../ui/chart-theme';
 import type { PlotState } from './ChartFrame';
@@ -43,6 +44,7 @@ function TrendTooltip({
   state: PlotState;
   format: ValueFormat;
 }) {
+  const palette = useChartPalette();
   const row = payload?.[0]?.payload as Row | undefined;
   if (!active || !row) return null;
   const i = Number(row.__i);
@@ -60,7 +62,7 @@ function TrendTooltip({
             <li key={s.key} className="flex items-center gap-2">
               <span
                 className="h-0.5 w-3 rounded-full"
-                style={{ background: seriesColor(s.color, si) }}
+                style={{ background: seriesColor(s.color, si, palette) }}
                 aria-hidden="true"
               />
               <span className="font-semibold tabular-nums">{formatValue(p.values[s.key], format)}</span>
@@ -100,6 +102,7 @@ export default function TrendPlot({
   area?: boolean;
 }) {
   const navigate = useNavigate();
+  const palette = useChartPalette();
   const lastActual = points.reduce((n, p, i) => (p.forecast ? n : i), -1);
   const hasForecast = points.some((p) => p.forecast);
   const rows: Row[] = points.map((p, i) => {
@@ -113,7 +116,7 @@ export default function TrendPlot({
     return r;
   });
   const visible = series
-    .map((s, i) => ({ s, color: seriesColor(s.color, i) }))
+    .map((s, i) => ({ s, color: seriesColor(s.color, i, palette) }))
     .filter(({ s }) => !state.hidden.has(s.key));
   const scale = niceScale(
     rows.flatMap((r) => visible.flatMap(({ s }) => [r[s.key], r[`${s.key}__f`], r[`${s.key}__c`]])),
@@ -132,16 +135,16 @@ export default function TrendPlot({
           }}
           style={{ cursor: points.some((p) => p.href) ? 'pointer' : undefined }}
         >
-          <CartesianGrid vertical={false} stroke={CHART.grid} />
+          <CartesianGrid vertical={false} stroke={palette.grid} />
           <XAxis
             dataKey="label"
-            {...AXIS}
-            axisLine={{ stroke: CHART.axis }}
+            {...axisProps(palette)}
+            axisLine={{ stroke: palette.axis }}
             interval="preserveStartEnd"
             minTickGap={16}
           />
           <YAxis
-            {...AXIS}
+            {...axisProps(palette)}
             width={52}
             axisLine={false}
             domain={scale.domain}
@@ -150,7 +153,7 @@ export default function TrendPlot({
             tickFormatter={(v: number) => formatTick(v, format)}
           />
           <Tooltip
-            cursor={{ stroke: CHART.axis, strokeWidth: 1 }}
+            cursor={{ stroke: palette.axis, strokeWidth: 1 }}
             content={(props) => (
               <TrendTooltip
                 {...props}
@@ -187,7 +190,7 @@ export default function TrendPlot({
                 fill={color}
                 fillOpacity={CHART.areaOpacity}
                 dot={false}
-                activeDot={{ r: 4, stroke: CHART.surface, strokeWidth: 2 }}
+                activeDot={{ r: 4, stroke: palette.surface, strokeWidth: 2 }}
                 isAnimationActive={false}
               />
             ) : (
@@ -199,7 +202,7 @@ export default function TrendPlot({
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 dot={false}
-                activeDot={{ r: 4, stroke: CHART.surface, strokeWidth: 2 }}
+                activeDot={{ r: 4, stroke: palette.surface, strokeWidth: 2 }}
                 isAnimationActive={false}
               />
             ),
@@ -213,7 +216,7 @@ export default function TrendPlot({
                   strokeWidth={CHART.lineWidth}
                   strokeDasharray="5 4"
                   dot={false}
-                  activeDot={{ r: 4, stroke: CHART.surface, strokeWidth: 2 }}
+                  activeDot={{ r: 4, stroke: palette.surface, strokeWidth: 2 }}
                   isAnimationActive={false}
                 />
               ))

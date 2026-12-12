@@ -53,8 +53,8 @@ const TAB_LABELS: Record<SalesTab, string> = {
   returns: 'Returns',
   discounts: 'Discounts',
   'below-cost': 'Below cost',
-  orders: 'Pending orders',
-  'delivery-notes': 'Not billed yet',
+  orders: 'Orders',
+  'delivery-notes': 'Not billed',
   'credit-limit': 'Credit limit',
 };
 

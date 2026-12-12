@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { inrShort } from '@/lib/insights/format';
 import { InfoTip } from '../ui/InfoTip';
-import { formatValue, seriesColor, type ValueFormat } from '../ui/chart-theme';
+import { formatValue, seriesColor, useChartPalette, type ValueFormat } from '../ui/chart-theme';
 import { EmptyState } from '../ui/feedback';
 import type { RankedItem } from './types';
 
@@ -31,7 +31,7 @@ export function RankedBars({
 }) {
   const list = [...items].sort((a, b) => b.value - a.value).slice(0, limit);
   const max = Math.max(...list.map((i) => Math.abs(i.value)), 1);
-  const fill = seriesColor(color, 0);
+  const fill = seriesColor(color, 0, useChartPalette());
   const short = (v: number) => (format === 'inr' ? inrShort(v) : formatValue(v, format));
   return (
     <figure className="min-w-0">

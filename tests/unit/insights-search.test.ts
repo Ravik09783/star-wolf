@@ -13,7 +13,7 @@ function setup() {
   const purchase = f.ledger('Purchase', 'Purchase Accounts');
   const sales = f.ledger('Sales', 'Sales Accounts');
   const bank = f.ledger('HDFC Bank', 'Bank Accounts');
-  f.item('Denim 12 oz', { hsn: '5209' });
+  const denim = f.item('Denim 12 oz', { hsn: '5209' });
   const buy = f.voucher(
     'Purchase',
     '2026-12-01',
@@ -41,11 +41,16 @@ function setup() {
     ],
     { partyLedgerId: bank, narration: 'cheque 000123' },
   );
+  // A stock transfer: no money moves, so it is a Stock entry, not a payment.
+  const move = f.voucher('Stock Journal', '2026-12-07', [], {
+    narration: 'Moved to Pune godown',
+    inventoryEntries: [f.inv(denim, 10, 500, false), f.inv(denim, 10, 500, true)],
+  });
   f.hist(buy, 'create', '2026-12-01T05:00:00.000Z', RAMESH);
   const before = f.dataCopy(sale);
   f.remove(sale);
   f.hist(sale, 'delete', '2026-12-06T05:00:00.000Z', PRIYA, {}, before);
-  return { f, shah, mehta, buy, sale, pay };
+  return { f, shah, mehta, buy, sale, pay, move };
 }
 
 describe('highlight', () => {
@@ -98,6 +103,16 @@ describe('buildSearchVM', () => {
     expect(groups.Payments).toEqual([s.pay]);
     expect(vm.groups.find((g) => g.group === 'Parties')!.items[0]!.labelMatch).toEqual([[0, 8]]);
     expect(buildSearchVM(ds, query(ds, 'shah zebra')).total).toBe(0);
+  });
+
+  it('a stock transfer is listed under Stock, not Payments', () => {
+    const s = setup();
+    const ds = s.f.build();
+    const vm = buildSearchVM(ds, query(ds, 'Pune godown'));
+    const groups = Object.fromEntries(vm.groups.map((g) => [g.group, g.items.map((i) => i.key)]));
+    expect(groups.Stock).toEqual([s.move]);
+    expect(groups.Payments).toBeUndefined();
+    expect(vm.groups.find((g) => g.group === 'Stock')!.items[0]!.label).toMatch(/^Stock transfer/);
   });
 
   it('an amount finds bills and payments within ₹1', () => {

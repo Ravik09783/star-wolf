@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { InfoTip } from '../ui/InfoTip';
-import { SEQUENTIAL_BLUE } from '../ui/chart-theme';
+import { useChartPalette } from '../ui/chart-theme';
 import type { HeatCell } from './types';
 
 /** Default rows: weeks start on Monday. Pass `rows` when the data starts elsewhere (e.g. Sunday). */
@@ -14,7 +14,8 @@ function hourLabel(h: number): string {
 }
 
 /**
- * Heatmap — when work happens: days × hours (India time), darker = more saves, one blue ramp. The row
+ * Heatmap — when work happens: days × hours (India time), darker = more saves, one ramp of the accent
+ * hue (`useChartPalette().sequential`). The row
  * labels come with the data (`rows`, default Mon–Sun), so a cell's `day` is an index into them.
  * Plain HTML grid; each busy cell is a link (e.g. to that day's activity); the scale legend and a
  * screen-reader table carry the numbers. Scrolls sideways on phones.
@@ -35,15 +36,14 @@ export function Heatmap({
   rows?: readonly string[];
   unit?: string;
 }) {
+  const ramp = useChartPalette().sequential;
   const DAYS = rows;
   const grid = Array.from({ length: rows.length }, () => Array<HeatCell | null>(24).fill(null));
   for (const c of cells)
     if (c.day >= 0 && c.day < rows.length && c.hour >= 0 && c.hour < 24) grid[c.day]![c.hour] = c;
   const max = Math.max(1, ...cells.map((c) => c.value));
   const step = (v: number) =>
-    v <= 0
-      ? 0
-      : 1 + Math.min(SEQUENTIAL_BLUE.length - 2, Math.floor((v / max) * (SEQUENTIAL_BLUE.length - 1)));
+    v <= 0 ? 0 : 1 + Math.min(ramp.length - 2, Math.floor((v / max) * (ramp.length - 1)));
   return (
     <figure className="min-w-0">
       {title ? (
@@ -66,7 +66,7 @@ export function Heatmap({
               <span className="flex items-center pr-1 font-medium">{DAYS[d]}</span>
               {row.map((c, h) => {
                 const v = c?.value ?? 0;
-                const bg = SEQUENTIAL_BLUE[step(v)];
+                const bg = ramp[step(v)];
                 const label = `${DAYS[d]} ${hourLabel(h)}: ${v} ${unit}`;
                 return c?.href && v > 0 ? (
                   <Link
@@ -98,7 +98,7 @@ export function Heatmap({
         aria-hidden="true"
       >
         Fewer
-        {SEQUENTIAL_BLUE.map((c) => (
+        {ramp.map((c) => (
           <span key={c} className="size-3 rounded-[3px]" style={{ background: c }} />
         ))}
         More {unit}

@@ -212,14 +212,14 @@ export function WidgetBoard({
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
         {shown.map((id, i) => {
           const w = byId.get(id)!;
           return (
             <div
               key={id}
               className={cx(
-                'flex min-w-0 flex-col [&>:last-child]:flex-1',
+                'flex min-w-0 flex-col',
                 SPAN[w.span ?? 1],
                 editing && 'rounded-xl ring-2 ring-brand/50 ring-offset-2 ring-offset-paper-200',
               )}

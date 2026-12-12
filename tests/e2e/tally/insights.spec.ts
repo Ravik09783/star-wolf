@@ -344,6 +344,40 @@ for (const vp of VIEWPORTS) {
   test.describe(`insights layout ${vp.name}`, () => {
     test.use({ viewport: { width: vp.width, height: vp.height } });
 
+    test('sales tabs: wrap on desktop, scroll only on phones', async ({ page }) => {
+      await page.goto(`${BASE}/sales?tab=credit-limit`);
+      const nav = page.getByRole('navigation', { name: 'Sales sections' });
+      await expect(nav).toBeVisible();
+      const m = await nav.evaluate((e) => ({ scroll: e.scrollWidth, client: e.clientWidth }));
+      if (vp.width >= 768) {
+        expect(m.scroll, 'tabs fit without sideways scroll').toBeLessThanOrEqual(m.client + 1);
+      } else {
+        expect(m.scroll, 'phones keep the scrolling strip').toBeGreaterThan(m.client + 1);
+      }
+      // Every tab is on screen horizontally and the active one is visible.
+      const active = nav.locator('[aria-current="page"]');
+      await expect(active).toHaveText(/Credit limit/);
+      const off = await nav.locator('a').evaluateAll(
+        (els) =>
+          els.filter((el) => {
+            const r = el.getBoundingClientRect();
+            return r.right > window.innerWidth + 1 && el.getAttribute('aria-current') === 'page';
+          }).length,
+      );
+      expect(off).toBe(0);
+    });
+
+    test('help: no demo badge, last-saved line or data notices', async ({ page }) => {
+      await page.goto(`${BASE}/help`);
+      await expect(page.locator('main h1').first()).toBeVisible();
+      await expect(page.locator('main h1').getByText('Demo data', { exact: true })).toHaveCount(0);
+      await expect(page.getByText(/This page refreshes every minute/)).toHaveCount(0);
+      await expect(page.getByText(/^Demo data: a sample garment company/)).toHaveCount(0);
+      // The money pages still show them.
+      await page.goto(`${BASE}/money`);
+      await expect(page.getByText(/This page refreshes every minute/)).toBeVisible();
+    });
+
     for (const group of [
       'home, money',
       'sales',

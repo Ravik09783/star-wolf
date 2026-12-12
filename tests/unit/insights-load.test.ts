@@ -1,32 +1,56 @@
 import { describe, expect, it, vi } from 'vitest';
 import { buildDemo, demoDataset } from '@/lib/insights/demo';
 
-/* A chainable stand-in for the Supabase client: each table returns fixed rows (one page). */
+/* A chainable stand-in for the Supabase client: each table returns fixed rows (one page), filtered by
+   `.eq(k, v)` and `.or('k.eq.v,k.is.null')` so per-company queries and head counts behave. */
 const tables: Record<string, unknown[]> = {};
 let configured = false;
 const calls: string[] = [];
 
+type Row = Record<string, unknown>;
+type Test = (row: Row) => boolean;
+/** One alternative of an `.or()` filter: `k.eq.v` or `k.is.null`. */
+function orTest(alt: string): Test {
+  const m = /^(\w+)\.(eq|is)\.(.*)$/.exec(alt);
+  if (!m) return () => true;
+  const [, k, op, v] = m;
+  return op === 'is' ? (row) => row[k!] == null : (row) => String(row[k!]) === v;
+}
+
 function builder(table: string) {
   let head = false;
+  let sort: [key: string, ascending: boolean] | null = null;
+  let lim = Infinity;
+  const tests: Test[] = [];
+  const rows = () => ((tables[table] ?? []) as Row[]).filter((r) => tests.every((t) => t(r)));
+  const page = () => {
+    const list = rows();
+    if (sort) {
+      const [k, asc] = sort;
+      list.sort((a, b2) => (Number(a[k]) - Number(b2[k])) * (asc ? 1 : -1));
+    }
+    return list.slice(0, lim);
+  };
   const b = {
     select(_cols: string, opts?: { head?: boolean }) {
       head = Boolean(opts?.head);
       return b;
     },
-    eq: () => b,
+    eq: (k: string, v: unknown) => (tests.push((r) => r[k] === v), b),
     neq: () => b,
-    gt: () => b,
+    gt: (k: string, v: unknown) => (tests.push((r) => Number(r[k]) > Number(v)), b),
     gte: () => b,
-    or: (f: string) => (calls.push(`${table}.or(${f})`), b),
+    or: (f: string) => {
+      calls.push(`${table}.or(${f})`);
+      const alts = f.split(',').map(orTest);
+      tests.push((r) => alts.some((t) => t(r)));
+      return b;
+    },
     in: () => b,
-    order: () => b,
-    limit: () => b,
+    order: (k: string, o?: { ascending?: boolean }) => ((sort = [k, o?.ascending !== false]), b),
+    limit: (n: number) => ((lim = n), b),
     then(resolve: (v: unknown) => void) {
-      resolve(
-        head
-          ? { count: (tables[table] ?? []).length, error: null }
-          : { data: tables[table] ?? [], error: null },
-      );
+      resolve(head ? { count: rows().length, error: null } : { data: page(), error: null });
     },
   };
   return b;
@@ -166,6 +190,7 @@ describe('insights loader — load', () => {
     ];
     tables.insights_flag_reviews = [
       {
+        company_id: demo.companyId,
         flag_key: 'k',
         rule_id: 'r',
         status: 'action',
@@ -187,5 +212,58 @@ describe('insights loader — load', () => {
     expect(r.ds.reviews.get('k')?.status).toBe('action');
     expect(r.ds.settings.targets?.sales).toBe(1000000);
     expect(calls.some((c) => c.includes(`id.eq.${demo.companyId}`))).toBe(true);
+  });
+
+  it('counts the other companies’ vouchers for the picker (their rows are not loaded)', async () => {
+    configured = true;
+    const NOW = '2026-12-12T08:30:00.000Z';
+    const demo = demoDataset({ now: NOW });
+    const rows = buildDemo('2026-12-12', NOW).rows;
+    const at = '2026-12-10T05:00:00.000Z';
+    const other = (i: number, deleted = false) => ({
+      id: `co-2-v${i}`,
+      company_id: 'co-2',
+      kind: 'voucher',
+      data: deleted ? {} : { number: String(i) },
+      deleted,
+      seq: 900000 + i,
+      updated_at: at,
+      updated_by: null,
+      created_at: at,
+    });
+    tables.tally_records = [
+      ...rows.map((r) => (r.kind === 'company' ? { ...r, name: (r.data as { name?: string }).name } : r)),
+      {
+        id: 'co-2',
+        company_id: 'co-2',
+        kind: 'company',
+        data: { name: 'Second Co', fyStart: '2026-04-01' },
+        name: 'Second Co',
+        deleted: false,
+        seq: 899999,
+        updated_at: at,
+        updated_by: null,
+        created_at: at,
+      },
+      other(1),
+      other(2),
+      other(3),
+      other(4, true),
+    ];
+    delete tables.tally_record_history;
+    delete tables.insights_flag_reviews;
+    delete tables.insights_settings;
+    const r = await load.loadInsights({ company: demo.companyId, historySince: '2026-01-01T00:00:00Z' });
+    if (!('ds' in r)) throw new Error(r.error);
+    expect(r.ds.companyId).toBe(demo.companyId);
+    // Only the chosen company's rows are loaded; the others keep the counts the server gave.
+    expect(r.ds.companies.find((c) => c.id === 'co-2')).toEqual({
+      id: 'co-2',
+      name: 'Second Co',
+      vouchers: 3,
+    });
+    expect(r.ds.companies.find((c) => c.id === demo.companyId)?.vouchers).toBe(
+      rows.filter((x) => x.kind === 'voucher' && !x.deleted && x.company_id === demo.companyId).length,
+    );
   });
 });

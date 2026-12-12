@@ -30,6 +30,11 @@ export interface DatasetInput {
   rows: CloudRow[];
   /** Company to show (default: the one with the most vouchers). */
   companyId?: string | null;
+  /**
+   * Voucher counts the server already knows (cloud mode loads only the chosen company's rows, so the
+   * other companies' counts cannot be read from `rows`). A count found in `rows` still wins.
+   */
+  companies?: readonly CompanyRef[];
   history?: HistoryRow[];
   historyFrom?: string | null;
   events?: EventRow[];
@@ -39,18 +44,22 @@ export interface DatasetInput {
   now?: string | Date;
 }
 
-/** Companies in the rows, by name, with their live voucher counts. */
-export function companiesOf(rows: readonly CloudRow[]): CompanyRef[] {
+/**
+ * Companies in the rows, by name, with their live voucher counts. A company whose vouchers are not in
+ * `rows` (cloud mode loads one company) takes the count from `known`.
+ */
+export function companiesOf(rows: readonly CloudRow[], known: readonly CompanyRef[] = []): CompanyRef[] {
   const counts = new Map<string, number>();
   for (const r of rows) {
     if (r.kind === 'voucher' && !r.deleted) counts.set(r.company_id, (counts.get(r.company_id) ?? 0) + 1);
   }
+  const given = new Map(known.map((c) => [c.id, c.vouchers]));
   return rows
     .filter((r) => r.kind === 'company' && !r.deleted && !isEnvelope(r.data))
     .map((r) => ({
       id: r.id,
       name: String((r.data as { name?: unknown }).name ?? 'Company'),
-      vouchers: counts.get(r.id) ?? 0,
+      vouchers: counts.get(r.id) ?? given.get(r.id) ?? 0,
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -100,7 +109,7 @@ export class NoCompanyError extends Error {
 }
 
 export function buildDataset(input: DatasetInput): Dataset {
-  const companies = companiesOf(input.rows);
+  const companies = companiesOf(input.rows, input.companies);
   const company = pickCompany(companies, input.companyId);
   if (!company) throw new NoCompanyError();
   const companyId = company.id;
