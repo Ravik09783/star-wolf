@@ -71,7 +71,7 @@ mode; cloud mode needs the `accounts` permission. The page shows the site's bran
 | `components/tally/core/`                             | `app.tsx` (state, Save, notify, `confirm`, `openDialog`), `keys.tsx` (useKeys dispatcher), `screens.ts`.                                                                                                                                                                      |
 | `components/tally/ui/`                               | Dialog, Dialogs, ListPopup, Form, MenuPanel, Report: the only popup and list primitives.                                                                                                                                                                                      |
 | `components/tally/screens/<area>/index.ts`           | Each area exports `screens` and `gotoEntries`, registered in `screens/registry.ts`.                                                                                                                                                                                           |
-| `supabase/migrations/20260101000012_tally_books.sql` | `tally_records` table and the `tally_push` RPC. Uncommitted; the owner applies it to Supabase.                                                                                                                                                                                |
+| `supabase/migrations/20260101000012_tally_books.sql` | `tally_records` table and the `tally_push` RPC. Applied to live Supabase (checked 2026-12-12).                                                                                                                                                                                |
 
 **UI rules**
 
