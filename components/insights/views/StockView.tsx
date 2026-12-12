@@ -30,13 +30,16 @@ export function StockView({ vm }: { vm: StockVM }) {
       mobile: 'subtitle',
       cell: (r) => r.group || '—',
       sortValue: (r) => r.group,
+      className: 'whitespace-nowrap',
     },
     {
       key: 'qty',
       header: 'In stock',
       align: 'right',
       cell: (r) => (
-        <span className={cx('tabular-nums', r.qty < 0 && 'font-semibold text-destructive')}>{r.qtyText}</span>
+        <span className={cx('tabular-nums', r.qty < 0 && 'font-semibold text-destructive')}>
+          {r.qtyText.replace(/^-/, '−')}
+        </span>
       ),
       sortValue: (r) => r.qty,
       exportValue: (r) => r.qty,
@@ -85,10 +88,10 @@ export function StockView({ vm }: { vm: StockVM }) {
       cell: (r) =>
         r.lastVoucherHref ? (
           <A href={r.lastVoucherHref} className="font-normal">
-            {r.lastMovedText}
+            <MovedText text={r.lastMovedText} />
           </A>
         ) : (
-          r.lastMovedText
+          <MovedText text={r.lastMovedText} />
         ),
       sortValue: (r) => r.lastMoved ?? '',
       exportValue: (r) => r.lastMoved ?? '',
@@ -168,5 +171,17 @@ export function StockView({ vm }: { vm: StockVM }) {
         </>
       )}
     </Shell>
+  );
+}
+
+/** "30 days ago (12 Nov 2026)" → the relative day on one line, the date under it (no ragged wrapping). */
+function MovedText({ text }: { text: string }) {
+  const m = /^(.*) \((.*)\)$/.exec(text);
+  if (!m) return <>{text}</>;
+  return (
+    <span className="inline-flex flex-col whitespace-nowrap">
+      <span>{m[1]}</span>
+      <span className="text-xs text-muted-foreground">{m[2]}</span>
+    </span>
   );
 }

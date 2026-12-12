@@ -51,6 +51,9 @@ export interface SearchVM {
 
 export const SEARCH_LIMIT = 20;
 
+/** Words that ask for a bill as printed ("print 45"); they are dropped from the match. */
+const PRINT_WORDS = new Set(['print', 'printed', 'printout']);
+
 /** Every [start, end) range where any of the words occurs (case-insensitive), merged. */
 export function highlight(text: string, q: string): [number, number][] {
   if (!q.trim() || !text) return [];
@@ -98,11 +101,16 @@ function textMatches(text: string, q: string): boolean {
 
 export function buildSearchVM(ds: Dataset, q: InsightsQuery): SearchVM {
   const query = q.q.trim();
+  // "print 45" / "bill 45 printed": find the bill and open it straight on its As printed tab.
+  const words = query.split(/\s+/).filter(Boolean);
+  const asPrinted = words.length > 1 && words.some((w) => PRINT_WORDS.has(w.toLowerCase()));
+  const find = asPrinted ? words.filter((w) => !PRINT_WORDS.has(w.toLowerCase())).join(' ') : query;
   const keep = sharedParams(q);
   const frame = buildFrame(ds, q, 'search', { breadcrumbs: query ? [{ label: `“${query}”` }] : [] });
   const tips = [
     'Type a bill number (45), a supplier bill number (SF/2291), a party or item name, or an amount (45000 or 45,000).',
     'Words are matched anywhere: "shah fab" finds Shah Fabrics.',
+    'Add "print" to open a bill the way it was printed: print 45.',
     'Press / or Ctrl+K on any page to jump to the search box.',
   ];
   if (!query)
@@ -118,13 +126,13 @@ export function buildSearchVM(ds: Dataset, q: InsightsQuery): SearchVM {
 
   const b = ds.books;
   const c = classify(b);
-  const amt = amountQuery(query);
+  const amt = amountQuery(find);
   const near = (x: number | null | undefined) =>
     amt !== null && x !== null && x !== undefined && Math.abs(x - amt) <= 1;
   const groups = new Map<SearchGroup, SearchItemVM[]>();
   const add = (g: SearchGroup, item: Omit<SearchItemVM, 'labelMatch' | 'match'>) => {
     const list = groups.get(g) ?? [];
-    list.push({ ...item, labelMatch: highlight(item.label, query), match: highlight(item.sentence, query) });
+    list.push({ ...item, labelMatch: highlight(item.label, find), match: highlight(item.sentence, find) });
     groups.set(g, list);
   };
 
@@ -132,12 +140,12 @@ export function buildSearchVM(ds: Dataset, q: InsightsQuery): SearchVM {
   for (const bill of billIndex(ds)) {
     const label = `${bill.kindWord} ${bill.number}`;
     const text = `${label} ${bill.reference ?? ''} ${bill.partyName} ${bill.narration}`;
-    if (!near(bill.total) && !near(bill.taxable) && !textMatches(text, query)) continue;
+    if (!near(bill.total) && !near(bill.taxable) && !textMatches(text, find)) continue;
     add('Bills', {
       key: bill.id,
       label,
       sentence: `${bill.partyName} — ${inr(bill.total)} on ${day(bill.date)}${bill.reference ? ` (their no. ${bill.reference})` : ''} — ${bill.statusText}${bill.narration ? ` — ${bill.narration}` : ''}`,
-      href: recordHref(bill.id, undefined, keep),
+      href: recordHref(bill.id, asPrinted ? 'print' : undefined, keep),
       date: bill.date,
       amount: bill.total,
     });
@@ -150,7 +158,7 @@ export function buildSearchVM(ds: Dataset, q: InsightsQuery): SearchVM {
     const sentence = voucherSentence(ds, v);
     const text = `${label} ${sentence} ${v.data.narration ?? ''} ${v.data.reference ?? ''} ${v.data.ledgerEntries.map((e) => e.instrumentNo ?? '').join(' ')}`;
     const amount = b.voucherAmount(v);
-    if (!near(amount) && !textMatches(text, query)) continue;
+    if (!near(amount) && !textMatches(text, find)) continue;
     add('Payments', {
       key: v.id,
       label,
@@ -163,7 +171,7 @@ export function buildSearchVM(ds: Dataset, q: InsightsQuery): SearchVM {
   // Parties and other ledgers.
   for (const l of b.ledgers.values()) {
     const text = `${l.data.name} ${l.data.alias ?? ''} ${l.data.gstin ?? ''} ${l.data.phone ?? ''} ${l.data.email ?? ''}`;
-    if (!textMatches(text, query)) continue;
+    if (!textMatches(text, find)) continue;
     const party = c.customers.has(l.id) ? 'Customer' : c.suppliers.has(l.id) ? 'Supplier' : 'Account';
     const bal = round2(b.ledgerBalance(l.id, ds.today));
     add('Parties', {
@@ -178,7 +186,7 @@ export function buildSearchVM(ds: Dataset, q: InsightsQuery): SearchVM {
   // Items.
   for (const it of b.stockItems.values()) {
     const text = `${it.data.name} ${it.data.alias ?? ''} ${it.data.partNo ?? ''} ${it.data.hsn ?? ''} ${it.data.description ?? ''}`;
-    if (!textMatches(text, query)) continue;
+    if (!textMatches(text, find)) continue;
     const bal = b.stockBalance(it.id, ds.today);
     const unit = it.data.unitId ? b.unitSymbol(it.data.unitId) : '';
     add('Items', {
@@ -197,7 +205,7 @@ export function buildSearchVM(ds: Dataset, q: InsightsQuery): SearchVM {
     if (NOISE_KINDS.has(h.kind)) continue;
     const sentence = describeChange(ds, h);
     const who = personVM(ds, h.changedBy).name;
-    if (!textMatches(`${sentence} ${who}`, query)) continue;
+    if (!textMatches(`${sentence} ${who}`, find)) continue;
     changes++;
     add('Changes', {
       key: `h${h.id}`,
@@ -214,7 +222,7 @@ export function buildSearchVM(ds: Dataset, q: InsightsQuery): SearchVM {
     if (e.event === 'heartbeat') continue;
     const who = personVM(ds, e.userId).name;
     const sentence = `${eventWord(e.event)}${detailText(e.detail ?? {}) ? ` — ${detailText(e.detail ?? {})}` : ''}`;
-    if (!textMatches(`${sentence} ${who}`, query)) continue;
+    if (!textMatches(`${sentence} ${who}`, find)) continue;
     add('Events', {
       key: `e${e.id}`,
       label: `${who} · ${dateTime(e.at)}`,
@@ -232,8 +240,8 @@ export function buildSearchVM(ds: Dataset, q: InsightsQuery): SearchVM {
       const list = groups.get(g)!;
       // Exact number / name matches first.
       const exact = (s: SearchItemVM) =>
-        s.label.toLowerCase().endsWith(` ${query.toLowerCase()}`) ||
-        s.label.toLowerCase() === query.toLowerCase()
+        s.label.toLowerCase().endsWith(` ${find.toLowerCase()}`) ||
+        s.label.toLowerCase() === find.toLowerCase()
           ? 0
           : 1;
       list.sort((a, b2) => exact(a) - exact(b2));

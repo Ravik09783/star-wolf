@@ -26,7 +26,16 @@ export interface InsightsCheck {
   profitFy: number;
   /** Cash-in-Hand + Bank Accounts (+ Bank OD) balances today. */
   cashBank: number;
-  alteredBill: { id: string; number: string; person: string; before: number; after: number } | null;
+  /** Latest change of a live sales bill's amount; `items` are the item names on the bill now. */
+  alteredBill: {
+    id: string;
+    number: string;
+    person: string;
+    before: number;
+    after: number;
+    date: string;
+    items: string[];
+  } | null;
   deletedBill: {
     id: string;
     number: string;
@@ -80,7 +89,16 @@ export function insightsCheck(ds: Dataset): InsightsCheck {
     const before = rawVoucherTotal(h.oldData);
     const after = rawVoucherTotal(h.data);
     if (Math.abs(before - after) < 0.5) continue;
-    alteredBill = { id: h.recordId, number: String(h.data.number), person: name(h.changedBy), before, after };
+    const live = b.voucherById.get(h.recordId)!;
+    alteredBill = {
+      id: h.recordId,
+      number: String(h.data.number),
+      person: name(h.changedBy),
+      before,
+      after,
+      date: ist(h.changedAt).date,
+      items: (live.data.inventoryEntries ?? []).map((e) => b.stockItems.get(e.stockItemId)?.data.name ?? '?'),
+    };
   }
 
   // Latest deleted sales bill (prefer one deleted this week).

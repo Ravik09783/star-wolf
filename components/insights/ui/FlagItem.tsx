@@ -259,12 +259,12 @@ export function FlagItem({
             {flag.date ? <span>{day(flag.date)}</span> : null}
           </span>
         </span>
-        <span className="flex flex-col items-end gap-1 self-start">
+        <span className="flex items-center gap-2 self-start leading-6">
           {flag.amount !== null ? (
             <Money value={flag.amount} short className="text-sm font-semibold" />
           ) : null}
           <ChevronDown
-            className={cx('size-4 text-muted-foreground transition-transform', open && 'rotate-180')}
+            className={cx('size-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')}
             aria-hidden="true"
           />
         </span>

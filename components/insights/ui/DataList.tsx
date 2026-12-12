@@ -20,8 +20,8 @@ export interface DataColumn<T> {
   /** Value written to Excel (default: sortValue). */
   exportValue?: (row: T) => Cell;
   align?: 'left' | 'right';
-  /** How the column shows on a phone card: title (top line), subtitle, value (right), meta (label: value), hidden. Default meta. */
-  mobile?: 'title' | 'subtitle' | 'value' | 'meta' | 'hidden';
+  /** How the column shows on a phone card: title (top line), subtitle, value (right), meta (label: value), action (a link at the foot, no label), hidden. Default meta. */
+  mobile?: 'title' | 'subtitle' | 'value' | 'meta' | 'action' | 'hidden';
   info?: string;
   /** Classes for the column on desktop: body, header and totals cells (e.g. "hidden xl:table-cell", "min-w-[14rem]"). */
   className?: string;
@@ -167,6 +167,7 @@ export function DataList<T>({
   const valueCol = columns.find((c) => c.mobile === 'value');
   const subtitleCols = columns.filter((c) => c.mobile === 'subtitle');
   const metaCols = columns.filter((c) => c !== titleCol && c !== valueCol && (c.mobile ?? 'meta') === 'meta');
+  const actionCols = columns.filter((c) => c.mobile === 'action');
 
   const goRow = (row: T, target: EventTarget | null) => {
     const href = rowHref?.(row);
@@ -385,6 +386,13 @@ export function DataList<T>({
                       </div>
                     ))}
                   </dl>
+                ) : null}
+                {actionCols.length ? (
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border pt-2 text-xs">
+                    {actionCols.map((c) => (
+                      <span key={c.key}>{c.cell(row)}</span>
+                    ))}
+                  </div>
                 ) : null}
               </li>
             ))}

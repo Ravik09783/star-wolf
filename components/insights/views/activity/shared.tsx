@@ -115,9 +115,9 @@ export function PagedTimeline({
 /** A row of small figures (counts / ₹), each a link to the list it counts. */
 export function Figures({ figures }: { figures: FigureVM[] }) {
   const TONE: Record<string, string> = {
-    bad: 'border-red-200 bg-red-50/60',
-    warn: 'border-amber-300 bg-amber-50/60',
-    good: 'border-emerald-200',
+    bad: 'border-destructive/40',
+    warn: 'border-warning/50',
+    good: 'border-border',
     neutral: 'border-border',
   };
   return (
@@ -131,10 +131,15 @@ export function Figures({ figures }: { figures: FigureVM[] }) {
           );
         const body = (
           <>
-            <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+            <span className="flex items-center gap-1 pr-6 text-xs font-medium uppercase tracking-wide text-muted-foreground">
               {f.label}
             </span>
-            <span className="mt-1 block font-sans text-2xl font-semibold tabular-nums tracking-tight">
+            <span
+              className={cx(
+                'mt-1.5 block font-sans text-xl font-semibold tabular-nums tracking-tight sm:text-2xl',
+                f.tone === 'bad' && 'text-destructive',
+              )}
+            >
               {value}
             </span>
           </>
@@ -143,7 +148,7 @@ export function Figures({ figures }: { figures: FigureVM[] }) {
           <div
             key={f.label}
             className={cx(
-              'relative rounded-xl border bg-card p-4 shadow-soft transition-colors',
+              'relative min-w-0 rounded-xl border bg-card p-3 shadow-soft transition-colors sm:p-4',
               TONE[f.tone ?? 'neutral'],
               f.href && 'focus-within:ring-2 focus-within:ring-ring hover:border-foreground/40',
             )}

@@ -185,6 +185,21 @@ worker.
   the worker and removes `tally-cloud-user` (kept if _Cancel_ keeps unsaved books). `ForgetCloudCopy` does the same
   once when the `accounts` permission is lost.
 
+**Activity events.** Besides record changes, cloud mode logs what the accountant did to `tally_events` through the
+`tally_log_event` RPC (migration 0013; `lib/insights/events.ts`), for the owner's `/admin/insights` → Activity. The
+screens call `components/tally/core/events.ts` (`useTallyEvents()` in a component, `tallyEvent(app, …)` elsewhere):
+fire-and-forget, nothing in local mode, a failed log is swallowed. Events and where they fire: `open` (TallyApp
+mount, once per page load: screen size class, offline app), `signout` (Gateway → Quit: unsynced count),
+`company.load` / `company.select` / `company.shut` (core/app.tsx `openCompany` / `shutCompany`, so every path
+counts: company name), `print` / `pdf` / `export` / `share.email` / `share.whatsapp` (utilities/GlobalUtilityKeys.tsx
+and the voucher Print Preview: report title or voucher kind, number and date, format, row count — never party names
+or amounts), `import.xml` / `import.excel` (utilities/ImportExport.tsx: file name, counts), `backup` / `restore` /
+`repair` (utilities/DataScreens.tsx; a JSON data import logs `restore`), `sync.conflict` (company/SyncConflicts.tsx:
+kind, Keep Mine / Keep Theirs), `security.change` (security/Users, Roles, Vault, CompanySecurity: what changed, user
+and role names only), `heartbeat` (shell/CloudSync.tsx AutoSave, every 10 min while the tab is visible: unsynced
+count, online). Dev and test builds keep the last 50 on `window.__tally.events`; the harness stores them at
+`/__cloud/<ns>/events` (`tests/e2e/tally/events.spec.ts`). Split Company (company-tools) does not log yet.
+
 ## 4. Tally XML import and export
 
 TallyPrime exchanges data as **XML (Data Interchange)**, and that is what this app reads and writes

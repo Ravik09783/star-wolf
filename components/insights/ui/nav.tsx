@@ -1,8 +1,8 @@
 'use client';
 
-import { ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cx } from './cx';
 
 export interface Crumb {
@@ -52,7 +52,8 @@ export interface TabItem {
 
 /**
  * Tabs — link tabs (the tab lives in the URL as ?tab=, so Back and shared links keep it).
- * On phones the strip scrolls sideways and the active tab is scrolled into view (the page never jumps);
+ * When the tabs do not fit, the strip scrolls sideways: the active tab is scrolled into view (the page never jumps)
+ * and a faded edge with an arrow shows there are more tabs (click it to scroll; keyboard users Tab through).
  * `wrap` lets the tabs wrap onto a second line instead. Props: tabs, active (id), ariaLabel, className?, wrap?.
  */
 export function Tabs({
@@ -79,46 +80,89 @@ export function Tabs({
     const e = el.getBoundingClientRect();
     if (e.left < n.left || e.right > n.right) nav.scrollLeft += e.left - n.left - (n.width - e.width) / 2;
   }, [active, wrap]);
+  const [edge, setEdge] = useState({ left: false, right: false });
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav || wrap) return;
+    const update = () =>
+      setEdge({
+        left: nav.scrollLeft > 2,
+        right: nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 2,
+      });
+    update();
+    nav.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      nav.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [wrap, tabs.length]);
+  const nudge = (dir: 1 | -1) =>
+    navRef.current?.scrollBy({ left: dir * navRef.current.clientWidth * 0.6, behavior: 'smooth' });
+  const edgeCls =
+    'absolute inset-y-0 flex w-10 items-center text-muted-foreground hover:text-foreground from-background via-background/90 to-transparent';
   return (
-    <nav
-      ref={navRef}
-      aria-label={ariaLabel}
-      className={cx('-mx-1 px-1 print:hidden', wrap ? '' : 'overflow-x-auto', className)}
-    >
-      <ul className={cx('flex items-center gap-1 border-b border-border', wrap ? 'flex-wrap' : 'min-w-max')}>
-        {tabs
-          .filter((t) => !t.hidden)
-          .map((t) => {
-            const on = t.id === active;
-            return (
-              <li key={t.id}>
-                <Link
-                  href={t.href}
-                  aria-current={on ? 'page' : undefined}
-                  className={cx(
-                    '-mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors',
-                    on
-                      ? 'border-brand text-foreground'
-                      : 'border-transparent text-muted-foreground hover:border-border hover:text-foreground',
-                  )}
-                >
-                  {t.label}
-                  {t.count !== undefined && t.count !== null ? (
-                    <span
-                      className={cx(
-                        'rounded-full px-1.5 text-xs tabular-nums',
-                        on ? 'bg-brand-soft text-brand-strong' : 'bg-secondary text-muted-foreground',
-                      )}
-                    >
-                      {t.count}
-                    </span>
-                  ) : null}
-                </Link>
-              </li>
-            );
-          })}
-      </ul>
-    </nav>
+    <div className={cx('relative print:hidden', className)}>
+      <nav ref={navRef} aria-label={ariaLabel} className={cx('-mx-1 px-1', wrap ? '' : 'overflow-x-auto')}>
+        <ul
+          className={cx('flex items-center gap-1 border-b border-border', wrap ? 'flex-wrap' : 'min-w-max')}
+        >
+          {tabs
+            .filter((t) => !t.hidden)
+            .map((t) => {
+              const on = t.id === active;
+              return (
+                <li key={t.id}>
+                  <Link
+                    href={t.href}
+                    aria-current={on ? 'page' : undefined}
+                    className={cx(
+                      '-mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors',
+                      on
+                        ? 'border-brand text-foreground'
+                        : 'border-transparent text-muted-foreground hover:border-border hover:text-foreground',
+                    )}
+                  >
+                    {t.label}
+                    {t.count !== undefined && t.count !== null ? (
+                      <span
+                        className={cx(
+                          'rounded-full px-1.5 text-xs tabular-nums',
+                          on ? 'bg-brand-soft text-brand-strong' : 'bg-secondary text-muted-foreground',
+                        )}
+                      >
+                        {t.count}
+                      </span>
+                    ) : null}
+                  </Link>
+                </li>
+              );
+            })}
+        </ul>
+      </nav>
+      {edge.left ? (
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-hidden="true"
+          onClick={() => nudge(-1)}
+          className={cx(edgeCls, 'left-0 justify-start bg-gradient-to-r')}
+        >
+          <ChevronLeft className="size-4" />
+        </button>
+      ) : null}
+      {edge.right ? (
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-hidden="true"
+          onClick={() => nudge(1)}
+          className={cx(edgeCls, 'right-0 justify-end bg-gradient-to-l')}
+        >
+          <ChevronRight className="size-4" />
+        </button>
+      ) : null}
+    </div>
   );
 }
 

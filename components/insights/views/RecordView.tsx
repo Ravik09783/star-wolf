@@ -71,7 +71,9 @@ function WhoCard({ vm }: { vm: RecordVM }) {
           <dd className="mt-1 text-sm">
             {vm.versions ? (
               <TextLink href={historyHref}>
-                {num(vm.versions)} {vm.versions === 1 ? 'version' : 'versions'} — see what changed
+                {vm.versions === 1
+                  ? '1 version — see its history'
+                  : `${num(vm.versions)} versions — see what changed`}
               </TextLink>
             ) : (
               <span className="text-muted-foreground">No history yet</span>

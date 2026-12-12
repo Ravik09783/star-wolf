@@ -5,7 +5,7 @@ One line per source file: name, line count (L), header-comment summary, exported
 files you need (with offset/limit for files over ~400 lines).
 
 Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.mjs`.
-1278 files. Skipped: public/, tests/fixtures/, generated types/database.ts.
+1282 files. Skipped: public/, tests/fixtures/, generated types/database.ts.
 
 ## .claude/hooks/
 
@@ -922,7 +922,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `AgeingBars.tsx` 136L — AgeingBars — how late the money is: one stacked bar per party (and a total bar), split 0–30 / 31–60 / 61–90 / 90+ days in one blue ramp (… — exports: AGEING_LABELS, AgeingBars
 - `BarsPlot.tsx` 222L — The part of recharts' tooltip props the custom tooltip reads (any value / name types). — exports: BarsPlot
 - `ChartFrame.tsx` 239L — LazyChart — Suspense boundary with a skeleton the size of the plot (charts load after the page). — exports: LazyChart, ChartFrame
-- `Heatmap.tsx` 131L — Default rows: weeks start on Monday. — exports: HEAT_ROWS_MON, HEAT_ROWS_SUN, Heatmap
+- `Heatmap.tsx` 132L — Default rows: weeks start on Monday. — exports: HEAT_ROWS_MON, HEAT_ROWS_SUN, Heatmap
 - `RankedBars.tsx` 98L — RankedBars — "top 10" as horizontal bars, largest first, one hue (one measure). — exports: RankedBars
 - `Sparkline.tsx` 62L — Sparkline — a tiny trend line (pure SVG, no library) for KPI tiles: the line in a quiet grey, the latest point in the accent. — exports: Sparkline
 - `TrendChart.tsx` 134L — TrendChart — values over time as lines (or soft areas): hover for exact ₹ of every series, click a point to open its list, legend toggles… — exports: TrendChart, BarsChart
@@ -933,14 +933,14 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 ## components/insights/ui/
 
 - `Card.tsx` 58L — Card — the white panel every insights block sits in. — exports: Card
-- `DataList.tsx` 450L — Rendered cell. — exports: DataList
+- `DataList.tsx` 458L — Rendered cell. — exports: DataList
 - `DiffView.tsx` 181L — A changed field; a missing / null / empty value shows as "—". — exports: DiffView
 - `FlagItem.tsx` 349L — Why it matters (one or two sentences). — exports: FlagReviewForm, FlagItem, FlagList
 - `InfoTip.tsx` 92L — InfoTip — the ⓘ "What does this mean?" tip: one simple sentence on hover, focus or tap. — exports: InfoTip
 - `Money.tsx` 72L — Money — ₹ in Indian style. — exports: Money
 - `RecordDetail.tsx` 119L — The universal record tabs, in this order. — exports: RECORD_TABS, RECORD_TAB_LABELS, RecordDetail
-- `Shell.tsx` 135L — Shell — the frame of every insights page: the side rail of the owner's questions (≥1280px; a "Sections" menu below that), a sticky toolba… — exports: Shell
-- `Timeline.tsx` 161L — History op or event name (create, alter, delete, cancel, print, export …). — exports: Timeline
+- `Shell.tsx` 128L — Shell — the frame of every insights page: the side rail of the owner's questions (≥1280px; a "Sections" menu below that), a sticky toolba… — exports: Shell
+- `Timeline.tsx` 163L — History op or event name (create, alter, delete, cancel, print, export …). — exports: Timeline
 - `When.tsx` 43L — When — a date ("3 Dec 2026 (Thu)") or a timestamp ("3 Dec 2026 (Thu), 6:42 pm"), India time, with the relative time ("2 hours ago", "yest… — exports: When
 - `WidgetBoard.tsx` 267L — Columns it spans on wide screens: 1, 2 or 3 (full width). — exports: WidgetBoard
 - `chart-theme.ts` 128L — Chart theme for /admin/insights — the ONE place chart colours, number formats and axis rules live. — exports: SERIES_COLORS, ORDINAL_BLUE, SEQUENTIAL_BLUE, CHART, seriesColor, tickINR, formatTick, niceScale, +2
@@ -950,7 +950,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `feedback.tsx` 114L — EmptyState — says WHY a list is empty and WHAT to do. — exports: EmptyState, Skeleton, SkeletonCard, SkeletonRows, Notice
 - `icons.tsx` 47L — Icons of the insights sections (lib/insights/pages.ts → InsightsIcon). — exports: INSIGHTS_ICONS, SectionIcon
 - `index.ts` 65L — Insights design system — one import for every page view: import { Shell, Card, StatTile, DataList, TrendChart } from '@/components/insigh… — exports: cx, useNavigate, registerExport, exportTables, hasExports, INSIGHTS_ICONS, SectionIcon, Card, +39
-- `nav.tsx` 181L — Breadcrumbs — "Insights › Sales and bills › Sales bill 45". — exports: Breadcrumbs, Tabs, FilterChips
+- `nav.tsx` 220L — Breadcrumbs — "Insights › Sales and bills › Sales bill 45". — exports: Breadcrumbs, Tabs, FilterChips
 - `navigate.ts` 22L — Go to an insights URL: Next router in the app, a full page load in the harness. — exports: useNavigate
 - `tiles.tsx` 294L — StatTile — a question tile on the Insights home: the owner's question, ONE big answer, one sentence and "See details →". — exports: StatTile, KpiTile, ProgressBar, Sentence
 - `toolbar.tsx` 494L — Popover — a button that opens a panel under it; closes on outside click and Escape. — exports: Popover, SearchBar, CompanyPicker, PeriodPicker, NavEntry, SectionsMenu, ExportMenu, PrintButton, +1
@@ -958,25 +958,25 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 ## components/insights/views/
 
 - `ActivityView.tsx` 158L — Activity & audit (section H): who did what in Tally, when, and what changed — timeline with inline before→after, people, recycle bin, oth… — exports: ActivityView
-- `FlagsView.tsx` 263L — The server action (or the harness stand-in) that stores a review in `insights_flag_reviews`. — exports: FlagsView
+- `FlagsView.tsx` 266L — The server action (or the harness stand-in) that stores a review in `insights_flag_reviews`. — exports: FlagsView
 - `GlanceWidget.tsx` 134L — "Accounts at a glance" — the owner's four numbers and the serious problems in the books, shown on the admin dashboard (/admin) for staff… — exports: GlanceWidget, GlanceSkeleton
 - `HelpView.tsx` 186L — Help (/admin/insights/help): "What do these words mean?" — accounting words in one line each, every type of entry, every red-flag rule wi… — exports: HelpView
 - `HomeView.tsx` 159L — /admin/insights — the owner's home: serious red flags pinned on top, then a customisable dashboard (WidgetBoard) of the KPI strip, the te… — exports: HomeView
-- `MoneyView.tsx` 750L — /admin/insights/money — "How much money do I have?": cash and bank now, money in and out by kind and party, the cash / bank book in sente… — exports: MoneyView
+- `MoneyView.tsx` 756L — /admin/insights/money — "How much money do I have?": cash and bank now, money in and out by kind and party, the cash / bank book in sente… — exports: MoneyView
 - `ProfitView.tsx` 274L — /admin/insights/profit — "Am I making a profit?": the Profit & Loss in plain steps (what you sold, what it cost, what you spent, what is… — exports: ProfitView
 - `PurchasesView.tsx` 202L — Purchases and bills to pay (/admin/insights/purchases): "Whom do I have to pay?" — supplier bills still to pay (overdue, this week, later… — exports: PurchasesView
-- `RecordView.tsx` 190L — RecordView — the universal record page (/admin/insights/record/<id>): any bill, payment, party, item or employee in one layout. — exports: RecordView
+- `RecordView.tsx` 192L — RecordView — the universal record page (/admin/insights/record/<id>): any bill, payment, party, item or employee in one layout. — exports: RecordView
 - `SalesView.tsx` 927L — Sales and bills (/admin/insights/sales): every sales bill with who has paid, customers and late payers, products, categories, months, sta… — exports: SalesView, partyColumns, orderColumns
 - `SearchView.tsx` 221L — Find anything (/admin/insights/search?q=): a bill number, party, amount, item, note or change. — exports: SearchView
-- `StatementView.tsx` 252L — Customer / supplier statement in plain words (/admin/insights/sales/statement/<id>): opening balance, every bill and payment with the run… — exports: StatementView
-- `StockView.tsx` 173L — /admin/insights/stock — "What stock do I have, and what is running out?": stock value by group, items below their reorder level or below… — exports: StockView
+- `StatementView.tsx` 247L — Customer / supplier statement in plain words (/admin/insights/sales/statement/<id>): opening balance, every bill and payment with the run… — exports: StatementView
+- `StockView.tsx` 188L — /admin/insights/stock — "What stock do I have, and what is running out?": stock value by group, items below their reorder level or below… — exports: StockView
 - `TaxesView.tsx` 437L — /admin/insights/taxes — "What tax do I owe, and when?": what is due next, GST month by month (collected, claimable, payable, filed or not… — exports: TaxesView
 - `Unavailable.tsx` 15L — Shown instead of a page when the books cannot be loaded (no cloud company yet, database down…). — exports: Unavailable
 
 ## components/insights/views/activity/
 
 - `panels.tsx` 846L — weekday 0 = Sunday (builder) → the kit's 0 = Monday rows. — exports: PeoplePanel, DeletedPanel, SessionsPanel, DatesPanel, ClosedPanel, MastersPanel, NumberingPanel, SecurityPanel, +2
-- `shared.tsx` 231L — DiffVM (nulls) → the kit's DiffData (optional strings). — exports: toDiffData, changeItem, eventItem, PagedTimeline, Figures, Sentences, TextFilter, ChipRow
+- `shared.tsx` 236L — DiffVM (nulls) → the kit's DiffData (optional strings). — exports: toDiffData, changeItem, eventItem, PagedTimeline, Figures, Sentences, TextFilter, ChipRow
 
 ## components/insights/views/b/
 
@@ -986,7 +986,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 
 - `charts.tsx` 182L — Draws a builder ChartVM (lib/insights/analytics/trends) with the kit charts: lines / areas → TrendChart, columns → BarsChart, ranked bars… — exports: formatOf, toKit, ChartCard
 - `common.tsx` 185L — Small pieces shared by the money / profit / taxes / stock views: figures row, tabs, chips, links. — exports: linkCls, A, Figures, PageTabs, Chips, Truncated, Sentences, Pill
-- `widgets.tsx` 777L — The widgets of the insights dashboard (components/insights/views/HomeView.tsx). — exports: KpiStrip, QuestionTiles, PinnedFlags, FlagsCard, SentencesCard, PeriodsCard, MarginsCard, RunwayCard, +7
+- `widgets.tsx` 788L — The widgets of the insights dashboard (components/insights/views/HomeView.tsx). — exports: KpiStrip, QuestionTiles, PinnedFlags, FlagsCard, SentencesCard, PeriodsCard, MarginsCard, RunwayCard, +7
 
 ## components/insights/views/record/
 
@@ -1066,8 +1066,8 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 
 ## components/tally/core/
 
-- `app.tsx` 716L — App-wide context for the Tally UI: the store, sync engine, selected company, current date / period, dialogs and the screen stack (navigat… — exports: useTally, useStoreVersion, useBooks, useMaybeBooks, useList, useNav, ScreenInstanceContext, useScreen, +16
-- `events.ts` 108L — Activity events for the owner's Insights pages (/admin/insights → Activity): what the accountant did beyond record changes — opened Tally… — exports: RECENT_EVENTS_MAX, recentTallyEvents, configureTallyEvents, tallyEvent, useTallyEvents, screenSizeClass, isOfflineApp, voucherDetail
+- `app.tsx` 722L — App-wide context for the Tally UI: the store, sync engine, selected company, current date / period, dialogs and the screen stack (navigat… — exports: useTally, useStoreVersion, useBooks, useMaybeBooks, useList, useNav, ScreenInstanceContext, useScreen, +16
+- `events.ts` 112L — Activity events for the owner's Insights pages (/admin/insights → Activity): what the accountant did beyond record changes — opened Tally… — exports: RECENT_EVENTS_MAX, recentTallyEvents, configureTallyEvents, tallyEvent, useTallyEvents, screenSizeClass, isOfflineApp, voucherDetail
 - `export.tsx` 103L — CONTRACT: report screens register the table they show, so the utilities area can export it (Ctrl+E / Alt+E → Current), print it (Ctrl+P /… — exports: useReportExport, getExportFor, useVoucherExport, getVoucherFor
 - `keys.tsx` 238L — Keyboard core for the Tally UI. — exports: PRIORITY, comboOf, keyDispatcher, ScreenActiveContext, useKeys, KeyLayer
 - `screens.ts` 75L — Screen registry types.
@@ -1128,7 +1128,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 ## components/tally/screens/company/
 
 - `CompanyScreens.tsx` 746L — Company screens (UI spec §3.2–3.4): company.select Select Company (F3 / Alt+K → Select): "List of Companies" with type-to-filter, Create… — exports: companyNumber, CompanyCreate, CompanyAlter, CompanySelect, CompanyChange, CompanyShut
-- `SyncConflicts.tsx` 223L — "Changed on another computer" — shown automatically when a save (auto-save or Ctrl+S → sync.save) reports conflicts: rows this computer e… — exports: SyncConflicts
+- `SyncConflicts.tsx` 230L — "Changed on another computer" — shown automatically when a save (auto-save or Ctrl+S → sync.save) reports conflicts: rows this computer e… — exports: SyncConflicts
 - `index.ts` 37L — exports: screens, gotoEntries
 - `loadSample.ts` 57L — "Load Sample Company": adds the sample garment manufacturer (masters and ~300 vouchers up to today, see lib/tally/sample.ts) as a new com… — exports: sampleCompanyName, loadSampleCompany
 - `loaded.ts` 42L — Several companies loaded at once, as in TallyPrime: F3 Change Company: pick among the loaded companies (Select Company when only one is l… — exports: changeCompany, shutCompanyKey, shutLoadedCompany
@@ -1272,10 +1272,10 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 
 ## components/tally/screens/security/
 
-- `CompanySecurity.tsx` 186L — The "Security" block of Company Creation / Alteration (SPEC §3.3, right column): Security Set TallyVault Password to encrypt Company Data… — exports: initialSecurityDraft, securityDraftError, applySecurityDraft, CompanySecurityFields
-- `Roles.tsx` 510L — Alt+K → User Roles (TallyPrime "Security Levels"): security.roles Name of User Role + "List of User Roles" (Create, Owner, Data Entry, cu… — exports: UserRolePick, UserRoleForm
-- `Users.tsx` 420L — Alt+K → Users and Passwords (security.users): one editable table, like TallyPrime — User Role Name of User Password Repeat Password Owner… — exports: UsersAndPasswords
-- `Vault.tsx` 207L — Alt+K → TallyVault (security.vault): turn on, change or remove the TallyVault password of the open company. — exports: TallyVaultScreen
+- `CompanySecurity.tsx` 196L — The "Security" block of Company Creation / Alteration (SPEC §3.3, right column): Security Set TallyVault Password to encrypt Company Data… — exports: initialSecurityDraft, securityDraftError, applySecurityDraft, CompanySecurityFields
+- `Roles.tsx` 521L — Alt+K → User Roles (TallyPrime "Security Levels"): security.roles Name of User Role + "List of User Roles" (Create, Owner, Data Entry, cu… — exports: UserRolePick, UserRoleForm
+- `Users.tsx` 436L — Alt+K → Users and Passwords (security.users): one editable table, like TallyPrime — User Role Name of User Password Repeat Password Owner… — exports: UsersAndPasswords
+- `Vault.tsx` 211L — Alt+K → TallyVault (security.vault): turn on, change or remove the TallyVault password of the open company. — exports: TallyVaultScreen
 - `backup.ts` 125L — TallyVault and Data → Backup / Restore (utilities/DataScreens calls these): sealBackup a vault company's records go into the backup encry… — exports: openVaultBackup, vaultRestored, openVaultBackupBytes, sealBackup
 - `index.ts` 66L — Area "security" (completion wave): Security Control and TallyVault. — exports: screens, gotoEntries, SecurityRuntime, changeUser, securityMenuItems, CompanySecurityFields, applySecurityDraft, initialSecurityDraft, +5
 - `ops.ts` 177L — Security Control / TallyVault operations on the open books (no React). — exports: MIN_PASSWORD, companyNo, lockedCompanyRows, companyLabel, passwordProblem, ensureRoles, administratorOf, roleOf, +6
@@ -1307,11 +1307,11 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 
 - `Banking.tsx` 1009L — Banking (Gateway → Banking): Bank Reconciliation, Cheque Printing (ChequePrint.tsx), Cheque Register, Post-Dated Summary, Deposit Slip, a… — exports: BankingMenu, BankSelect, BankReconciliation, ChequeRegister, PostDatedSummary, DepositSlip
 - `ChequePrint.tsx` 463L — Cheque printing (TallyPrime: Banking → Cheque Printing, and Print → Cheque on a Payment voucher). — exports: openChequePreview, ChequeFaceView, ChequePrinting
-- `DataScreens.tsx` 864L — Data (Alt+Y): Backup, Restore, Synchronisation status, Repair. — exports: DataBackup, DataRestore, DataSync, DataRepair
+- `DataScreens.tsx` 877L — Data (Alt+Y): Backup, Restore, Synchronisation status, Repair. — exports: DataBackup, DataRestore, DataSync, DataRepair
 - `ExcelImportFields.tsx` 201L — The Excel (.xlsx) part of Alt+O Import (ImportExport.tsx): per sheet "Import as" (what the sheet holds) and TallyPrime's "Map Columns" st… — exports: loadSavedMaps, rememberMaps, ExcelSheets, ExcelSummary
-- `GlobalUtilityKeys.tsx` 387L — App-wide utility keys, mounted once in the Shell: Ctrl+E Export the current report (Export screen: Excel .xlsx, PDF, CSV, JSON, XML, HTML… — exports: GlobalUtilityKeys, exportCurrent, printCurrent, shareCurrent
+- `GlobalUtilityKeys.tsx` 400L — App-wide utility keys, mounted once in the Shell: Ctrl+E Export the current report (Export screen: Excel .xlsx, PDF, CSV, JSON, XML, HTML… — exports: GlobalUtilityKeys, exportCurrent, printCurrent, shareCurrent
 - `Help.tsx` 241L — Help (F1): Keyboard Shortcuts and About. — exports: HelpShortcuts, HelpAbout, SHORTCUTS
-- `ImportExport.tsx` 1068L — Import (Alt+O) and Export (Alt+E) of masters and transactions: · Tally XML (files exported from TallyPrime / Tally.ERP 9 — "Open Tally Fi… — exports: importTitle, DataImport, exportTitle, DataExport
+- `ImportExport.tsx` 1105L — Import (Alt+O) and Export (Alt+E) of masters and transactions: · Tally XML (files exported from TallyPrime / Tally.ERP 9 — "Open Tally Fi… — exports: importTitle, DataImport, exportTitle, DataExport
 - `Settings.tsx` 251L — F11 Company Features and F12 Configuration (company-wide options). — exports: CompanyFeaturesScreen, ConfigureScreen
 - `VirtualTable.tsx` 212L — Windowed report table for long lists (bank lines, registers, pending changes): only the visible rows are rendered, so 20k+ lines scroll a… — exports: ROW_H, VirtualTable, gridTemplate, FootRow
 - `cloud.ts` 188L — Cloud-mode data utilities (no React, no DOM), used by DataScreens.tsx: · the Data Synchronisation list (conflicts + unsaved changes) · "I… — exports: recordName, timeText, syncRows, localBooksSummary, readLocalBooks, localBooksRecords, forgetLocalCompanies, RepairBlockedError, +1
@@ -1360,7 +1360,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `BillAllocation.tsx` 449L — "Bill-wise Details for : <ledger>" sub-screen (TallyPrime payment-billwise). — exports: BILL_TYPE_LABEL, parseDue, BillAllocationDialog
 - `CostAllocation.tsx` 290L — "Cost Allocations for : <ledger>" sub-screen. — exports: CostAllocationDialog
 - `PartyDetails.tsx` 415L — "Party Details" sub-screen of an invoice (TallyPrime: shown after the party is selected; Ctrl+I "More Details" brings it back): Dispatch… — exports: REGISTRATION_LABEL, defaultParty, PartyDetailsDialog
-- `PrintVoucher.tsx` 982L — Voucher printing: a print preview (modal) of · a GST Tax Invoice for Sales / Purchase / Credit Note / Debit Note, or · a voucher slip for… — exports: isInvoiceBase, stateCodeOf, PrintPreview, buildInvoice
+- `PrintVoucher.tsx` 993L — Voucher printing: a print preview (modal) of · a GST Tax Invoice for Sales / Purchase / Credit Note / Debit Note, or · a voucher slip for… — exports: isInvoiceBase, stateCodeOf, PrintPreview, buildInvoice
 - `UpiQr.tsx` 58L — UPI payment QR of a printed sales invoice / POS receipt (lib/tally/upi.ts): the QR as an SVG (one path, 4-module quiet zone, crisp edges)… — exports: UpiQr
 - `cells.tsx` 510L — Field cells for the voucher sub-screens (bill-wise, cost, bank, party details). — exports: PopupSelect, DrCrInput, OptionalDateInput, SubBar, SubScreen
 
@@ -1373,7 +1373,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 
 ## components/tally/shell/
 
-- `CloudSync.tsx` 241L — Cloud-mode pieces around the books (see components/tally/TallyApp.tsx): BootScreen before the books show: "Downloading… X of Y", offline… — exports: CLOUD_USER_KEY, rememberCloudUser, BootScreen, AutoSave, SignedOutNotice
+- `CloudSync.tsx` 243L — Cloud-mode pieces around the books (see components/tally/TallyApp.tsx): BootScreen before the books show: "Downloading… X of Y", offline… — exports: CLOUD_USER_KEY, rememberCloudUser, BootScreen, AutoSave, SignedOutNotice
 - `Shell.tsx` 1017L — The TallyPrime-style window (4.x–6.x chrome): ┌ header ─ brand ─ MANAGE: K:Company Y:Data Z:Exchange ─ [G:Go To] ─ O E M P F1 ─ ❐ ✕ ┐ ├ t… — exports: DEFAULT_BUTTONS, Shell, KeyCaption, layoutButtons
 
 ## components/tally/ui/
@@ -1630,18 +1630,18 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 ## lib/insights/
 
 - `bills.ts` 411L — The bill index: every sales / purchase bill and credit / debit note of the company — live ones from the books and deleted ones from the h… — exports: BILL_STATUS_WORDS, BILL_STATUS_HELP, movementsByBill, billIndex, billById, billCounts
-- `dataset.ts` 174L — Build a `Dataset` (one company's books + history + people) from plain rows. — exports: DEFAULT_SETTINGS, companiesOf, pickCompany, personFrom, rowsFromRecords, NoCompanyError, buildDataset, personName, +1
+- `dataset.ts` 179L — Build a `Dataset` (one company's books + history + people) from plain rows. — exports: DEFAULT_SETTINGS, companiesOf, pickCompany, personFrom, rowsFromRecords, NoCompanyError, buildDataset, personName, +1
 - `demo.ts` 1044L — Demo data for the owner pages (no Supabase keys, `?demo=1`, the e2e harness, unit tests): the Tally two-year sample company + realistic,… — exports: DEMO_RAMESH, DEMO_PRIYA, DEMO_OWNER, DEMO_PEOPLE, DEMO_LABEL, demoDataset, buildDemo
 - `events.ts` 120L — Tally events that are not record changes (opened Tally, printed, exported, backup, sync conflict resolved, device heartbeat …), saved to… — exports: EVENT_NAME_RE, MAX_DETAIL_KEYS, MAX_DETAIL_STRING, trimEventDetail, logTallyEvent
 - `format.ts` 190L — Plain-language formatting for the owner pages: ₹ in Indian style (₹4.2 lakh, ₹1.35 crore), dates as "3 Dec 2026 (Thu)", times in India ti… — exports: inr, inrShort, inrSigned, num, pct, change, weekdayOf, day, +13
-- `frame.ts` 191L — The page frame every insights page shares (side rail, header with search / company / period pickers, breadcrumbs, "last updated", notices). — exports: STALE_HOURS, buildFrame
+- `frame.ts` 197L — The page frame every insights page shares (side rail, header with search / company / period pickers, breadcrumbs, "last updated", notices). — exports: STALE_HOURS, buildFrame
 - `history.ts` 597L — Version history of Tally records, from `tally_record_history` (server-written on every save): · deriveOp — the op rule the database trigg… — exports: deriveOp, OP_LABELS, KIND_WORDS, NOISE_KINDS, displayOp, currentData, versionsOf, createdInfo, +7
-- `ledgers.ts` 331L — What each Tally ledger and voucher IS, in the owner's words. — exports: classify, ledgerName, isParty, partyOf, BASE_WORDS, BASE_HELP, baseOf, voucherLabel, +9
-- `pages.ts` 184L — Page / nav registry of /admin/insights. — exports: INSIGHTS_BASE, INSIGHTS_PAGES, pageById, recordHref
-- `periods.ts` 220L — Periods of the shared period picker (Today / This week / This month / This FY / Last FY / Custom) and the comparison periods every number… — exports: PERIOD_KEYS, PERIOD_LABELS, monthStart, monthEnd, shiftMonths, shiftYears, fyStartOf, fyEndOf, +8
-- `query.ts` 111L — The shared URL state of every insights page: company, period (+ custom from/to), tab, search text, page number, sort and page-specific fi… — exports: SHARED_KEYS, toSearchParams, parseQuery, sharedParams, hrefWith, selfHref
+- `ledgers.ts` 336L — What each Tally ledger and voucher IS, in the owner's words. — exports: classify, ledgerName, isParty, partyOf, BASE_WORDS, BASE_HELP, baseOf, voucherLabel, +9
+- `pages.ts` 188L — Page / nav registry of /admin/insights. — exports: INSIGHTS_BASE, INSIGHTS_PAGES, pageById, recordHref
+- `periods.ts` 228L — Periods of the shared period picker (Today / This week / This month / This FY / Last FY / Custom) and the comparison periods every number… — exports: PERIOD_KEYS, PERIOD_LABELS, monthStart, monthEnd, shiftMonths, shiftYears, fyStartOf, fyEndOf, +8
+- `query.ts` 116L — The shared URL state of every insights page: company, period (+ custom from/to), tab, search text, page number, sort and page-specific fi… — exports: SHARED_KEYS, toSearchParams, parseQuery, sharedParams, hrefWith, selfHref
 - `sentences.ts` 133L — The shared plain-language sentence builder. — exports: billRefText, voucherSentence, enteredBy, fullSentence
-- `types.ts` 181L — Owner insights (/admin/insights) — shared data types.
+- `types.ts` 173L — Owner insights (/admin/insights) — shared data types.
 
 ## lib/insights/flags/
 
@@ -1698,7 +1698,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `actions.ts` 217L — Mark a red flag "Checked – OK" or "Needs action", with a note. — exports: saveFlagReviewAction, clearFlagReviewAction, saveInsightsSettingsAction, saveInsightsTargetsAction, saveDashboardLayoutAction
 - `layout.ts` 44L — The owner's saved dashboard layout (insights_settings key `layout.<user id>`): widget order, hidden widgets and the chosen preset. — exports: parseLayout, loadDashboardLayout
 - `load.ts` 448L — Server loader for the owner pages: reads the cloud copy of the books Tally saves (`tally_records`), its history (`tally_record_history`),… — exports: mapHistoryRow, mapEventRow, mapReviewRow, mapSettings, mapPeople, defaultHistorySince, loadInsights, loadErrorText
-- `page.ts` 52L — Shared start of every /admin/insights page: permission check (`insights`), load the books (cloud, or demo when Supabase is not configured… — exports: insightsPage
+- `page.ts` 53L — Shared start of every /admin/insights page: permission check (`insights`), load the books (cloud, or demo when Supabase is not configured… — exports: insightsPage
 
 ## lib/insights/views/
 
@@ -1707,13 +1707,13 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `glance.ts` 128L — "Business at a glance" widget for the /admin dashboard: four numbers and the serious red flags, each linking into /admin/insights. — exports: buildGlanceVM
 - `help.ts` 237L — "Help — what these words mean": accounting words in one plain line each, what each kind of Tally entry is, and every red-flag rule with w… — exports: GLOSSARY, buildHelpVM
 - `home.ts` 1405L — Dashboard ("How is my business doing?"): question tiles, KPI strip with sparklines and comparisons, period table, margins, cash runway, a… — exports: buildHomeVM, lowStockCount
-- `money.ts` 779L — Money ("How much money do I have?"): where money came from and went, each cash / bank book, the 90-day forecast, bank reconciliation, che… — exports: MONEY_TABS, DEFAULT_LARGE, buildMoneyVM
+- `money.ts` 783L — Money ("How much money do I have?"): where money came from and went, each cash / bank book, the 90-day forecast, bank reconciliation, che… — exports: MONEY_TABS, DEFAULT_LARGE, buildMoneyVM
 - `parts.ts` 123L — Small view-model parts shared by the sales, purchases, record, activity, flags and search view models: figures, chips, tabs, people and d… — exports: personVM, diffVM, LIST_CAP, capped, matches
 - `profit.ts` 378L — Profit ("Am I making a profit?"): Tally's Profit & Loss A/c told in plain words, step by step, with margins, the previous period and the… — exports: buildProfitVM
 - `purchases.ts` 269L — Purchases and bills to pay (basic section D): supplier bills with what is due when (overdue / this week / later), suppliers with what you… — exports: PURCHASE_TABS, dueRows, buildPurchasesVM
 - `record.ts` 1426L — The universal record detail (/admin/insights/record/<id>): ONE layout for a bill, payment, any entry, a party or other ledger, a stock it… — exports: RECORD_TABS, eventWord, deviceOf, detailText, buildRecordVM, printVM
 - `sales.ts` 1209L — Sales and bills (section C): every sales bill with its payment status, customers and who is late, products / categories / months / states… — exports: SALES_TABS, billRowVM, partyAgeing, lastPayment, partyRowVM, receivedFromCustomers, invoiceStatusChips, statusFilter, +6
-- `search.ts` 257L — Global search (basic section L): one box finds bills and entries (number, supplier bill no., note, party, amount — "45000", "45,000" or "… — exports: SEARCH_LIMIT, highlight, buildSearchVM
+- `search.ts` 265L — Global search (basic section L): one box finds bills and entries (number, supplier bill no., note, party, amount — "45000", "45,000" or "… — exports: SEARCH_LIMIT, highlight, buildSearchVM
 - `stock.ts` 271L — Stock ("What's in stock?"): every item with quantity on hand, value, rate, low / negative badges and its last movement, as on the end of… — exports: buildStockVM
 - `taxes.ts` 411L — Taxes ("What tax do I have to pay, and by when?"): what is due next, GST month by month (collected, claimable, to pay, returns filed and… — exports: TAX_TABS, buildTaxesVM
 
@@ -2016,12 +2016,15 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `company.spec.ts` 387L — Company screens: create / alter / select / shut / delete from the keyboard, persistence in IndexedDB, live updates between tabs, the samp…
 - `credit-cheque.spec.ts` 377L — Credit limits, cheque printing and reminder letters (TallyPrime behaviour): · F12 "Use credit limits" shows "Credit limit" on a Sundry De…
 - `edit-log.spec.ts` 238L — Edit Log (screens/edit-log + lib/tally/store/edit-log.ts), driven from the keyboard on the harness: F11 "Enable Edit Log" → alter a vouch…
+- `events.spec.ts` 141L — Activity events for the owner's Insights pages (components/tally/core/events.ts).
 - `excel-import.spec.ts` 238L — Import from Excel (.xlsx): Alt+O → Transactions → Excel.
 - `export-tools.spec.ts` 466L — export-tools: Ctrl+E Export (Excel .xlsx / PDF … downloaded and parsed here), Ctrl+P Print screen (Save as PDF), Alt+E → Others (multi-re…
 - `forex.spec.ts` 371L — forex: TallyPrime multi-currency — Rates of Exchange, a USD customer, an export invoice in dollars, a receipt at another rate (the Forex…
 - `gst-composition.spec.ts` 264L — GST composition scheme end-to-end on the sample company (keyboard first): a regular company → CMP-08 / GSTR-4 say so; the GST Reports men…
 - `gst-filing.spec.ts` 413L — GST return filing end-to-end on the sample company (keyboard first): Go To "GST Returns – Export JSON" → Alt+F2 April → sections → Ctrl+J…
 - `help.spec.ts` 154L — Help (F1): Keyboard Shortcuts filter and explain each key (Enter / click / Alt+F1), start with "Keys on this screen" for the screen they…
+- `insights-findability.spec.ts` 256L — Owner pages (/admin/insights) findability: every everyday owner question is answered from the start page in at most 3 clicks, or with ONE…
+- `insights.spec.ts` 378L — Owner pages (/admin/insights) on the demo books: the numbers match the accounting engine, a bill's detail and history, the activity timel…
 - `inventory-vouchers.spec.ts` 576L — Inventory vouchers (Stock Journal, Delivery Note, Physical Stock, orders) — entered with the keyboard only, like TallyPrime.
 - `invoice-qr-lut.spec.ts` 301L — Invoice UPI payment QR and export under LUT / bond (lib/tally/upi.ts, lib/tally/engine/lut.ts): · Company Alteration: UPI ID (validated)…
 - `job-work.spec.ts` 353L — Job Work (TallyPrime Job Order Processing) — the garment flow, keyboard only: F11 Enable Job Order Processing → Job Work Out Order to "St…
@@ -2052,15 +2055,15 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 
 ## tests/e2e/tally/harness/
 
-- `entry.tsx` 41L — Fast test harness for /admin/tally: the same TallyApp + CSS as app/[locale]/(tally)/admin/tally/{layout,page}.tsx, bundled by esbuild ins…
-- `fake-cloud.mjs` 97L — A fake cloud for the e2e harness: the same rules as `tally_push` / `tally_records` (one global seq, base_seq conflict check, tombstones),… — exports: handleCloud
-- `fake-remote.ts` 28L — Browser side of the harness's fake cloud (harness/fake-cloud.mjs): a TallyRemote that talks to serve.mjs over fetch, so two browser conte… — exports: fakeRemote
+- `entry.tsx` 44L — Fast test harness for /admin/tally: the same TallyApp + CSS as app/[locale]/(tally)/admin/tally/{layout,page}.tsx, bundled by esbuild ins…
+- `fake-cloud.mjs` 107L — A fake cloud for the e2e harness: the same rules as `tally_push` / `tally_records` (one global seq, base_seq conflict check, tombstones),… — exports: handleCloud
+- `fake-remote.ts` 50L — Browser side of the harness's fake cloud (harness/fake-cloud.mjs): a TallyRemote that talks to serve.mjs over fetch, so two browser conte… — exports: fakeRemote, fakeEventRpc
 - `insights-entry.tsx` 18L — Owner insights in the esbuild harness (/admin/insights*): renders renderInsightsRoute(url) the way the admin layout would (same <main> wi…
 - `insights-kit.tsx` 992L — /admin/insights/__kit — every insights UI component with realistic sample data (harness only). — exports: InsightsKit
 - `insights-routes-a.tsx` 43L — Harness routes for the home, money, profit, taxes and stock pages (VIEWS-A). — exports: routesA
 - `insights-routes-b.tsx` 39L — Harness routes of insights page group B: sales (+ customer statement), purchases, the universal record detail, search and help (see insig… — exports: routesB
 - `insights-routes-c.tsx` 27L — Harness routes of insights page group C: activity and red flags (see insights-routes.tsx). — exports: routesC
-- `insights-routes-check.ts` 174L — Test hook for tests/e2e/tally/insights*.spec.ts: `window.__insightsCheck()` returns numbers computed straight from the Tally engine (not… — exports: insightsCheck
+- `insights-routes-check.ts` 202L — Test hook for tests/e2e/tally/insights*.spec.ts: `window.__insightsCheck()` returns numbers computed straight from the Tally engine (not… — exports: insightsCheck
 - `insights-routes.tsx` 54L — Harness router for /admin/insights*: the same view models and client views as the Next pages (app/[locale]/(admin)/admin/insights/**), co… — exports: fakeAction, renderInsightsRoute
 - `next-link-stub.tsx` 29L — `next/link` for the esbuild harness (no Next router): a plain <a>, so a click is a full page load of the harness route. — exports: Link
 - `next-navigation-stub.ts` 25L — `next/navigation` for the esbuild harness (no Next router). — exports: useRouter, usePathname, useSearchParams, redirect, notFound
@@ -2146,6 +2149,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `tally-credit-cheque.test.ts` 404L — Credit limits, cheque printing and reminder letters (pure logic + PDFs).
 - `tally-edit-log.test.ts` 427L — Edit Log (lib/tally/store/edit-log.ts): the audit trail kept by the store write hook.
 - `tally-engine.test.ts` 351L
+- `tally-events.test.ts` 136L — components/tally/core/events.ts: the activity-event helper the Tally screens call.
 - `tally-excel-import.test.ts` 426L — Import from Excel (.xlsx): the reader (lib/tally/import/xlsx-read.ts) round-trips workbooks written by tablesToXlsx; the planner finds ea…
 - `tally-export-tools.test.ts` 533L — export-tools: ZIP (CRC-32, STORE / DEFLATE), the .xlsx writer (every part well-formed, content types + relationships consistent, numbers…
 - `tally-forex.test.ts` 492L

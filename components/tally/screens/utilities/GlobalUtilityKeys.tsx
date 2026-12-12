@@ -30,6 +30,7 @@ import {
   type ExportTable,
   type VoucherExport,
 } from '../../core/export';
+import { tallyEvent, voucherDetail } from '../../core/events';
 import { PRIORITY, useKeys } from '../../core/keys';
 import { DialogFrame } from '../../ui/Dialog';
 import { ChoiceInput, TextInput, TForm, YesNoInput } from '../../ui/Form';
@@ -154,6 +155,7 @@ export async function exportCurrent(app: TallyApp, instance: number): Promise<vo
     });
     saveBytes(file.data, file.filename, file.mime);
     app.notify(`Exported "${file.filename}" to your Downloads folder.`, 'success');
+    tallyEvent(app, 'export', { report: final.title, format: choice.format, rows: final.rows.length });
   } catch (error) {
     failed(app, 'export the report', error);
   }
@@ -164,6 +166,7 @@ async function exportVoucher(app: TallyApp, v: VoucherExport): Promise<void> {
   try {
     saveBytes(await vouchersPdf(v.books, [v.voucher]), name, 'application/pdf');
     app.notify(`Exported "${name}" to your Downloads folder.`, 'success');
+    tallyEvent(app, 'export', { ...voucherDetail(v.books, v.voucher), format: 'pdf' });
   } catch (error) {
     failed(app, 'export the voucher', error);
   }
@@ -254,17 +257,20 @@ export async function printCurrent(app: TallyApp, instance: number): Promise<voi
     const voucher = voucherOf(instance);
     if (voucher) {
       const { printVoucher } = await import('../vouchers/extras');
-      printVoucher(app, voucher.books, voucher.voucher);
+      printVoucher(app, voucher.books, voucher.voucher); // the preview logs its own print / pdf events
       return;
     }
+    tallyEvent(app, 'print', { report: null, format: 'browser' });
     window.print();
     return;
   }
   const action = await app.openDialog<PrintAction>((close) => (
     <PrintDialog table={table} onDone={(r) => close(r)} />
   ));
-  if (action === 'print') printHtml(tableToPrintHtml(table, app.company?.data.name));
-  else if (action === 'pdf') await savePdf(app, table);
+  if (action === 'print') {
+    printHtml(tableToPrintHtml(table, app.company?.data.name));
+    tallyEvent(app, 'print', { report: table.title, format: 'browser', rows: table.rows.length });
+  } else if (action === 'pdf') await savePdf(app, table);
 }
 
 async function savePdf(app: TallyApp, table: ExportTable): Promise<void> {
@@ -276,6 +282,7 @@ async function savePdf(app: TallyApp, table: ExportTable): Promise<void> {
       'application/pdf',
     );
     app.notify(`Saved "${filename}" to your Downloads folder.`, 'success');
+    tallyEvent(app, 'pdf', { report: table.title, format: 'pdf', rows: table.rows.length });
   } catch (error) {
     failed(app, 'save the PDF', error);
   }
@@ -381,6 +388,12 @@ export async function shareCurrent(app: TallyApp, instance: number, channel: Sha
     failed(app, 'share the PDF', error);
     return;
   }
+  tallyEvent(app, channel === 'email' ? 'share.email' : 'share.whatsapp', {
+    ...(table
+      ? { report: table.title, rows: table.rows.length }
+      : voucherDetail(voucher!.books, voucher!.voucher)),
+    result,
+  });
   if (result === 'shared') app.notify('Shared.', 'success');
   else if (result === 'fallback') app.notify('The PDF was downloaded — attach it to the message.', 'info');
 }

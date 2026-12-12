@@ -77,15 +77,8 @@ export function Shell({
           <header className="mb-5 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
             <div className="min-w-0">
               <Breadcrumbs items={frame.breadcrumbs} className="print:hidden" />
-              {frame.headingInBody ? (
-                frame.source === 'demo' ? (
-                  <p className="mt-1.5">
-                    <span className="rounded-full border border-sky-200 bg-sky-50 px-2 text-xs font-semibold leading-6 text-sky-900">
-                      Demo data
-                    </span>
-                  </p>
-                ) : null
-              ) : (
+              {/* A record page titles itself in its card (the demo banner below still says "Demo data"). */}
+              {frame.headingInBody ? null : (
                 <h1 className="mt-1.5 flex flex-wrap items-center gap-2 font-sans text-2xl font-semibold tracking-tight">
                   {frame.title}
                   {frame.source === 'demo' ? (

@@ -449,7 +449,6 @@ export function partyColumns(
           : '—',
       sortValue: (r) => r.oldestOverdueDays,
       align: 'right',
-      mobile: late ? 'subtitle' : 'meta',
       info: 'Days since the oldest unpaid bill fell due.',
     },
     {
@@ -476,8 +475,9 @@ export function partyColumns(
     {
       key: 'statement',
       header: 'Statement',
-      cell: (r) => <TextLink href={r.statementHref}>Statement</TextLink>,
+      cell: (r) => <TextLink href={r.statementHref}>See statement</TextLink>,
       exportValue: () => '',
+      mobile: 'action',
     },
   ];
   if (!late) {
