@@ -12,20 +12,34 @@
  *   pfMonthly / ecrText / esiMonthly / esiMcRows / ptComputation / form24q / annualTax
  *   statLiability / STAT_PROVIDERS           pending PF / ESI / PT / income tax for Stat Payment
  *
- * Rules (FY 2025-26, re-checked; cited in tests/unit/tally-payroll-statutory.test.ts):
+ * Rules (re-checked for December 2026; cited in tests/unit/tally-payroll-statutory.test.ts and
+ * tests/unit/tally-tds-payroll-law-2026.test.ts). The law follows the wage month / FY:
+ *  · Wages: the four Labour Codes are in force from 21-Nov-2025. Under s.2(88) of the Code on
+ *    Social Security 2020 (= s.2(y) Code on Wages 2019) PF wages are basic + DA + retaining
+ *    allowance, plus the part of the excluded allowances (HRA, conveyance, overtime, commission
+ *    …) above 50% of all remuneration (codeWages).
  *  · EPF: employee 12% of EPF wages (A/c 1); employer 12% split into EPS 8.33% of wages
- *    capped at the ₹15,000 ceiling (A/c 10, max ₹1,250) and EPF = 12% − EPS (A/c 1);
- *    EDLI 0.5% of wages capped at ₹15,000 (A/c 21, max ₹75); admin charges 0.5% of EPF
- *    wages (A/c 2), minimum ₹500 a month per establishment; EDLI admin (A/c 22) nil since
- *    1-Apr-2017. Contributions are rounded to the nearest rupee. EPS stops at age 58.
+ *    capped at the wage ceiling (A/c 10) and EPF = 12% − EPS (A/c 1); EDLI 0.5% of wages
+ *    capped at the ceiling (A/c 21). Ceiling ₹15,000 up to 16-Sep-2026 (EPS max ₹1,250, EDLI
+ *    ₹75), ₹25,000 from 17-Sep-2026 (MoLE S.O. 5109(E) of 17-Sep-2026 under the Code on Social
+ *    Security; EPS max ₹2,083, EDLI ₹125); September 2026 is split 1–16 / 17–30 by days as
+ *    EPFO's FAQ directs, in one ECR (pfCappedWages). Admin charges 0.5% of EPF wages (A/c 2),
+ *    minimum ₹500 a month per establishment; EDLI admin (A/c 22) nil since 1-Apr-2017.
+ *    Contributions are rounded to the nearest rupee. EPS stops at age 58.
  *  · ESI: employees with gross wages up to ₹21,000 a month; employee 0.75%, employer 3.25%,
  *    each rounded up to the next rupee; no employee share when the average daily wage is
  *    ₹176 or less. Contribution periods Apr–Sep and Oct–Mar: an employee covered at the
  *    start of a period keeps contributing to its end even when his wages go above ₹21,000.
+ *    The ₹21,000 ceiling and the ₹176 daily wage are re-notified under the Code on Social
+ *    Security (S.O. 6339(E) / 6338(E)); ESI stays on gross wages (see esiContribution).
  *  · Professional Tax: monthly slabs of the state (Maharashtra ₹300 in February).
- *  · Income tax (section 192): new regime (115BAC) standard deduction ₹75,000, slabs
+ *  · Income tax (section 192; from 1-Apr-2026 section 392 of the Income-tax Act 2025, with
+ *    s.202 new regime, s.156 rebate): FY 2025-26 and tax year 2026-27 (Finance Act 2026 kept
+ *    the slabs) — new regime standard deduction ₹75,000, slabs
  *    0–4L nil, 4–8L 5%, 8–12L 10%, 12–16L 15%, 16–20L 20%, 20–24L 25%, above 30%; 87A
  *    rebate up to ₹60,000 when taxable income ≤ ₹12 lakh, with marginal relief above it.
+ *    FY 2024-25 / 2023-24 have their own new-regime slabs and ₹7 lakh / ₹25,000 rebate
+ *    (NEW_REGIME_BY_FY), chosen by the payroll's financial year.
  *    Old regime: standard deduction ₹50,000, slabs 0–2.5L nil (3L at 60+, 5L at 80+),
  *    –5L 5%, –10L 20%, above 30%; 80C ≤ ₹1.5 lakh, 80CCD(1B) ≤ ₹50,000; 87A ≤ ₹12,500
  *    up to ₹5 lakh. Surcharge 10/15/25% (old regime 37% above ₹5 crore) with marginal
@@ -212,7 +226,8 @@ export interface StatutoryConfig {
 export const PF_DEFAULTS: PfConfig = {
   establishmentCode: '',
   establishmentName: '',
-  wageCeiling: 15000,
+  // The statutory ceiling in force now; a statutory value follows the wage month (pfCappedWages).
+  wageCeiling: 25000,
   restrictToCeiling: true,
   eeRate: 12,
   erRate: 12,
@@ -392,14 +407,76 @@ export interface PfResult {
   edliAdmin: number;
 }
 
-/** One member's PF for a month from his PF wages (Basic + DA …). */
+/**
+ * Statutory EPF / EPS / EDLI wage ceiling by date: ₹15,000 from 1-Sep-2014 (G.S.R. 609(E));
+ * ₹25,000 from 17-Sep-2026 (MoLE S.O. 5109(E), 17-Sep-2026, Code on Social Security 2020).
+ */
+export const PF_CEILINGS: readonly { from: ISODate; ceiling: number }[] = [
+  { from: '2014-09-01', ceiling: 15000 },
+  { from: '2026-09-17', ceiling: 25000 },
+];
+
+/** The statutory ceiling in force on a date. */
+export function pfCeilingOn(date: ISODate): number {
+  let c = PF_CEILINGS[0]!.ceiling;
+  for (const p of PF_CEILINGS) if (date >= p.from) c = p.ceiling;
+  return c;
+}
+
+/**
+ * Wages up to the ceiling for a wage month. A company ceiling that is a statutory value
+ * (₹15,000 / ₹25,000) follows the law of the month; when the ceiling changed inside the month
+ * (September 2026) the wages are split by calendar days and each part is capped at its own
+ * ceiling — EPFO FAQ: 1–16 Sep at ₹15,000, 17–30 Sep at ₹25,000, one ECR. Any other
+ * company ceiling (or no month) is used as it is.
+ */
+export function pfCappedWages(wages: number, ceiling: number, month?: ISODate): number {
+  if (!month || !PF_CEILINGS.some((p) => p.ceiling === ceiling)) return Math.min(wages, ceiling);
+  const start = startOfMonth(month);
+  const end = endOfMonth(start);
+  const days = periodDays(start, end);
+  let capped = 0;
+  let from = start;
+  for (const p of PF_CEILINGS) {
+    if (p.from <= from || p.from > end) continue;
+    const part = periodDays(from, addDays(p.from, -1)) / days;
+    capped += Math.min(wages * part, pfCeilingOn(from) * part);
+    from = p.from;
+  }
+  const part = periodDays(from, end) / days;
+  capped += Math.min(wages * part, pfCeilingOn(from) * part);
+  return round2(capped);
+}
+
+/** Labour Codes (Code on Wages 2019, Code on Social Security 2020 …) in force from this date. */
+export const LABOUR_CODES_FROM: ISODate = '2025-11-21';
+
+/**
+ * PF wages under the Labour Codes: s.2(88) Code on Social Security 2020 (= s.2(y) Code on
+ * Wages 2019). `basis` is basic + DA + retaining allowance (the PF head's computation);
+ * when the excluded payments (HRA, conveyance, overtime, commission, bonus …) are more than
+ * 50% of all remuneration (`total`, the month's earnings), the excess is added back, i.e. the
+ * wages are at least half the remuneration. From 21-Nov-2025 (November 2025 pro rata by days);
+ * earlier months keep the EPF Act "basic wages".
+ */
+export function codeWages(basis: number, total: number, month: ISODate): number {
+  const b = Math.max(0, round2(basis));
+  const addBack = Math.max(0, round2(total / 2 - b));
+  const end = endOfMonth(startOfMonth(month));
+  if (!addBack || end < LABOUR_CODES_FROM) return b;
+  const start = startOfMonth(month);
+  const share = start >= LABOUR_CODES_FROM ? 1 : periodDays(LABOUR_CODES_FROM, end) / periodDays(start, end);
+  return round2(b + addBack * share);
+}
+
+/** One member's PF for a month from his PF wages (Basic + DA …); `month` applies the ceiling of that month. */
 export function pfContribution(
   pfWages: number,
   cfg: PfConfig = PF_DEFAULTS,
-  opts: { eps?: boolean } = {},
+  opts: { eps?: boolean; month?: ISODate } = {},
 ): PfResult {
   const wages = Math.max(0, round2(pfWages));
-  const capped = Math.min(wages, cfg.wageCeiling);
+  const capped = pfCappedWages(wages, cfg.wageCeiling, opts.month);
   const epfWages = roundRupee(cfg.restrictToCeiling ? capped : wages);
   const epsOn = opts.eps ?? true;
   const epsWages = epsOn ? roundRupee(capped) : 0;
@@ -541,7 +618,10 @@ export interface TaxSlab {
   rate: number;
 }
 
-/** New regime (section 115BAC(1A)) from FY 2025-26. */
+/**
+ * New regime (section 115BAC(1A); s.202 of the Income-tax Act 2025 from tax year 2026-27) from
+ * FY 2025-26 (Finance Act 2025), unchanged for tax year 2026-27 by the Finance Act 2026.
+ */
 export const NEW_REGIME_SLABS: readonly TaxSlab[] = [
   { upTo: 400000, rate: 0 },
   { upTo: 800000, rate: 5 },
@@ -559,6 +639,68 @@ export function oldRegimeSlabs(age = 0): TaxSlab[] {
   if (basic < 500000) slabs.push({ upTo: 500000, rate: 5 });
   slabs.push({ upTo: 1000000, rate: 20 }, { upTo: null, rate: 30 });
   return slabs;
+}
+
+/** New-regime rules of a financial year (from = 1-Apr of the first year they apply to). */
+export interface NewRegimeRules {
+  from: ISODate;
+  slabs: readonly TaxSlab[];
+  standardDeduction: number;
+  rebateLimit: number;
+  rebateMax: number;
+}
+
+/**
+ * New regime by financial year, latest last: FY 2023-24 (Finance Act 2023: slabs 3/6/9/12/15
+ * lakh, standard deduction ₹50,000, rebate up to ₹7 lakh / ₹25,000 with marginal relief);
+ * FY 2024-25 (Finance (No. 2) Act 2024: slabs 3/7/10/12/15 lakh, standard deduction ₹75,000);
+ * FY 2025-26 on (Finance Act 2025: NEW_REGIME_SLABS, ₹12 lakh / ₹60,000 rebate).
+ */
+export const NEW_REGIME_BY_FY: readonly NewRegimeRules[] = [
+  {
+    from: '2023-04-01',
+    slabs: [
+      { upTo: 300000, rate: 0 },
+      { upTo: 600000, rate: 5 },
+      { upTo: 900000, rate: 10 },
+      { upTo: 1200000, rate: 15 },
+      { upTo: 1500000, rate: 20 },
+      { upTo: null, rate: 30 },
+    ],
+    standardDeduction: 50000,
+    rebateLimit: 700000,
+    rebateMax: 25000,
+  },
+  {
+    from: '2024-04-01',
+    slabs: [
+      { upTo: 300000, rate: 0 },
+      { upTo: 700000, rate: 5 },
+      { upTo: 1000000, rate: 10 },
+      { upTo: 1200000, rate: 15 },
+      { upTo: 1500000, rate: 20 },
+      { upTo: null, rate: 30 },
+    ],
+    standardDeduction: 75000,
+    rebateLimit: 700000,
+    rebateMax: 25000,
+  },
+  {
+    from: '2025-04-01',
+    slabs: NEW_REGIME_SLABS,
+    standardDeduction: 75000,
+    rebateLimit: 1200000,
+    rebateMax: 60000,
+  },
+];
+
+/** New-regime rules for the financial year holding `date` (the latest when no date). */
+export function newRegimeRules(date?: ISODate): NewRegimeRules {
+  const list = NEW_REGIME_BY_FY;
+  if (!date) return list[list.length - 1]!;
+  let r = list[0]!;
+  for (const x of list) if (date >= x.from) r = x;
+  return r;
 }
 
 export const TAX_RULES = {
@@ -604,16 +746,20 @@ const SURCHARGE_BANDS = (regime: TaxRegime): [number, number][] => [
   [50000000, regime === 'new' ? 25 : 37],
 ];
 
-/** Tax on a total income in a regime (age decides the old regime's basic exemption). */
-export function incomeTaxOn(taxableIncome: number, regime: TaxRegime, age = 0): TaxResult {
+/**
+ * Tax on a total income in a regime (age decides the old regime's basic exemption); `fy` (any
+ * date in the financial year) picks that year's new-regime slabs and rebate — latest when omitted.
+ */
+export function incomeTaxOn(taxableIncome: number, regime: TaxRegime, age = 0, fy?: ISODate): TaxResult {
   const taxable = Math.max(0, roundTen(taxableIncome));
-  const slabs = regime === 'new' ? NEW_REGIME_SLABS : oldRegimeSlabs(age);
-  const rule = TAX_RULES[regime];
+  const nr = newRegimeRules(fy);
+  const slabs = regime === 'new' ? nr.slabs : oldRegimeSlabs(age);
+  const rule = regime === 'new' ? nr : TAX_RULES.old;
   const tax = slabTax(taxable, slabs);
   let rebate = 0;
   if (taxable <= rule.rebateLimit) rebate = Math.min(tax, rule.rebateMax);
   else if (regime === 'new' && tax > taxable - rule.rebateLimit) {
-    // Marginal relief (proviso to 87A): tax cannot exceed the income above ₹12 lakh.
+    // Marginal relief (proviso to 87A / s.156): tax cannot exceed the income above the limit.
     rebate = round2(tax - (taxable - rule.rebateLimit));
   }
   const afterRebate = round2(tax - rebate);
@@ -653,9 +799,11 @@ export function taxableSalary(input: {
   regime: TaxRegime;
   declarations?: TaxDeclarations;
   professionalTax?: number;
+  /** Any date in the financial year (new-regime standard deduction of that year). */
+  fy?: ISODate;
 }): TaxableSalary {
   const gross = Math.max(0, round2(input.gross));
-  const rule = TAX_RULES[input.regime];
+  const rule = input.regime === 'new' ? newRegimeRules(input.fy) : TAX_RULES.old;
   const standardDeduction = Math.min(rule.standardDeduction, gross);
   const d = input.declarations ?? {};
   const old = input.regime === 'old';
@@ -683,6 +831,38 @@ export function taxableSalary(input: {
     chapterVIA: Math.min(chapterVIA, gti),
     taxable,
   };
+}
+
+/**
+ * Names of the salary TDS law for a financial year: Income-tax Act 1961 up to FY 2025-26
+ * (s.192, Form 24Q, Form 16, 115BAC, 87A, 17(1)); Income-tax Act 2025 from tax year 2026-27
+ * (s.392, Form 138, Form 130, s.202, s.156) — Income-tax Rules 2026 renumbering.
+ */
+export function salaryLaw(fy: ISODate): {
+  act: string;
+  section: string;
+  statement: string;
+  certificate: string;
+  newRegime: string;
+  rebate: string;
+} {
+  return fy >= '2026-04-01'
+    ? {
+        act: 'Income-tax Act, 2025',
+        section: '392',
+        statement: 'Form 138',
+        certificate: 'Form 130',
+        newRegime: '202',
+        rebate: '156',
+      }
+    : {
+        act: 'Income-tax Act, 1961',
+        section: '192',
+        statement: 'Form 24Q',
+        certificate: 'Form 16',
+        newRegime: '115BAC',
+        rebate: '87A',
+      };
 }
 
 /** Months left in the financial year (Apr–Mar) from the month of `date`, that month included. */
@@ -805,7 +985,10 @@ export function statutoryHook(pay: Payroll, books: Books): AutoFillInput['statut
           case 'pf-admin':
           case 'edli-admin': {
             if (emp.pfApplicable === false) return 0;
-            const pf = pfContribution(basis, cfg.pf, { eps: epsApplicable(emp, monthStart) });
+            const pf = pfContribution(codeWages(basis, state.earnings, monthStart), cfg.pf, {
+              eps: epsApplicable(emp, monthStart),
+              month: monthStart,
+            });
             return type === 'pf-ee'
               ? pf.ee
               : type === 'pf-er'
@@ -838,9 +1021,10 @@ export function statutoryHook(pay: Payroll, books: Books): AutoFillInput['statut
               regime,
               declarations: decl,
               professionalTax: projectedPt,
+              fy,
             });
             const age = ageOn(emp.dateOfBirth, addDays(addMonths(fy, 12), -1));
-            const annual = incomeTaxOn(t.taxable, regime, age).total;
+            const annual = incomeTaxOn(t.taxable, regime, age, fy).total;
             const soFar = round2((before.byType['income-tax'] ?? 0) + (decl.previousTds ?? 0));
             return monthlyTds(annual, soFar, left);
           }
@@ -964,8 +1148,9 @@ export function pfMonthly(pay: Payroll, books: Books, from: ISODate, to: ISODate
     if (!PF_TYPES.some((x) => t[x])) continue;
     const emp = pay.employees.get(e.employeeId)?.data;
     const head = firstHeadOf(pay, ['pf-ee', 'pf-er', 'eps'], e.amounts);
-    const basis = head ? headBasis(pay, head, e.amounts) : e.gross;
-    const capped = Math.min(basis, cfg.pf.wageCeiling);
+    const month = startOfMonth(from);
+    const basis = codeWages(head ? headBasis(pay, head, e.amounts) : e.gross, e.gross, month);
+    const capped = pfCappedWages(basis, cfg.pf.wageCeiling, month);
     rows.push({
       employeeId: e.employeeId,
       uan: emp?.uan ?? '',
@@ -1222,8 +1407,9 @@ export function annualTax(pay: Payroll, books: Books, employeeId: string, fyFrom
     regime,
     declarations: decl,
     professionalTax: t.byType.pt ?? 0,
+    fy: fyFrom,
   });
-  const tax = incomeTaxOn(salary.taxable, regime, ageOn(emp?.dateOfBirth, fyTo));
+  const tax = incomeTaxOn(salary.taxable, regime, ageOn(emp?.dateOfBirth, fyTo), fyFrom);
   const tdsDeducted = round2((t.byType['income-tax'] ?? 0) + (decl.previousTds ?? 0));
   const from = emp?.joinedOn && emp.joinedOn > fyFrom ? emp.joinedOn : fyFrom;
   const to = emp?.resignedOn && emp.resignedOn < fyTo ? emp.resignedOn : fyTo;

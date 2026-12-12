@@ -710,7 +710,19 @@ test('Top menus Alt+K/Y/Z/O/E/M/P and F1 open the right drop-downs and their ite
     ['Alt+E', 'Export', ['Current', 'Others', 'Masters', 'Transactions', 'Tally Format (XML)', 'Backup']],
     ['Alt+M', 'Share', ['E-mail Current', 'WhatsApp Current']],
     ['Alt+P', 'Print', ['Current', 'Multi Voucher']],
-    ['F1', 'Help', ['Keyboard Shortcuts', 'Feature Guide', 'Troubleshooting (Repair)', 'Settings', 'About']],
+    [
+      'F1',
+      'Help',
+      [
+        'Learn Tally',
+        'Keyboard Shortcuts',
+        'Feature Guide',
+        'Glossary',
+        'Troubleshooting (Repair)',
+        'Settings',
+        'About',
+      ],
+    ],
   ];
   for (const [combo, title, labels] of expected) {
     await press(page, combo);
@@ -752,6 +764,8 @@ test('Top menus Alt+K/Y/Z/O/E/M/P and F1 open the right drop-downs and their ite
     ['Alt+E', 'b', 'data.backup', 'Backup'],
     ['F1', 'k', 'help.shortcuts', 'Keyboard Shortcuts'],
     ['F1', 'f', 'help.features', 'Feature Guide'],
+    ['F1', 'l', 'help.learn', 'Learn Tally'],
+    ['F1', 'g', 'help.glossary', 'Glossary'],
     ['F1', 'r', 'data.repair', 'Repair'],
     ['F1', 's', 'configure', 'Configuration'],
     ['F1', 'b', 'help.about', 'About'],

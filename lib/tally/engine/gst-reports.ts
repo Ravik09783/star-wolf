@@ -27,7 +27,7 @@ import type {
   VoucherBase,
 } from '../types';
 import type { Books } from './books';
-import { gstRateOf, hsnOf, isGstLedger, isIntraState, stateFromGstin } from './gst';
+import { gstRateDate, gstRateOf, hsnOf, isGstLedger, isIntraState, stateFromGstin } from './gst';
 import { exportTypeFor } from './lut';
 
 /* ----------------------------------------------------------------- types -- */
@@ -68,6 +68,11 @@ export interface GstDoc {
   intra: boolean;
   isExport: boolean;
   isSez: boolean;
+  /**
+   * Inward supply taxed in our hands: reverse charge (Voucher.reverseCharge) or import of
+   * services. GSTR-3B 3.1(d) liability (paid in cash), ITC in 4(A)(3) / 4(A)(2). (gst-law)
+   */
+  reverseCharge: boolean;
   lines: GstLine[];
   /** Taxable value of the lines that carry GST (rate > 0). */
   taxable: number;
@@ -230,6 +235,12 @@ function uqcOf(books: Books, stockItemId: string | null): string {
   return unit?.data.uqc || (unit ? unit.data.symbol.toUpperCase() : 'OTH-OTHERS');
 }
 
+/** A line of goods (a stock item that is not a service / SAC 99…). */
+function isGoodsLine(books: Books, l: Pick<GstLine, 'stockItemId' | 'hsn'>): boolean {
+  if (!l.stockItemId || l.hsn.startsWith('99')) return false;
+  return books.stockItems.get(l.stockItemId)?.data.typeOfSupply !== 'services';
+}
+
 function taxabilityOf(
   books: Books,
   stockItemId: string | null,
@@ -289,6 +300,8 @@ export function gstDocOf(books: Books, v: TallyRecord<'voucher'>): GstDoc | null
     (isExport || isSez) &&
     direction === 'outward' &&
     exportTypeFor(books.data, v.data.party, v.data.date) === 'lut';
+  // (gst-law) A note is taxed at the rate of the invoice it adjusts (its Reference date).
+  const rateDate = gstRateDate(base, v.data.date, v.data.referenceDate);
 
   // ---- taxable lines
   const raw: RawLine[] = [];
@@ -342,7 +355,13 @@ export function gstDocOf(books: Books, v: TallyRecord<'voucher'>): GstDoc | null
   let mainAmount = -Infinity;
   for (const r of raw) {
     if (r.follows) continue;
-    const rate = gstRateOf(books, { stockItemId: r.stockItemId, ledgerId: r.ledgerId, amount: r.amount });
+    const rate = gstRateOf(books, {
+      stockItemId: r.stockItemId,
+      ledgerId: r.ledgerId,
+      amount: r.amount,
+      qty: r.qty,
+      date: rateDate,
+    });
     if (rate > 0 && r.amount > mainAmount) {
       mainAmount = r.amount;
       mainRate = rate;
@@ -352,7 +371,13 @@ export function gstDocOf(books: Books, v: TallyRecord<'voucher'>): GstDoc | null
   const lines: GstLine[] = raw.map((r) => {
     const rate = r.follows
       ? mainRate
-      : gstRateOf(books, { stockItemId: r.stockItemId, ledgerId: r.ledgerId, amount: r.amount });
+      : gstRateOf(books, {
+          stockItemId: r.stockItemId,
+          ledgerId: r.ledgerId,
+          amount: r.amount,
+          qty: r.qty,
+          date: rateDate,
+        });
     const taxability = r.follows
       ? mainRate > 0
         ? 'taxable'
@@ -449,6 +474,12 @@ export function gstDocOf(books: Books, v: TallyRecord<'voucher'>): GstDoc | null
     ? round2(Math.abs(partyAmount))
     : round2(taxable + nilRated + exempt + nonGst + tax);
 
+  // (gst-law) Inward supply on which we pay the tax: reverse charge u/s 9(3)/9(4) CGST Act, and
+  // every import of services (s.5(3) IGST Act, Notification 10/2017-IT(Rate)). GSTR-3B 3.1(d).
+  const reverseCharge =
+    direction === 'inward' &&
+    (Boolean(v.data.reverseCharge) || (isExport && !lines.some((l) => isGoodsLine(books, l))));
+
   // ---- issues (only when GST is enabled for the company)
   const issues: string[] = [];
   if (books.data.features.gst) {
@@ -456,7 +487,7 @@ export function gstDocOf(books: Books, v: TallyRecord<'voucher'>): GstDoc | null
     if (lines.length === 0) issues.push('No taxable value (no sales/purchase ledger or item)');
     if (lines.some((l) => l.taxability === 'taxable' && !l.hsn)) issues.push('HSN/SAC is not specified');
     const expected = round2(computed.igst + computed.cgst + computed.sgst);
-    if (taxable > 0 && !hasTaxLedger && expected > 0)
+    if (taxable > 0 && !hasTaxLedger && expected > 0 && !reverseCharge)
       issues.push('GST is not charged (tax ledgers not selected)');
     if (hasTaxLedger && Math.abs(expected - round2(taxes.igst + taxes.cgst + taxes.sgst)) > 1) {
       issues.push(`Tax amount differs from the rate (expected ${expected.toFixed(2)})`);
@@ -483,6 +514,7 @@ export function gstDocOf(books: Books, v: TallyRecord<'voucher'>): GstDoc | null
     intra,
     isExport,
     isSez,
+    reverseCharge,
     lines,
     taxable,
     ...taxes,
@@ -494,6 +526,44 @@ export function gstDocOf(books: Books, v: TallyRecord<'voucher'>): GstDoc | null
     issues,
   };
 }
+
+/** ₹5 crore: above it 6-digit HSN codes (Notification 78/2020-CT) and e-invoicing (Notification 10/2023-CT). */
+export const AATO_5_CRORE = 5_00_00_000;
+/** ₹10 crore: e-invoices must reach the IRP within 30 days of their date (GSTN advisory 5-Nov-2024, from 1-Apr-2025). */
+export const AATO_10_CRORE = 10_00_00_000;
+
+/**
+ * Aggregate turnover of the financial year before the one holding `date`, from these books: the
+ * value of outward supplies (taxable incl. zero-rated, nil-rated, exempt and non-GST; credit notes
+ * deducted; taxes excluded) — s.2(6) CGST Act. null when the books do not cover that whole year.
+ */
+export function aatoFromBooks(books: Books, date: ISODate): number | null {
+  const y = fyYearOf(date);
+  const start = books.data.booksFrom || books.data.fyStart;
+  if (!start || start > `${y - 1}-04-01`) return null;
+  return fyTurnover(books, y - 1);
+}
+
+/** Starting calendar year of the financial year (April-March) holding `date`. */
+export function fyYearOf(date: ISODate): number {
+  return Number(date.slice(0, 4)) - (Number(date.slice(5, 7)) < 4 ? 1 : 0);
+}
+
+/** Outward turnover booked in the financial year starting 1-Apr-`year` (see aatoFromBooks). */
+export function fyTurnover(books: Books, year: number): number {
+  return memo(books, `aato|${year}`, () => {
+    let total = 0;
+    for (const d of gstDocs(books, `${year}-04-01`, `${year + 1}-03-31`)) {
+      if (d.direction !== 'outward') continue;
+      const sign = d.note === 'credit' ? -1 : 1;
+      total += sign * (d.taxable + d.nilRated + d.exempt + d.nonGst);
+    }
+    return round2(total);
+  });
+}
+
+/** Inward credit notes are netted in GSTR-3B Table 4(A) from this tax period (see gstr3b). */
+export const ITC_NOTES_NETTED_FROM: ISODate = '2023-01-01';
 
 /** GST documents of a period (cancelled and optional vouchers excluded). */
 export function gstDocs(books: Books, from: ISODate, to: ISODate): GstDoc[] {
@@ -969,14 +1039,19 @@ export function setOff(
     sgst: { igst: 0, cgst: 0, sgst: 0, cess: 0 },
     cess: { igst: 0, cgst: 0, sgst: 0, cess: 0 },
   };
-  const applyCredit = (from: keyof TaxHeads, against: keyof TaxHeads) => {
-    const amt = Math.min(credit[from], Math.max(0, due[against]));
+  const applyCredit = (from: keyof TaxHeads, against: keyof TaxHeads, cap = Infinity) => {
+    const amt = Math.min(credit[from], Math.max(0, due[against]), cap);
     if (amt <= 0) return;
     credit[from] -= amt;
     due[against] -= amt;
     paid[against][from] += amt;
   };
+  // Rule 88A CGST Rules (Notification 16/2019-CT; Circular 98/17/2019-GST): IGST credit is used up
+  // first — IGST, then CGST / SGST "in any order and in any proportion". It goes first to the part of
+  // CGST / SGST their own credit cannot cover, so no CGST / SGST credit is left idle while cash is paid.
   applyCredit('igst', 'igst');
+  applyCredit('igst', 'cgst', Math.max(0, due.cgst - credit.cgst));
+  applyCredit('igst', 'sgst', Math.max(0, due.sgst - credit.sgst));
   applyCredit('igst', 'cgst');
   applyCredit('igst', 'sgst');
   applyCredit('cgst', 'cgst');
@@ -1021,6 +1096,7 @@ export function gstr3b(books: Books, from: ISODate, to: ISODate): Gstr3b {
     const itcB: SectionDoc[] = [];
     const inter5: SectionDoc[] = [];
     const intra5: SectionDoc[] = [];
+    const rc: SectionDoc[] = [];
     for (const d of docs) {
       if (d.direction === 'outward') {
         const sign: 1 | -1 = d.note === 'credit' ? -1 : 1;
@@ -1034,7 +1110,19 @@ export function gstr3b(books: Books, from: ISODate, to: ISODate): Gstr3b {
         if (d.nilRated || d.exempt) c.push(nilPart(d, sign, 'nil-exempt'));
         if (d.nonGst) e.push(nilPart(d, sign, 'non-gst'));
       } else {
-        if (d.tax !== 0) (d.note ? itcB : itcA).push(taxablePart(d, 1));
+        // (gst-law) Credit notes received (our Debit Note on a purchase) are netted in 4(A),
+        // so 4(A)(5) may be negative, from the January 2023 tax period: GSTN advisory
+        // "Reporting values in Table 4 of GSTR-3B" dt 17-Feb-2023 and the GSTR-2B FAQ
+        // (tutorial.gst.gov.in/userguide/returns/FAQ_gstr2b.htm: 4A(5) = invoices + debit
+        // notes - credit notes). The older rule (credit notes in 4(B)(2)) came from the
+        // GSTR-2B form of Notification 82/2020-CT, omitted by Notification 19/2022-CT.
+        if (d.tax !== 0) {
+          if (!d.note) itcA.push(taxablePart(d, 1));
+          else if (d.date >= ITC_NOTES_NETTED_FROM) itcA.push(taxablePart(d, -1));
+          else itcB.push(taxablePart(d, 1));
+        }
+        // (gst-law) Reverse charge / import of services: our own liability in 3.1(d).
+        if (d.reverseCharge && (d.taxable !== 0 || d.tax !== 0)) rc.push(taxablePart(d, d.note ? -1 : 1));
         if (d.nilRated || d.exempt || d.nonGst) {
           const part = nilPart(d, d.note ? -1 : 1);
           (d.intra ? intra5 : inter5).push(part);
@@ -1049,13 +1137,13 @@ export function gstr3b(books: Books, from: ISODate, to: ISODate): Gstr3b {
     );
     const rB = rowOf('3.1b', '(b) Outward taxable supplies (zero rated)', 1, b);
     const rC = rowOf('3.1c', '(c) Other outward supplies (Nil rated, exempted)', 1, c);
-    const rD = rowOf('3.1d', '(d) Inward supplies (liable to reverse charge)', 1, []);
+    const rD = rowOf('3.1d', '(d) Inward supplies (liable to reverse charge)', 1, rc);
     const rE = rowOf('3.1e', '(e) Non-GST outward supplies', 1, e);
     const r31 = rowOf(
       '3.1',
       '3.1 Outward supplies and inward supplies liable to reverse charge',
       0,
-      [...a, ...b, ...c, ...e],
+      [...a, ...b, ...c, ...rc, ...e],
       true,
     );
     const r32 = rowOf(
@@ -1111,7 +1199,22 @@ export function gstr3b(books: Books, from: ISODate, to: ISODate): Gstr3b {
       sgst: round2(rA.sgst + rB.sgst + rD.sgst),
       cess: round2(rA.cess + rB.cess + rD.cess),
     };
-    const { payment, balance, cash } = setOff(liability, net);
+    // (gst-law) ITC pays only output tax: reverse-charge tax (3.1(d)) is paid in cash
+    // (s.49(4) with s.2(82) "output tax", which excludes tax payable under reverse charge).
+    const forward = {
+      igst: round2(rA.igst + rB.igst),
+      cgst: round2(rA.cgst + rB.cgst),
+      sgst: round2(rA.sgst + rB.sgst),
+      cess: round2(rA.cess + rB.cess),
+    };
+    const so = setOff(forward, net);
+    const payment = so.payment.map((p) => ({
+      ...p,
+      payable: round2(p.payable + rD[p.head]),
+      cash: round2(p.cash + Math.max(0, rD[p.head])),
+    }));
+    const { balance } = so;
+    const cash = round2(payment.reduce((s, p) => s + p.cash, 0));
     return {
       rows: [r31, rA, rB, rC, rD, rE, r32, r4, rA4, rB4, rC4, r5, r5inter, r5intra],
       liability,

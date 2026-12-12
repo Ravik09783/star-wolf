@@ -1134,8 +1134,27 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
         how: ['Esc goes back.'],
       },
       {
+        name: 'Learn Tally',
+        what: 'Short lessons for beginners, each with a small task that is ticked by itself when you do it.',
+        open: 'F1 → L',
+        goto: 'Learn Tally',
+        how: [
+          'Enter starts the highlighted lesson: it stays at the bottom of the window while you work.',
+          'Back / Next move between lessons; ✕ closes the tour and F1 → L brings it back where you left off.',
+        ],
+        tags: 'tour tutorial beginner lessons',
+      },
+      {
+        name: 'Glossary',
+        what: 'Accounting and Tally words in plain English: ledger, voucher, debit, credit, GST …',
+        open: 'F1 → G',
+        goto: 'Glossary',
+        how: ['Type a word to find it; the highlighted word shows an example.'],
+        tags: 'words meaning terms dictionary',
+      },
+      {
         name: 'Keyboard Shortcuts',
-        what: 'Every key and how it works, with the keys of the screen you came from at the top.',
+        what: 'Every key and how it works, with “What is this screen?” and the keys of the screen you came from at the top.',
         open: 'Ctrl+F1, or F1 → K',
         goto: 'Keyboard Shortcuts',
         how: ['Type to filter; Enter shows how a key works.'],

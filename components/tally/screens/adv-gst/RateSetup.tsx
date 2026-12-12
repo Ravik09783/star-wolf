@@ -10,6 +10,8 @@
  * Alt+S sets an HSN / rate for every item under the selected stock group. Ctrl+A saves
  * all changes (store.putMany, everything else on the master kept); Esc asks "Quit?" when
  * there are unsaved changes.
+ * (gst-law) Alt+W sets slab-wise rates on the value per unit (apparel: up to ₹2,500 5%, above 18%);
+ * F2 sets the date the saved changes apply from (earlier vouchers keep their rates).
  */
 import { useMemo, useState } from 'react';
 import {
@@ -18,16 +20,25 @@ import {
   itemRateInfo,
   itemsUnderGroup,
   ledgerRateInfo,
+  slabsLabel,
   type RateEdit,
   type RateInfo,
 } from '@/lib/tally/engine/gst-returns';
-import { round2 } from '@/lib/tally/format';
-import type { Ledger, StockGroup, StockItem, TallyRecord, Taxability } from '@/lib/tally/types';
+import { formatDate, round2 } from '@/lib/tally/format';
+import type {
+  GstRateSlab,
+  ISODate,
+  Ledger,
+  StockGroup,
+  StockItem,
+  TallyRecord,
+  Taxability,
+} from '@/lib/tally/types';
 import { useBooks, useButtons, useNav, useTally } from '../../core/app';
 import { useReportExport } from '../../core/export';
 import { PRIORITY, useKeys } from '../../core/keys';
 import { DialogFrame } from '../../ui/Dialog';
-import { NumberInput, TextInput, TForm } from '../../ui/Form';
+import { DateInput, NumberInput, TextInput, TForm } from '../../ui/Form';
 import {
   chooseView,
   CompanyCaption,
@@ -80,6 +91,16 @@ function rateText(r: number | null): string {
   return r === null ? '' : `${round2(r)} %`;
 }
 
+/** "5 / 18 %" for slab-wise rates. */
+function slabRateText(slabs: GstRateSlab[]): string {
+  const sorted = [...slabs].sort((a, b) => (a.upTo ?? Infinity) - (b.upTo ?? Infinity));
+  return `${sorted.map((x) => round2(x.rate)).join(' / ')} %`;
+}
+
+function sourceText(info: RateInfo): string {
+  return info.slabs ? `${info.sourceLabel} (${slabsLabel(info.slabs)})` : info.sourceLabel;
+}
+
 function parseRate(s: string): number | null | 'bad' {
   const t = s.replace('%', '').trim();
   if (!t) return null;
@@ -110,6 +131,8 @@ export function GstRateSetupScreen() {
   const table = useTableState();
   const [edits, setEdits] = useState<Map<string, RateEdit>>(() => new Map());
   const [editing, setEditing] = useState<Editing | null>(null);
+  /** (gst-law) "Applicable From" of the changes saved (F2); null → every voucher. */
+  const [from, setFrom] = useState<ISODate | null>(null);
 
   const lines = useMemo<Line[]>(() => {
     const out: Line[] = [];
@@ -218,7 +241,7 @@ export function GstRateSetupScreen() {
       if (!rec) continue;
       records.push({
         ...rec,
-        data: applyRateEdit(rec.data as StockItem | StockGroup | Ledger, edit),
+        data: applyRateEdit(rec.data as StockItem | StockGroup | Ledger, from ? { ...edit, from } : edit),
       } as TallyRecord);
     }
     app.store.putMany(records);
@@ -258,6 +281,44 @@ export function GstRateSetupScreen() {
           `HSN/SAC and rate set for ${group.name} and ${items.length} item(s) under it. Press Ctrl+A to save.`,
           'info',
         );
+      });
+  };
+
+  const askFrom = () => {
+    void app
+      .openDialog<ISODate | null | undefined>((close) => (
+        <ApplicableFromDialog value={from} onDone={(v) => close(v)} />
+      ))
+      .then((v) => {
+        if (v === undefined) return;
+        setFrom(v);
+        app.notify(
+          v
+            ? `Changes saved now apply to vouchers from ${formatDate(v)}; earlier vouchers keep their rates.`
+            : 'Changes saved now apply to every voucher.',
+          'info',
+        );
+      });
+  };
+
+  const setSlabs = (row: VRow | null) => {
+    const l = row ? lineByKey.get(row.key) : undefined;
+    if (!l || (l.kind !== 'item' && l.kind !== 'group')) {
+      app.notify('Select a stock item or stock group first.', 'info');
+      return;
+    }
+    const info = infos.get(l.key);
+    const own = info?.source === (l.kind === 'item' ? 'item' : 'group') ? info.slabs : undefined;
+    void app
+      .openDialog<GstRateSlab[] | null | undefined>((close) => (
+        <SlabDialog name={l.name} slabs={own} onDone={(v) => close(v)} />
+      ))
+      .then((v) => {
+        if (v === undefined) return;
+        const next = new Map(edits);
+        next.set(l.id, { ...(next.get(l.id) ?? {}), slabs: v });
+        setEdits(next);
+        app.notify(`Slab-wise rate ${v ? 'set' : 'removed'} for ${l.name}. Press Ctrl+A to save.`, 'info');
       });
   };
 
@@ -357,10 +418,14 @@ export function GstRateSetupScreen() {
         name: l.name,
         hsn: cell('hsn', info.hsn),
         tax: taxability,
-        rate: cell('rate', rateText(info.rate)),
-        source: <span className="t-agst-source">{info.sourceLabel}</span>,
+        rate: cell('rate', info.slabs ? slabRateText(info.slabs) : rateText(info.rate)),
+        source: (
+          <span className="t-agst-source" title={info.slabs ? slabsLabel(info.slabs) : undefined}>
+            {sourceText(info)}
+          </span>
+        ),
       },
-      raw: { name: l.name, hsn: info.hsn, tax: taxability, rate: info.rate, source: info.sourceLabel },
+      raw: { name: l.name, hsn: info.hsn, tax: taxability, rate: info.rate, source: sourceText(info) },
       onEnter: () => startEdit(l),
     };
   });
@@ -368,6 +433,8 @@ export function GstRateSetupScreen() {
   useButtons([
     { key: 'F3', label: 'Company' },
     { key: 'Alt+S', label: 'Set for Items of Group' },
+    { key: 'Alt+W', label: 'Slab-wise Rate' },
+    { key: 'F2', label: 'Applicable From' },
     { key: 'Ctrl+H', label: 'Change View' },
     { key: 'Ctrl+A', label: 'Accept', disabled: !edits.size && !editing },
     { key: 'Ctrl+Q', label: 'Quit', bar: 'bottom' },
@@ -383,6 +450,9 @@ export function GstRateSetupScreen() {
       <div className="t-agst-strip">
         <span>
           Unsaved changes : <b data-testid="t-rate-pending">{edits.size}</b>
+        </span>
+        <span data-testid="t-rate-from">
+          Applicable From : <b>{from ? formatDate(from) : 'All vouchers'}</b>
         </span>
         <span className="t-agst-note">
           Enter: Alter HSN/SAC and Rate · Alt+S: Set for all items under the group · Ctrl+A: Save
@@ -405,12 +475,118 @@ export function GstRateSetupScreen() {
               setForGroup(row);
               return true;
             }
+            if (combo === 'Alt+W') {
+              setSlabs(row);
+              return true;
+            }
+            if (combo === 'F2') {
+              askFrom();
+              return true;
+            }
             return false;
           }}
           testId="t-rate-table"
         />
       </div>
     </div>
+  );
+}
+
+/** F2: the "Applicable From" date of the changes being saved (gst-law: rate by voucher date). */
+function ApplicableFromDialog({
+  value,
+  onDone,
+}: {
+  value: ISODate | null;
+  onDone: (v: ISODate | null | undefined) => void;
+}) {
+  const [d, setD] = useState<ISODate | null>(value);
+  return (
+    <DialogFrame title="Rates Applicable From" width={520} onClose={() => onDone(undefined)}>
+      <div style={{ marginBottom: 'calc(var(--t-u) * 6)' }}>
+        Vouchers dated before this keep the rate they had. Leave empty to apply the new rates to every
+        voucher. (GST rate changes of 22-Sep-2025: Notification 9/2025-CT(Rate).)
+      </div>
+      <TForm
+        onAccept={() => onDone(d)}
+        onQuit={() => onDone(undefined)}
+        dirty={d !== value}
+        testId="t-rate-from-form"
+      >
+        <DateInput
+          label="Applicable From"
+          labelWidth={200}
+          value={d}
+          onChange={setD}
+          testId="t-rate-from-date"
+        />
+      </TForm>
+    </DialogFrame>
+  );
+}
+
+/** Alt+W: slab-wise rate on the value per unit (apparel: up to ₹2,500 5%, above 18%). */
+function SlabDialog({
+  name,
+  slabs,
+  onDone,
+}: {
+  name: string;
+  slabs: GstRateSlab[] | undefined;
+  onDone: (v: GstRateSlab[] | null | undefined) => void;
+}) {
+  const sorted = [...(slabs ?? [])].sort((a, b) => (a.upTo ?? Infinity) - (b.upTo ?? Infinity));
+  const [upTo, setUpTo] = useState<number | null>(sorted[0]?.upTo ?? (slabs ? null : 2500));
+  const [low, setLow] = useState<number | null>(sorted[0]?.rate ?? 5);
+  const [high, setHigh] = useState<number | null>(sorted.at(-1)?.rate ?? 18);
+  return (
+    <DialogFrame title="Slab-wise GST Rate" width={520} onClose={() => onDone(undefined)}>
+      <div style={{ marginBottom: 'calc(var(--t-u) * 6)' }}>
+        <b>{name}</b>: rate by taxable value per unit. Leave &quot;Value up to&quot; empty to remove the
+        slabs.
+      </div>
+      <TForm
+        onAccept={() =>
+          onDone(
+            upTo && low !== null && high !== null
+              ? [
+                  { upTo, rate: low },
+                  { upTo: null, rate: high },
+                ]
+              : null,
+          )
+        }
+        onQuit={() => onDone(undefined)}
+        testId="t-rate-slab-form"
+      >
+        <NumberInput
+          label="Value per unit up to (₹)"
+          labelWidth={240}
+          value={upTo}
+          onChange={setUpTo}
+          min={0}
+          testId="t-rate-slab-upto"
+        />
+        <NumberInput
+          label="Rate up to that value (%)"
+          labelWidth={240}
+          value={low}
+          onChange={setLow}
+          min={0}
+          max={100}
+          testId="t-rate-slab-low"
+        />
+        <NumberInput
+          label="Rate above it (%)"
+          labelWidth={240}
+          value={high}
+          onChange={setHigh}
+          min={0}
+          max={100}
+          testId="t-rate-slab-high"
+        />
+      </TForm>
+    </DialogFrame>
   );
 }
 

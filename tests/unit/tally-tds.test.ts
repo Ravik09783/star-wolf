@@ -181,9 +181,12 @@ describe('tds-tcs: predefined natures (FY 2025-26)', () => {
     expect(tcsSeed('Sale of Goods')).toMatchObject({ section: '206C(1H)', inactive: true });
     expect(TCS_NATURE_SEEDS.filter((n) => !n.inactive).some((n) => n.section === '206C(1H)')).toBe(false);
   });
-  it('206C(1) scrap 1%, tendu leaves 5%; 206C(1F) motor vehicle 1% above ₹10 lakh; 206CC twice or 5%, max 20%', () => {
-    expect(tcsSeed('Scrap')).toMatchObject({ rate: 1, rateNoPan: 5, threshold: 0 });
-    expect(tcsSeed('Tendu Leaves')).toMatchObject({ rate: 5, rateNoPan: 10 });
+  // Updated Dec 2026: the seeds carry the tax year 2026-27 rates (s.394(1) as amended by the Finance
+  // Act 2026: scrap 2%, tendu leaves 2%); the FY 2025-26 rates (1% / 5%) apply by voucher date —
+  // see tally-tds-payroll-law-2026.test.ts.
+  it('206C(1) / 394(1) scrap 2%, tendu leaves 2% (2026-27); 206C(1F) motor vehicle 1% above ₹10 lakh; 206CC twice or 5%, max 20%', () => {
+    expect(tcsSeed('Scrap')).toMatchObject({ rate: 2, rateNoPan: 5, threshold: 0 });
+    expect(tcsSeed('Tendu Leaves')).toMatchObject({ rate: 2, rateNoPan: 5 });
     expect(tcsSeed('Sale of Motor Vehicle')).toMatchObject({ rate: 1, threshold: 10_00_000 });
     expect([tcsNoPanRate(1), tcsNoPanRate(5), tcsNoPanRate(20)]).toEqual([5, 10, 20]);
   });

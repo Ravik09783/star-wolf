@@ -21,7 +21,7 @@ export interface GuideGroup {
 export const MORE_SCREENS = 'More screens (Go To)';
 
 /** Screens that count as one feature: a master kind's create / alter / display / list, or one screen + params. */
-function coverKey(screen: string, params?: Record<string, unknown>): string {
+export function coverKey(screen: string, params?: Record<string, unknown>): string {
   if (screen === 'master.pick' && typeof params?.kind === 'string') return `${params.kind}.*`;
   const kind = /^(\w+)\.(create|alter|display|list)$/.exec(screen);
   if (kind) return `${kind[1]}.*`;

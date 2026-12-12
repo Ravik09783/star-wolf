@@ -185,6 +185,11 @@ export interface Company {
   priceLevels?: string[];
   /** e-Way Bill threshold (consignment value, ₹); default 50,000. (adv-gst, F12 in the e-Way Bill report) */
   ewayBillThreshold?: number;
+  /**
+   * e-Invoicing applicable (Company Alteration, GST details): 'yes' / 'no' override the turnover test;
+   * unset = auto, from the books' turnover of each financial year (Notification 10/2023-CT). (adv-gst)
+   */
+  eInvoicing?: 'yes' | 'no';
   /** LUT / bond for zero-rated exports without payment of IGST (Company Alteration, GST details). (lut) */
   lut?: CompanyLut;
   /** UPI ID printed as a payment QR code on sales invoices (Company Alteration, Payment Details). (upi) */
@@ -876,8 +881,30 @@ export interface StockGroup {
   gstApplicable?: boolean;
   hsn?: string;
   gstRate?: number;
+  /** Slab-wise GST rate on the value per unit (gst-law; see GstRateSlab). */
+  gstSlabs?: GstRateSlab[];
+  /** Earlier GST rates, by the last date they applied (gst-law; see GstRateHistory). */
+  gstHistory?: GstRateHistory[];
   /** Original Tally XML (set by Tally XML import). */
   tally?: TallyOrigin;
+}
+
+/**
+ * Slab-wise GST rate ("Rate based on value per unit"): the first slab whose `upTo` is at least the
+ * line's taxable value per unit applies. Apparel / made-ups (Ch. 61, 62, 63) from 22-Sep-2025:
+ * up to ₹2,500 a piece 5%, above 18% (Notification 9/2025-CT(Rate)); before: ₹1,000, 5% / 12%. (gst-law)
+ */
+export interface GstRateSlab {
+  /** Highest value per unit (₹, inclusive) of the slab; null = no upper limit. */
+  upTo: number | null;
+  rate: number;
+}
+
+/** A GST rate (and slabs) that applied to vouchers dated up to and including `upTo`. (gst-law) */
+export interface GstRateHistory {
+  upTo: ISODate;
+  rate?: number;
+  slabs?: GstRateSlab[];
 }
 
 export interface StockCategory {
@@ -937,6 +964,10 @@ export interface StockItem {
   gstApplicable: boolean;
   hsn?: string;
   gstRate?: number;
+  /** Slab-wise GST rate on the value per unit (gst-law). */
+  gstSlabs?: GstRateSlab[];
+  /** Earlier GST rates, by the last date they applied (gst-law). */
+  gstHistory?: GstRateHistory[];
   taxability?: Taxability;
   typeOfSupply?: 'goods' | 'services';
   costingMethod: 'avg' | 'fifo' | 'lifo' | 'last-purchase' | 'standard';

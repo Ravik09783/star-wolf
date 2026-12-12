@@ -281,7 +281,8 @@ test('TDS: F11 + contractor ledger, purchase crossing ₹1,00,000 deducts ₹1,0
   await press(page, 'o');
   await expectScreen(page, 'report.tds-outstanding');
   const out = topScreen(page).getByTestId('t-tds-outstanding-table');
-  await expect(out).toContainText('Payment to Contractors (194C)');
+  // FY 2026-27 vouchers: Income-tax Act 2025 section (s.393(1) Table Sl. 6(i)) and payment code.
+  await expect(out).toContainText('Payment to Contractors (393(1) Sl. 6(i))');
   await expect(out).toContainText('1,080.00');
   await press(page, 'Enter');
   await expect(topScreen(page).getByTestId('t-tds-outstanding-table')).toContainText('Ravi Tailoring Works');
@@ -294,7 +295,7 @@ test('TDS: F11 + contractor ledger, purchase crossing ₹1,00,000 deducts ₹1,0
   await expect(topScreen(page).getByTestId('t-tds-return-tan')).toHaveText('MUMT12345A');
   const ded = topScreen(page).getByTestId('t-tds-return-deductees');
   await expect(ded).toContainText('ABCPR1234K');
-  await expect(ded).toContainText('94C');
+  await expect(ded).toContainText('1023'); // payment code for an individual contractor (was 94C)
   await expect(ded).toContainText('1,08,000.00');
   await expect(ded).toContainText('1,080.00');
   await press(page, 'F6');
@@ -316,7 +317,9 @@ test('TDS: F11 + contractor ledger, purchase crossing ₹1,00,000 deducts ₹1,0
   await expect(ch).toContainText('0510308');
 });
 
-test('TCS: scrap sale collects 1% on the invoice value and shows in Form 27EQ', async ({ page }) => {
+// Tax year 2026-27: s.394(1) as amended by the Finance Act 2026 — scrap 2% (1% up to 31-Mar-2026),
+// payment code 1073 in Form 143 (was 6CE in Form 27EQ).
+test('TCS: scrap sale collects 2% on the invoice value and shows in Form 143 (27EQ)', async ({ page }) => {
   test.setTimeout(180_000);
   await openTally(page);
   await seedSample(page);
@@ -380,7 +383,7 @@ test('TCS: scrap sale collects 1% on the invoice value and shows in Form 27EQ', 
   await typeText(page, '100000');
   await press(page, 'Enter');
   await pick(page, 't-vch-ledger-inv-1', 'TCS on', 'TCS on Scrap');
-  await expect(page.getByTestId('t-vch-total')).toHaveText('1,01,000.00');
+  await expect(page.getByTestId('t-vch-total')).toHaveText('1,02,000.00');
   await press(page, 'Ctrl+A');
   await expect(message(page)).toContainText('saved');
   await press(page, 'Esc');
@@ -388,6 +391,6 @@ test('TCS: scrap sale collects 1% on the invoice value and shows in Form 27EQ', 
   await push(page, 'report.tds-return', { form: '27EQ' });
   const ded = topScreen(page).getByTestId('t-tds-return-deductees');
   await expect(ded).toContainText('AAFFK1234M');
-  await expect(ded).toContainText('6CE');
-  await expect(ded).toContainText('1,000.00');
+  await expect(ded).toContainText('1073');
+  await expect(ded).toContainText('2,000.00');
 });

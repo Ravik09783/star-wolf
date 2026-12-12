@@ -48,6 +48,10 @@ import type { KindData, PayHead, TallyRecord, Voucher } from '@/lib/tally/types'
 
 /* ------------------------------------------------------------------ PF */
 
+// Wage months before 17-Sep-2026 (₹15,000 ceiling); the ₹25,000 ceiling from 17-Sep-2026 is in
+// tally-tds-payroll-law-2026.test.ts. Updated Dec 2026: pfContribution without a month now uses the
+// company ceiling as is, and the default ceiling is the current ₹25,000.
+const MAY26 = { month: '2026-05-01' };
 describe('PF (EPF Scheme 1952 para 29, EPS 1995 para 3: 12% / 8.33% on ₹15,000 ceiling)', () => {
   it('wages ₹15,000: EE 12% = 1,800; EPS 8.33% = 1,249.50 → 1,250; ER EPF 1,800 − 1,250 = 550; EDLI 0.5% = 75; admin 0.5% = 75', () => {
     expect(pfContribution(15000)).toEqual({
@@ -63,11 +67,11 @@ describe('PF (EPF Scheme 1952 para 29, EPS 1995 para 3: 12% / 8.33% on ₹15,000
     });
   });
   it('wages ₹25,000 restricted to the ceiling: same as ₹15,000 (EPF wages 15,000)', () => {
-    const r = pfContribution(25000);
+    const r = pfContribution(25000, PF_DEFAULTS, MAY26);
     expect([r.epfWages, r.ee, r.eps, r.erEpf, r.edli]).toEqual([15000, 1800, 1250, 550, 75]);
   });
   it('wages ₹25,000 NOT restricted: EE 3,000; EPS still capped 1,250; ER EPF 3,000 − 1,250 = 1,750; EDLI capped 75; admin 125', () => {
-    const r = pfContribution(25000, { ...PF_DEFAULTS, restrictToCeiling: false });
+    const r = pfContribution(25000, { ...PF_DEFAULTS, restrictToCeiling: false }, MAY26);
     expect([r.epfWages, r.epsWages, r.edliWages, r.ee, r.eps, r.erEpf, r.edli, r.admin]).toEqual([
       25000, 15000, 15000, 3000, 1250, 1750, 75, 125,
     ]);

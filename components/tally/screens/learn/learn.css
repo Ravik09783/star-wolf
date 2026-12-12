@@ -1,0 +1,262 @@
+/* =============================================================================
+   Learn Tally: the lesson panel (LearnDock), the welcome box, the lesson list
+   (help.learn) and the Glossary (help.glossary). Uses the shared tokens on .tally-root.
+   ============================================================================= */
+
+/* ------------------------------------------------------------ lesson panel */
+/* A grid row of the window between the work area and the bottom bar, like the calculator
+   pane (tools.css): the work area gets shorter, nothing is covered. */
+/* Grows with the font (--t-u), so the lesson text fits at every window size. */
+.tally-root {
+  --t-learn-h: clamp(132px, calc(var(--t-u) * 290), 36vh);
+}
+.t-app:has(.t-learn-dock.is-min) {
+  --t-learn-h: var(--t-title-h);
+}
+.t-body:has(> .t-learn-dock) {
+  grid-template-rows: var(--t-title-h) minmax(0, 1fr) var(--t-learn-h) var(--t-bb-h);
+  grid-template-areas:
+    'title rb'
+    'main rb'
+    'learn rb'
+    'bottom rb';
+}
+.t-body:has(> .t-learn-dock):has(> .t-calc) {
+  grid-template-rows: var(--t-title-h) minmax(0, 1fr) var(--t-learn-h) var(--t-calc-h) var(--t-bb-h);
+  grid-template-areas:
+    'title rb'
+    'main rb'
+    'learn rb'
+    'calc rb'
+    'bottom rb';
+}
+/* "Accept ?" / "Quit ?" stay at the bottom-right of the work area, above the panel. */
+.t-app:has(.t-learn-dock) .t-confirm:not(.t-alert) {
+  bottom: calc(var(--t-bb-h) + var(--t-learn-h));
+}
+.t-app:has(.t-learn-dock):has(.t-calc) .t-confirm:not(.t-alert) {
+  bottom: calc(var(--t-bb-h) + var(--t-learn-h) + var(--t-calc-h));
+}
+
+.t-learn-dock {
+  grid-area: learn;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--t-panel);
+  border-top: 1px solid var(--t-popup-border);
+  font-size: var(--t-fs);
+  line-height: 1.3;
+}
+.t-learn-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--t-title-h);
+  padding: 0 4px 0 calc(var(--t-u) * 20);
+  background: var(--t-panel-hdr);
+  color: var(--t-panel-hdr-fg);
+  white-space: nowrap;
+}
+.t-learn-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.t-learn-tag {
+  margin-right: 10px;
+  font-size: var(--t-fs-title);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.t-learn-btns {
+  flex: none;
+  display: flex;
+  gap: max(8px, calc(var(--t-u) * 16));
+}
+.t-learn-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: calc(var(--t-title-h) - 4px);
+  min-width: calc(var(--t-title-h) - 2px);
+  padding: 0 6px;
+  justify-content: center;
+  color: inherit !important;
+  line-height: 1;
+}
+.t-learn-btn:hover:not(:disabled) {
+  background: #ffffff33 !important;
+}
+.t-learn-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.t-learn-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.2fr) minmax(0, 0.75fr);
+  gap: calc(var(--t-u) * 28);
+  padding: 4px calc(var(--t-u) * 20) 6px;
+}
+.t-learn-col p {
+  margin: 0 0 3px;
+}
+.t-learn-h {
+  margin: 0 0 2px;
+  font-size: var(--t-fs-title);
+  font-weight: 700;
+  color: var(--t-gw-label);
+  text-transform: uppercase;
+}
+.t-learn-steps {
+  margin: 0;
+  padding-left: 20px;
+  list-style: decimal;
+}
+.t-learn-checks {
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+}
+.t-learn-checks li {
+  display: flex;
+  gap: 6px;
+  font-weight: 700;
+}
+.t-learn-tick {
+  flex: none;
+  width: 1.1em;
+  text-align: center;
+  color: var(--t-muted);
+}
+.t-learn-checks li.is-done .t-learn-tick {
+  color: var(--t-success);
+}
+.t-learn-done {
+  color: var(--t-success);
+  font-weight: 700;
+}
+.t-learn-open {
+  margin-top: 4px;
+  padding: 1px 8px !important;
+  border: 1px solid var(--t-panel-border) !important;
+  background: var(--t-panel-bg) !important;
+  text-align: left;
+}
+.t-learn-open:hover {
+  background: var(--t-sel) !important;
+}
+
+@media (max-width: 760px) {
+  .tally-root {
+    --t-learn-h: clamp(150px, 30vh, 260px);
+  }
+  .t-body:has(> .t-learn-dock),
+  .t-body:has(> .t-learn-dock):has(> .t-calc) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .t-body:has(> .t-learn-dock) {
+    grid-template-rows: var(--t-title-h) minmax(0, 1fr) var(--t-learn-h) auto auto;
+    grid-template-areas:
+      'title'
+      'main'
+      'learn'
+      'rb'
+      'bottom';
+  }
+  .t-body:has(> .t-learn-dock):has(> .t-calc) {
+    grid-template-rows: var(--t-title-h) minmax(0, 1fr) var(--t-learn-h) var(--t-calc-h) auto auto;
+    grid-template-areas:
+      'title'
+      'main'
+      'learn'
+      'calc'
+      'rb'
+      'bottom';
+  }
+  .t-app:has(.t-learn-dock) .t-confirm:not(.t-alert),
+  .t-app:has(.t-learn-dock):has(.t-calc) .t-confirm:not(.t-alert) {
+    bottom: 0;
+  }
+  .t-learn-tag,
+  .t-learn-btn-text {
+    display: none;
+  }
+  .t-learn-bar {
+    padding-left: 8px;
+  }
+  .t-learn-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 4px 10px 8px;
+  }
+  /* The task (with its ✓) first, so it shows without scrolling. */
+  .t-learn-task {
+    order: -1;
+  }
+}
+
+@media print {
+  .t-learn-dock {
+    display: none !important;
+  }
+}
+
+/* ------------------------------------------------------------- welcome box */
+.t-learn-welcome .t-dialog-body p {
+  margin: 0 0 6px;
+  line-height: 1.4;
+}
+.t-learn-ideas {
+  margin: 0 0 8px;
+  padding-left: 22px;
+  list-style: decimal;
+  line-height: 1.45;
+}
+.t-learn-welcome .t-menu.t-learn-welcome-menu {
+  width: 100%;
+  min-width: 0;
+  margin-top: 8px;
+  box-shadow: none;
+}
+.t-learn-welcome-menu .t-menu-list {
+  max-height: none;
+  padding: 6px 0;
+}
+.t-learn-welcome-menu .t-menu-title,
+.t-learn-welcome-menu .t-menu-item {
+  padding-left: 18%;
+}
+
+/* ------------------------------------------------- lesson list / glossary */
+.t-learn-intro {
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+}
+.t-learn-row .t-shortcuts-how p {
+  margin: 0 0 3px;
+}
+.t-learn-row .t-learn-checks li {
+  font-weight: 400;
+}
+.t-learn-row.is-done .t-shortcuts-key {
+  color: var(--t-success);
+}
+.t-learn-row.is-active.is-done .t-shortcuts-key {
+  color: inherit;
+}
+
+@media (max-width: 600px) {
+  .t-learn-row,
+  .t-gloss-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -4,6 +4,7 @@
  * Help (F1): Keyboard Shortcuts and About. The Feature Guide lives in ./help/FeatureGuide.
  *
  * Keyboard Shortcuts (Ctrl+F1, F1 → K): opened from a screen (help/open.ts) it starts with
+ * "What is this screen?" (help/about.ts: its Feature Guide entry and what to do there), then
  * "Keys on this screen: <title>" — that screen's button bar and the key groups for its kind —
  * then every shortcut (help/shortcuts.ts). Type to filter; Up / Down move; Enter (or a click)
  * opens the highlighted key's explanation; Alt+F1 opens them all.
@@ -14,10 +15,14 @@ import { formatDateWithDay } from '@/lib/tally/format';
 import { useButtons, useStoreVersion, useTally } from '../../core/app';
 import { useReportExport } from '../../core/export';
 import type { ScreenProps } from '../../core/screens';
+import { GOTO_ENTRIES, SCREENS } from '../registry';
 import { InfoRows } from './fields';
+import { aboutScreen, findFeature, type ScreenAbout } from './help/about';
+import { guideGroups } from './help/guide';
 import { filterShortcuts, keyText, keysOnScreen, type HelpFrom } from './help/shortcuts';
 import type { Shortcut, ShortcutGroup } from './help/types';
 import { HelpFind, HowItWorks, useHelpList } from './help/ui';
+import type { TallyStore } from '@/lib/tally/store/store';
 
 export { SHORTCUTS } from './help/shortcuts';
 export type { ShortcutGroup } from './help/types';
@@ -34,8 +39,30 @@ interface Row {
   group: ShortcutGroup;
 }
 
+/** A voucher's base type (Sales, Payment …) from its entry params, for "What is this screen?". */
+function voucherBase(store: TallyStore, params: Record<string, unknown> = {}): string | undefined {
+  if (typeof params.base === 'string') return params.base;
+  const voucher = typeof params.voucherId === 'string' ? store.get<'voucher'>(params.voucherId) : undefined;
+  const typeId =
+    typeof params.voucherTypeId === 'string' ? params.voucherTypeId : voucher?.data.voucherTypeId;
+  return store.get<'voucherType'>(typeId)?.data.base;
+}
+
+/** "What is this screen?" for the screen Help was opened from. */
+function useScreenAbout(from: HelpFrom | undefined): ScreenAbout | null {
+  const { store } = useTally();
+  return useMemo(() => {
+    if (!from) return null;
+    const base = from.screen.startsWith('voucher.') ? voucherBase(store, from.params) : undefined;
+    const params = base ? { ...from.params, base } : (from.params ?? {});
+    const feature = findFeature(guideGroups(SCREENS, GOTO_ENTRIES), GOTO_ENTRIES, from.screen, params);
+    return aboutScreen(from.screen, feature);
+  }, [from, store]);
+}
+
 export function HelpShortcuts({ params }: ScreenProps<{ from?: HelpFrom }>) {
   const from = params.from;
+  const about = useScreenAbout(from);
   const screenGroups = useMemo(() => (from ? keysOnScreen(from) : []), [from]);
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
   const [detailed, setDetailed] = useState(false);
@@ -117,6 +144,21 @@ export function HelpShortcuts({ params }: ScreenProps<{ from?: HelpFrom }>) {
         testId="t-shortcuts-find"
       />
       <div className="t-shortcuts-list" ref={listRef}>
+        {about && from && !query.trim() ? (
+          <section className="t-shortcuts-section t-help-about" data-testid="t-shortcuts-about">
+            <h2 className="t-shortcuts-section-title">What is this screen? {from.title}</h2>
+            <p className="t-help-about-what">
+              {about.name ? <b>{about.name}: </b> : null}
+              {about.what}
+            </p>
+            <div className="t-muted">What to do here:</div>
+            <ol className="t-help-about-how">
+              {about.how.map((step, i) => (
+                <li key={i}>{step}</li>
+              ))}
+            </ol>
+          </section>
+        ) : null}
         {rows.length === 0 ? <p className="t-ut-note">No shortcut matches “{query}”.</p> : null}
         {sections.map((s) =>
           s.groups.length ? (

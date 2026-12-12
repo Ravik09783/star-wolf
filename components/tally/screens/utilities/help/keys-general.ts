@@ -131,7 +131,7 @@ export const GENERAL_GROUPS: ShortcutGroup[] = [
         tags: 'help keys',
         how: [
           'Opens this list from any screen.',
-          'At the top it shows “Keys on this screen” for the screen you came from, then every shortcut.',
+          'At the top it says what the screen you came from is for (“What is this screen?”), then its keys (“Keys on this screen”), then every shortcut.',
           'Type to filter, Up / Down to move, Enter to see how a key works.',
         ],
       },
@@ -221,7 +221,9 @@ export const GENERAL_GROUPS: ShortcutGroup[] = [
       {
         keys: ['F1'],
         action: 'Help menu',
-        how: ['Keyboard Shortcuts, Feature Guide, Troubleshooting (Repair), Settings and About.'],
+        how: [
+          'Learn Tally (short lessons), Keyboard Shortcuts, Feature Guide, Glossary, Troubleshooting (Repair), Settings and About.',
+        ],
       },
       {
         keys: ['Left', 'Right'],
@@ -600,12 +602,13 @@ export const GENERAL_GROUPS: ShortcutGroup[] = [
     id: 'help',
     title: 'Help screens',
     contexts: ['help'],
-    where: 'Keyboard Shortcuts and Feature Guide (F1).',
+    where: 'Keyboard Shortcuts, Feature Guide, Learn Tally and Glossary (F1).',
     items: [
       {
         keys: [],
         label: 'Typing',
         action: 'Filter the list',
+        screens: ['help.shortcuts', 'help.features', 'help.glossary'],
         how: [
           'Type a key (“Ctrl+E”, “F5”) to find that key, or words (“bank date”, “delete”) to find what you want to do.',
           'Esc clears the text; the next Esc goes back.',
@@ -618,6 +621,7 @@ export const GENERAL_GROUPS: ShortcutGroup[] = [
         how: [
           'Keyboard Shortcuts: opens or closes the explanation of the highlighted key (a click does the same).',
           'Feature Guide: opens the highlighted feature’s screen.',
+          'Learn Tally: starts the highlighted lesson. It stays at the bottom of the window while you work; its task is ticked by itself when you do it.',
         ],
       },
       {
@@ -625,6 +629,20 @@ export const GENERAL_GROUPS: ShortcutGroup[] = [
         action: 'Show every explanation (Detailed / Condensed)',
         screens: ['help.shortcuts'],
         how: ['Opens the explanation of every key at once; press again to close them.'],
+      },
+      {
+        keys: ['Alt+L'],
+        action: 'Open the Glossary',
+        screens: ['help.learn'],
+        tags: 'words meaning',
+        how: ['Learn Tally: opens the Glossary, the accounting words in plain English.'],
+      },
+      {
+        keys: ['Alt+R'],
+        action: 'Start the lessons again',
+        screens: ['help.learn'],
+        tags: 'reset progress lessons',
+        how: ['Learn Tally: asks first, then clears every ✓ and goes back to lesson 1.'],
       },
     ],
   },

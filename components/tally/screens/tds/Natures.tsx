@@ -10,6 +10,7 @@
  * creates, Alt+D deletes, Ctrl+E exports.
  */
 import { useMemo, useState } from 'react';
+import { IT_ACT_2025_FROM, tcsSectionOn, tdsSectionOn } from '@/lib/tally/engine/tds';
 import { formatAmount } from '@/lib/tally/format';
 import type { TcsNature, TdsNature } from '@/lib/tally/types';
 import { useBooks, useButtons, useList, useNav, useStoreVersion, useTally } from '../../core/app';
@@ -30,6 +31,16 @@ import {
   useStatMaster,
   type StatKind,
 } from './common';
+
+/** Where the nature sits in the Income-tax Act 2025 (vouchers from 1-Apr-2026), when it maps. */
+function Act2025Hint({ section, code, old }: { section: string; code: string; old: string }) {
+  if (!section || section === old) return null;
+  return (
+    <p className="t-mform-hint" data-testid="t-nature-2025">
+      From 1-Apr-2026 (Income-tax Act 2025): section {section}, payment code {code}.
+    </p>
+  );
+}
 
 function dupName(list: { id: string; data: { name: string } }[], name: string, id?: string): string | null {
   const n = name.trim().toLowerCase();
@@ -133,7 +144,7 @@ export function TdsNatureForm({ host, id, initialName }: MasterFormProps) {
               testId="t-tds-nature-rate-co"
             />
             <NumberInput
-              label="Without PAN (s.206AA)"
+              label="Without PAN (s.206AA / 397(2))"
               value={data.rateNoPan}
               onChange={(v) => set('rateNoPan', pct(v))}
               decimals={3}
@@ -195,6 +206,7 @@ export function TdsNatureForm({ host, id, initialName }: MasterFormProps) {
               testId="t-tds-nature-inactive"
             />
             {data.note ? <p className="t-mform-hint">{data.note}</p> : null}
+            <Act2025Hint {...tdsSectionOn(data, IT_ACT_2025_FROM)} old={data.section} />
           </div>
         </div>
       </TForm>
@@ -263,7 +275,7 @@ export function TcsNatureForm({ host, id, initialName }: MasterFormProps) {
               testId="t-tcs-nature-rate"
             />
             <NumberInput
-              label="Without PAN (s.206CC)"
+              label="Without PAN (s.206CC / 397(2))"
               value={data.rateNoPan}
               onChange={(v) => set('rateNoPan', pct(v))}
               decimals={3}
@@ -298,6 +310,7 @@ export function TcsNatureForm({ host, id, initialName }: MasterFormProps) {
               testId="t-tcs-nature-inactive"
             />
             {data.note ? <p className="t-mform-hint">{data.note}</p> : null}
+            <Act2025Hint {...tcsSectionOn(data, IT_ACT_2025_FROM)} old={data.section} />
           </div>
         </div>
       </TForm>

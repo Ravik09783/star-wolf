@@ -42,6 +42,12 @@ const GST_TYPES: { id: GstRegistrationType; label: string }[] = [
   { id: 'composition', label: 'Composition' },
   { id: 'unregistered', label: 'Unregistered/Consumer' },
 ];
+// (adv-gst) e-Invoicing applicable: Auto tests the books' turnover (Notification 10/2023-CT).
+const EINVOICING_OPTIONS = [
+  { id: 'auto', label: 'Auto (turnover above Rs. 5 crore)' },
+  { id: 'yes', label: 'Yes' },
+  { id: 'no', label: 'No' },
+];
 
 const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
@@ -193,6 +199,7 @@ function CompanyForm({ initial, id }: { initial: Company; id?: string }) {
     };
     // (lut / upi) Kept only when set, so companies without them store nothing new.
     if (!c.features.gst || !c.lut?.number.trim()) delete data.lut;
+    if (!c.features.gst || !data.eInvoicing) delete data.eInvoicing;
     if (!c.upi?.vpa.trim()) delete data.upi;
     else data.upi = { vpa: c.upi.vpa.trim(), ...(c.upi.payee?.trim() ? { payee: c.upi.payee.trim() } : {}) };
     if (id) {
@@ -404,6 +411,17 @@ function CompanyForm({ initial, id }: { initial: Company; id?: string }) {
                     testId="t-company-lut-to"
                   />
                 </>
+              ) : null}
+              {c.gstRegistrationType === 'regular' || c.gstRegistrationType === 'sez' ? (
+                <SelectInput
+                  label="e-Invoicing applicable"
+                  title="e-Invoicing"
+                  options={EINVOICING_OPTIONS}
+                  value={c.eInvoicing ?? 'auto'}
+                  onChange={(v) => set('eInvoicing', v === 'yes' || v === 'no' ? v : undefined)}
+                  indent={1}
+                  testId="t-company-einvoicing"
+                />
               ) : null}
             </>
           ) : null}

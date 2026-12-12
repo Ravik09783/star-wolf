@@ -765,20 +765,21 @@ describe('GSTR-9', () => {
     expect(row('5M')).toMatchObject({ taxable: 300 });
     expect(row('5N')).toMatchObject({ taxable: 3700 });
     expect(row('4B').docs).toHaveLength(2);
-    // ITC: 6A = GSTR-3B 4A; 6B inputs; supplier credit notes are reversals (7H); 7J = net.
-    expect(row('6A')).toMatchObject({ taxable: null, cgst: 60, sgst: 60 });
-    expect(row('6Bi')).toMatchObject({ cgst: 60, sgst: 60 });
+    // ITC: 6A = GSTR-3B 4A, which is net of supplier credit notes from the Jan-2023 period (GSTN
+    // advisory 17-Feb-2023), so 6B is net too and 7H stays empty; 7J = net.
+    expect(row('6A')).toMatchObject({ taxable: null, cgst: 48, sgst: 48 });
+    expect(row('6Bi')).toMatchObject({ cgst: 48, sgst: 48 });
     expect(row('6Bc')).toMatchObject({ cgst: 0 });
-    expect(row('6I')).toMatchObject({ cgst: 60, sgst: 60 });
+    expect(row('6I')).toMatchObject({ cgst: 48, sgst: 48 });
     expect(row('6J')).toMatchObject({ cgst: 0, sgst: 0 });
-    expect(row('6O')).toMatchObject({ cgst: 60, sgst: 60 });
-    expect(row('7H')).toMatchObject({ cgst: 12, sgst: 12 });
+    expect(row('6O')).toMatchObject({ cgst: 48, sgst: 48 });
+    expect(row('7H')).toMatchObject({ cgst: 0, sgst: 0 });
     expect(row('7J')).toMatchObject({ cgst: 48, sgst: 48 });
     // 8A from the imported GSTR-2B: 60 − 12; 8B = 6B; 8D = A − B.
     expect(g.itcSource).toBe('GSTR-2B');
     expect(row('8A')).toMatchObject({ cgst: 48, sgst: 48 });
-    expect(row('8B')).toMatchObject({ cgst: 60, sgst: 60 });
-    expect(row('8D')).toMatchObject({ cgst: -12, sgst: -12 });
+    expect(row('8B')).toMatchObject({ cgst: 48, sgst: 48 });
+    expect(row('8D')).toMatchObject({ cgst: 0, sgst: 0 });
     // Table 9: liability IGST 240 / CGST 84 / SGST 84; ITC 48 + 48 → cash 240 / 36 / 36.
     const t9 = (h: string) => g.table9.find((p) => p.head === h)!;
     expect(t9('igst')).toMatchObject({ payable: 240, cash: 240, byIgst: 0 });

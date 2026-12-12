@@ -13,6 +13,7 @@
 import { useMemo, useState } from 'react';
 import {
   EINV_STATUS_LABELS,
+  einvoiceApplicability,
   einvoiceApplicable,
   einvoiceDocs,
   einvoiceIssues,
@@ -84,7 +85,8 @@ export function EInvoiceScreen({ params }: ScreenProps<Params>) {
   const period = useReportPeriod(params);
   const { from, to } = period;
   const docs = useMemo(() => einvoiceDocs(books, from, to), [books, from, to]);
-  const applicable = einvoiceApplicable(books);
+  const status = useMemo(() => einvoiceApplicability(books, to), [books, to]);
+  const applicable = status.applicable;
   const table = useTableState();
   const [filter, setFilter] = useState<ReportFilter>(NO_FILTER);
   const view = params.view && VIEWS.includes(params.view) ? params.view : null;
@@ -170,15 +172,13 @@ export function EInvoiceScreen({ params }: ScreenProps<Params>) {
 
   const doExport = async () => {
     if (!applicable) {
-      app.notify(
-        'e-Invoicing needs a regular GST registration with a valid GSTIN/UIN (Alt+K → Alter company).',
-        'error',
-      );
+      app.notify(`e-Invoicing is not applicable: ${status.reason}`, 'error');
       return;
     }
     const marked = table.marked;
     const base = marked.size ? docs.filter((d) => marked.has(d.voucherId)) : shown;
-    const pending = base.filter((d) => d.status === 'pending');
+    // Turnover limits changed over time: each document is tested on its own date.
+    const pending = base.filter((d) => d.status === 'pending' && einvoiceApplicable(books, d.date));
     if (!pending.length) {
       app.notify(
         marked.size
@@ -264,8 +264,7 @@ export function EInvoiceScreen({ params }: ScreenProps<Params>) {
     <div className="t-agst-screen" data-testid="t-einv">
       {!applicable ? (
         <div className="t-agst-warn" data-testid="t-einv-na">
-          e-Invoicing is not applicable: the company needs GST enabled with a regular registration and a valid
-          GSTIN/UIN.
+          e-Invoicing is not applicable: {status.reason}
         </div>
       ) : null}
       <div className="t-agst-strip">

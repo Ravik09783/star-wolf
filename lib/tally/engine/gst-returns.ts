@@ -15,10 +15,21 @@
  * so every figure agrees with GSTR-1 / GSTR-3B.
  */
 import { GST_STATE_CODES } from '../defaults';
-import { addDays, endOfMonth, monthsOfPeriod, round2, roundTo, startOfMonth } from '../format';
+import {
+  addDays,
+  daysBetween,
+  endOfMonth,
+  monthsOfPeriod,
+  round2,
+  roundTo,
+  startOfMonth,
+  todayISO,
+} from '../format';
 import type {
   GstPortal,
   GstPortalInvoice,
+  GstRateHistory,
+  GstRateSlab,
   ISODate,
   Ledger,
   StockGroup,
@@ -31,7 +42,12 @@ import type {
 import type { Books } from './books';
 import { gstRateOf, isGstLedger, isIntraState, stateFromGstin } from './gst';
 import {
+  AATO_10_CRORE,
+  aatoFromBooks,
+  fyTurnover,
+  fyYearOf,
   gstDocOf,
+  ITC_NOTES_NETTED_FROM,
   gstDocs,
   GSTIN_PATTERN,
   gstr3b,
@@ -838,8 +854,12 @@ export function gstr9(
       ei: [] as G9Doc[],
       ec: [] as G9Doc[],
       f: [] as G9Doc[],
+      c: [] as G9Doc[],
+      d: [] as G9Doc[],
     };
     const t7h: G9Doc[] = [];
+    // (gst-law) Table 4G: inward supplies taxed under reverse charge, incl. import of services.
+    const t4g: G9Doc[] = [];
 
     for (const d of docs) {
       if (d.direction === 'outward') {
@@ -873,26 +893,37 @@ export function gstr9(
       }
       // Inward: ITC.
       if (d.tax === 0) continue;
-      if (d.note) {
+      if (d.reverseCharge) t4g.push(g9Doc(d, d.note ? -1 : 1, d.taxable));
+      // (gst-law) Credit notes received reduce the ITC availed: GSTR-3B Table 4(A) is net of them from
+      // the January 2023 tax period (see gstr3b), and Table 6A carries 3B's 4(A), so they are netted in
+      // the Table 6 row of the invoice. Earlier ones were reversed in 3B's 4(B)(2): Table 7H.
+      if (d.note && d.date < ITC_NOTES_NETTED_FROM) {
         t7h.push(g9Doc(d, 1, d.taxable));
+        continue;
+      }
+      const s: 1 | -1 = d.note ? -1 : 1;
+      // (gst-law) ITC on domestic reverse-charge supplies: 6C (unregistered) / 6D (registered),
+      // not 6B, which excludes them.
+      if (d.reverseCharge && !(d.isExport || d.isSez)) {
+        (d.registered ? t6.d : t6.c).push(g9Doc(d, s, d.taxable, true));
         continue;
       }
       const split = itcSplit(books, d);
       const imported = d.isExport || d.isSez;
       if (imported) {
         if (split.inputs.igst || split.inputs.cess || split.inputs.cgst || split.inputs.sgst)
-          t6.ei.push(g9Doc(d, 1, split.inputs.taxable, true, split.inputs));
+          t6.ei.push(g9Doc(d, s, split.inputs.taxable, true, split.inputs));
         if (split.capital.igst || split.capital.cess || split.capital.cgst || split.capital.sgst)
-          t6.ec.push(g9Doc(d, 1, split.capital.taxable, true, split.capital));
+          t6.ec.push(g9Doc(d, s, split.capital.taxable, true, split.capital));
         if (split.services.igst || split.services.cess || split.services.cgst || split.services.sgst)
-          t6.f.push(g9Doc(d, 1, split.services.taxable, true, split.services));
+          t6.f.push(g9Doc(d, s, split.services.taxable, true, split.services));
         continue;
       }
       const any = (c: { igst: number; cgst: number; sgst: number; cess: number }) =>
         c.igst || c.cgst || c.sgst || c.cess;
-      if (any(split.inputs)) t6.bi.push(g9Doc(d, 1, split.inputs.taxable, true, split.inputs));
-      if (any(split.capital)) t6.bc.push(g9Doc(d, 1, split.capital.taxable, true, split.capital));
-      if (any(split.services)) t6.bs.push(g9Doc(d, 1, split.services.taxable, true, split.services));
+      if (any(split.inputs)) t6.bi.push(g9Doc(d, s, split.inputs.taxable, true, split.inputs));
+      if (any(split.capital)) t6.bc.push(g9Doc(d, s, split.capital.taxable, true, split.capital));
+      if (any(split.services)) t6.bs.push(g9Doc(d, s, split.services.taxable, true, split.services));
     }
 
     /* ---- Pt II: Table 4 */
@@ -906,7 +937,7 @@ export function gstr9(
     const r4d = g9Row('4D', 'D. Supply to SEZs on payment of tax', t4.d!);
     const r4e = zero('4E', 'E. Deemed Exports');
     const r4f = zero('4F', 'F. Advances on which tax has been paid but invoice has not been issued');
-    const r4g = zero('4G', 'G. Inward supplies on which tax is to be paid on reverse charge basis');
+    const r4g = g9Row('4G', 'G. Inward supplies on which tax is to be paid on reverse charge basis', t4g);
     const r4h = g9Calc('4H', 'H. Sub-total (A to G above)', [
       [r4a, 1],
       [r4b, 1],
@@ -1017,15 +1048,17 @@ export function gstr9(
     const r6bi = g9Row('6Bi', 'Inputs', t6.bi, { ...nt, level: 2 });
     const r6bc = g9Row('6Bc', 'Capital Goods', t6.bc, { ...nt, level: 2 });
     const r6bs = g9Row('6Bs', 'Input Services', t6.bs, { ...nt, level: 2 });
-    const r6c = zero(
+    const r6c = g9Row(
       '6C',
       'C. Inward supplies received from unregistered persons liable to reverse charge (other than B above) on which tax is paid & ITC availed',
-      true,
+      t6.c,
+      nt,
     );
-    const r6d = zero(
+    const r6d = g9Row(
       '6D',
       'D. Inward supplies received from registered persons liable to reverse charge (other than B above) on which tax is paid and ITC availed',
-      true,
+      t6.d,
+      nt,
     );
     const r6eH = { ...heading('6E', 'E. Import of goods (including supplies from SEZs)'), level: 1 };
     const r6ei = g9Row('6Ei', 'Inputs', t6.ei, { ...nt, level: 2 });
@@ -1409,6 +1442,9 @@ const EWAY_BASES: ReadonlySet<VoucherBase> = new Set<VoucherBase>([
   'Receipt Note',
   'Rejections In',
   'Rejections Out',
+  // (gst-law) job work challans: Rule 55 delivery challan + e-Way Bill (Rule 138(1) second proviso).
+  'Material Out',
+  'Material In',
 ]);
 
 export interface EwayItem {
@@ -1516,7 +1552,13 @@ export function ewayDocOf(
     for (const e of v.data.inventoryEntries) {
       if (!e.stockItemId || !isGoods(books, e.stockItemId)) continue;
       const item = books.stockItems.get(e.stockItemId)!.data;
-      const rate = gstRateOf(books, { stockItemId: e.stockItemId, ledgerId: e.ledgerId, amount: e.amount });
+      const rate = gstRateOf(books, {
+        stockItemId: e.stockItemId,
+        ledgerId: e.ledgerId,
+        amount: e.amount,
+        qty: e.billedQty ?? e.qty,
+        date: v.data.date,
+      });
       const tax = round2(((e.amount || 0) * rate) / 100);
       const unit = item.unitId ? books.units.get(item.unitId)?.data : undefined;
       items.push({
@@ -1544,9 +1586,16 @@ export function ewayDocOf(
   const cess = sum('cess');
   const consignmentValue = round2(goodsValue + igst + cgst + sgst + cess);
   if (!invoiceValue) invoiceValue = consignmentValue;
+  // (gst-law) Rule 138(1) Explanation 2: the consignment value excludes exempt goods billed together
+  // with taxable ones (nil-rated / exempt / non-GST lines carry no rate here).
+  const exemptValue = round2(items.reduce((s, i) => s + (i.rate > 0 ? 0 : i.taxable), 0));
 
   const outward =
-    base === 'Sales' || base === 'Delivery Note' || base === 'Debit Note' || base === 'Rejections Out';
+    base === 'Sales' ||
+    base === 'Delivery Note' ||
+    base === 'Debit Note' ||
+    base === 'Rejections Out' ||
+    base === 'Material Out';
   const supplyType: 'O' | 'I' = outward ? 'O' : 'I';
   let subSupplyType = 1;
   let subSupplyDesc = '';
@@ -1557,11 +1606,24 @@ export function ewayDocOf(
   } else if (base === 'Credit Note' || base === 'Rejections In') {
     subSupplyType = 7;
     docType = 'CHL';
+  } else if (base === 'Material Out' || base === 'Material In') {
+    // (gst-law) Job work under s.143 on a delivery challan (Rule 55): sub-type 4 "Job Work" when
+    // goods go to the job worker, 6 "Job Work Returns" when they come back to the principal.
+    const orderId = v.data.jobWork?.orderId;
+    const order = orderId ? books.voucherById.get(orderId) : undefined;
+    const orderBase = order ? books.baseOf(order) : null;
+    const returning =
+      base === 'Material Out' ? orderBase === 'Job Work In Order' : orderBase !== 'Job Work In Order';
+    subSupplyType = returning ? 6 : 4;
+    docType = 'CHL';
   } else {
     subSupplyType = 8;
     docType = 'CHL';
     subSupplyDesc = base === 'Debit Note' || base === 'Rejections Out' ? 'Purchase Return' : base;
   }
+  // Rule 138(1) second proviso: goods a principal sends to a job worker in another State need an
+  // e-Way Bill whatever their value.
+  const jobWorkInterState = subSupplyType === 4 && outward && !intra;
 
   const ewb = v.data.eWayBill ?? {};
   let status: EwayStatus;
@@ -1570,7 +1632,8 @@ export function ewayDocOf(
   else if (!items.length) {
     status = 'not-applicable';
     reason = 'No goods (services / ledgers only)';
-  } else if (consignmentValue < threshold) {
+  } else if (!jobWorkInterState && round2(consignmentValue - exemptValue) <= threshold) {
+    // Rule 138(1): required when the consignment value *exceeds* ₹50,000.
     status = 'not-applicable';
     reason = 'Below the threshold limit';
   } else status = 'pending';
@@ -1832,14 +1895,77 @@ export interface EinvDoc {
   ackDate: ISODate | '';
 }
 
-/** e-Invoicing applies to a regular / SEZ GST registration with a valid GSTIN. */
-export function einvoiceApplicable(books: Books): boolean {
+/**
+ * e-Invoicing turnover limits by invoice date (Rule 48(4) CGST Rules): Notification 13/2020-CT as
+ * amended by 61/2020 (₹500 cr from 1-Oct-2020), 88/2020 (₹100 cr, 1-Jan-2021), 5/2021 (₹50 cr,
+ * 1-Apr-2021), 1/2022 (₹20 cr, 1-Apr-2022), 17/2022 (₹10 cr, 1-Oct-2022), 10/2023 (₹5 cr, 1-Aug-2023).
+ */
+const EINVOICE_LIMITS: [ISODate, number][] = [
+  ['2023-08-01', 5_00_00_000],
+  ['2022-10-01', 10_00_00_000],
+  ['2022-04-01', 20_00_00_000],
+  ['2021-04-01', 50_00_00_000],
+  ['2021-01-01', 100_00_00_000],
+  ['2020-10-01', 500_00_00_000],
+];
+
+/** Aggregate-turnover limit above which e-invoicing applies on `date` (null before 1-Oct-2020). */
+export function einvoiceLimit(date: ISODate): number | null {
+  return EINVOICE_LIMITS.find(([from]) => date >= from)?.[1] ?? null;
+}
+
+export interface EinvoiceApplicability {
+  applicable: boolean;
+  /** Why, for the e-Invoice report's banner. */
+  reason: string;
+}
+
+/**
+ * Does e-invoicing apply to documents dated `date`? Needs GST with a regular / SEZ registration and a
+ * valid GSTIN. Company GST details "e-Invoicing applicable" Yes / No override the test; Auto (unset)
+ * applies it when the books' turnover of any financial year from 2017-18 before the one holding
+ * `date` exceeds the limit of that date (Notification 10/2023-CT: ₹5 crore). An SEZ unit is exempt
+ * (Notification 13/2020-CT as amended by 61/2020-CT); an SEZ developer sets Yes.
+ */
+export function einvoiceApplicability(books: Books, date: ISODate): EinvoiceApplicability {
   const c = books.data;
-  return (
-    Boolean(c.features.gst) &&
-    (c.gstRegistrationType === 'regular' || c.gstRegistrationType === 'sez') &&
-    GSTIN_PATTERN.test((c.gstin || '').toUpperCase())
-  );
+  if (
+    !c.features.gst ||
+    (c.gstRegistrationType !== 'regular' && c.gstRegistrationType !== 'sez') ||
+    !GSTIN_PATTERN.test((c.gstin || '').toUpperCase())
+  )
+    return {
+      applicable: false,
+      reason: 'the company needs GST enabled with a regular registration and a valid GSTIN/UIN.',
+    };
+  if (c.eInvoicing === 'yes') return { applicable: true, reason: 'set to Yes in the company GST details.' };
+  if (c.eInvoicing === 'no') return { applicable: false, reason: 'set to No in the company GST details.' };
+  if (c.gstRegistrationType === 'sez')
+    return {
+      applicable: false,
+      reason: 'an SEZ unit is exempt (Notification 13/2020-CT). An SEZ developer sets e-Invoicing to Yes.',
+    };
+  const limit = einvoiceLimit(date);
+  if (limit == null) return { applicable: false, reason: 'e-Invoicing began on 1-Oct-2020.' };
+  const crore = `Rs. ${limit / 1_00_00_000} crore`;
+  const start = c.booksFrom || c.fyStart;
+  const last = fyYearOf(date) - 1;
+  for (let y = Math.max(2017, start ? fyYearOf(start) : last); y <= last; y++) {
+    if (fyTurnover(books, y) > limit)
+      return {
+        applicable: true,
+        reason: `turnover of FY ${y}-${String(y + 1).slice(2)} in these books is above ${crore}.`,
+      };
+  }
+  return {
+    applicable: false,
+    reason: `no earlier financial year in these books has a turnover above ${crore}. If one did, set e-Invoicing applicable to Yes in the company GST details (Alt+K).`,
+  };
+}
+
+/** e-Invoicing applies on `date` (default: the company's current date); see einvoiceApplicability. */
+export function einvoiceApplicable(books: Books, date?: ISODate): boolean {
+  return einvoiceApplicability(books, date ?? books.data.currentDate ?? books.data.fyStart).applicable;
 }
 
 /** B2B / SEZ / export Sales, Credit Notes and Debit Notes of a period. */
@@ -1849,6 +1975,9 @@ export function einvoiceDocs(books: Books, from: ISODate, to: ISODate): EinvDoc[
     for (const d of gstDocs(books, from, to)) {
       if (d.direction !== 'outward') continue;
       if (!d.registered && !d.isExport && !d.isSez) continue;
+      // (gst-law) Rule 48(4) covers tax invoices and notes (Rules 46, 53), not a bill of supply
+      // (Rule 49): a document with only nil-rated / exempt / non-GST lines needs no IRN.
+      if (d.taxable === 0 && d.tax === 0) continue;
       const v = books.voucherById.get(d.voucherId);
       if (!v) continue;
       const paid = charged(books, d.voucherId);
@@ -1911,6 +2040,16 @@ export function einvoiceIssues(books: Books, e: EinvDoc): string[] {
   if (!e.doc.lines.length) issues.push('No items or taxable ledgers in the invoice');
   for (const l of e.doc.lines)
     if (!/^\d{4,8}$/.test(l.hsn)) issues.push(`HSN/SAC of ${l.description || 'a line'} is not specified`);
+  // (gst-law) AATO ₹10 crore and above: the IRP refuses documents older than 30 days
+  // (GSTN advisory of 5-Nov-2024, in force from 1-Apr-2025; ₹100 crore from 1-Nov-2023).
+  if (e.status === 'pending' && e.date >= '2023-11-01') {
+    const aato = aatoFromBooks(books, e.date);
+    const limit = e.date >= '2025-04-01' ? AATO_10_CRORE : 10 * AATO_10_CRORE;
+    if (aato !== null && aato >= limit && daysBetween(e.date, todayISO()) > 30)
+      issues.push(
+        'Document is more than 30 days old: the IRP does not accept it (aggregate turnover ₹10 crore or more)',
+      );
+  }
   return [...new Set(issues)];
 }
 
@@ -2042,12 +2181,16 @@ export interface RateInfo {
   source: RateSource;
   /** "Stock Item", "Stock Group: Fabric", "Ledger", "As per Company". */
   sourceLabel: string;
+  /** Slab-wise rates on the value per unit (stock items / groups), when set. (gst-law) */
+  slabs?: GstRateSlab[];
 }
 
-function hasRate<T extends { gstApplicable?: boolean; gstRate?: number | null }>(
-  x: T | undefined,
-): x is T & { gstRate: number } {
-  return Boolean(x && x.gstApplicable && x.gstRate !== undefined && x.gstRate !== null);
+/** A stock master's own rate for display: its flat rate, else the lowest slab's. (gst-law) */
+function stockRate(x: StockItem | StockGroup): number | null {
+  if (!x.gstApplicable) return null;
+  if (x.gstRate !== undefined && x.gstRate !== null) return x.gstRate;
+  if (!x.gstSlabs?.length) return null;
+  return [...x.gstSlabs].sort((a, b) => (a.upTo ?? Infinity) - (b.upTo ?? Infinity))[0]!.rate;
 }
 
 /** Unsaved HSN / rate edits by record id (GST Rate Setup shows them before Ctrl+A saves). */
@@ -2069,13 +2212,15 @@ export function groupRateInfo(books: Books, groupId: string, edits?: RateEdits):
     if (!rec) break;
     const g: StockGroup = withEdit(gid, rec.data, edits);
     if (!hsn && g.hsn) hsn = g.hsn;
-    if (hasRate(g)) {
+    const gr = stockRate(g);
+    if (gr !== null) {
       return {
-        rate: g.gstRate,
+        rate: gr,
         hsn: hsn || g.hsn || '',
-        taxability: g.gstRate > 0 ? 'taxable' : 'nil-rated',
+        taxability: gr > 0 ? 'taxable' : 'nil-rated',
         source: 'group',
         sourceLabel: gid === groupId ? 'Stock Group' : `Stock Group: ${g.name}`,
+        ...(g.gstSlabs?.length ? { slabs: g.gstSlabs } : {}),
       };
     }
     gid = g.parentId;
@@ -2090,13 +2235,15 @@ export function itemRateInfo(books: Books, itemId: string, edits?: RateEdits): R
   const item = withEdit(itemId, rec.data, edits);
   const fromGroup = item.groupId ? groupRateInfo(books, item.groupId, edits) : null;
   const hsn = item.hsn || fromGroup?.hsn || '';
-  if (hasRate(item)) {
+  const ir = stockRate(item);
+  if (ir !== null) {
     return {
-      rate: item.gstRate,
+      rate: ir,
       hsn,
-      taxability: item.taxability ?? (item.gstRate > 0 ? 'taxable' : 'nil-rated'),
+      taxability: item.taxability ?? (ir > 0 ? 'taxable' : 'nil-rated'),
       source: 'item',
       sourceLabel: 'Stock Item',
+      ...(item.gstSlabs?.length ? { slabs: item.gstSlabs } : {}),
     };
   }
   if (fromGroup && fromGroup.source === 'group') {
@@ -2144,6 +2291,26 @@ export interface RateEdit {
   hsn?: string;
   /** undefined → unchanged; null → clear (falls back to the group / company). */
   rate?: number | null;
+  /** Stock items / groups: slab-wise rates on the value per unit; undefined → unchanged; null / [] → clear. (gst-law) */
+  slabs?: GstRateSlab[] | null;
+  /**
+   * "Applicable From" of a new rate / slabs (stock items / groups): vouchers dated earlier keep the
+   * rate they had (it moves to gstHistory). undefined → the new rate applies to every voucher. (gst-law)
+   */
+  from?: ISODate;
+}
+
+/** "5% up to ₹2,500, 18% above" for a slab list. */
+export function slabsLabel(slabs: readonly GstRateSlab[] | undefined): string {
+  if (!slabs?.length) return '';
+  const sorted = [...slabs].sort((a, b) => (a.upTo ?? Infinity) - (b.upTo ?? Infinity));
+  return sorted
+    .map((s, i) =>
+      s.upTo === null
+        ? `${s.rate}% ${i ? 'above' : 'on any value'}`
+        : `${s.rate}% up to ₹${s.upTo.toLocaleString('en-IN')}`,
+    )
+    .join(', ');
 }
 
 /** New master data with an HSN / rate edit applied (everything else kept, incl. data.tally). */
@@ -2153,7 +2320,38 @@ export function applyRateEdit<T extends StockItem | StockGroup | Ledger>(data: T
     gstRate?: number;
     gstApplicable?: boolean;
     taxability?: Taxability;
+    gstSlabs?: GstRateSlab[];
+    gstHistory?: GstRateHistory[];
   };
+  const isStock = 'costingMethod' in next || 'addQuantities' in next;
+  const changes =
+    (edit.rate !== undefined && edit.rate !== (next.gstRate ?? null)) ||
+    (edit.slabs !== undefined && JSON.stringify(edit.slabs ?? []) !== JSON.stringify(next.gstSlabs ?? []));
+  // (gst-law) A rate that changes from a date (e.g. 22-Sep-2025, Notification 9/2025-CT(Rate)) keeps
+  // the old one for earlier vouchers: the old details apply up to the day before `from`.
+  if (isStock && edit.from && changes) {
+    const cut = addDays(edit.from, -1);
+    const history = (next.gstHistory ?? []).filter((h) => h.upTo < cut);
+    const straddle = (next.gstHistory ?? [])
+      .filter((h) => h.upTo >= cut)
+      .sort((a, b) => a.upTo.localeCompare(b.upTo))[0];
+    if (straddle) history.push({ ...straddle, upTo: cut });
+    else if ((next.gstRate !== undefined && next.gstRate !== null) || next.gstSlabs?.length)
+      history.push({
+        upTo: cut,
+        ...(next.gstRate !== undefined && next.gstRate !== null ? { rate: next.gstRate } : {}),
+        ...(next.gstSlabs?.length ? { slabs: next.gstSlabs } : {}),
+      });
+    if (history.length) next.gstHistory = history;
+    else delete next.gstHistory;
+  }
+  if (isStock && edit.slabs !== undefined) {
+    const s = (edit.slabs ?? []).filter((x) => Number.isFinite(x.rate));
+    if (s.length) {
+      next.gstSlabs = s.map((x) => ({ upTo: x.upTo, rate: roundTo(x.rate, 3) }));
+      next.gstApplicable = true;
+    } else delete next.gstSlabs;
+  }
   if (edit.hsn !== undefined) {
     const h = edit.hsn.trim();
     if (h) next.hsn = h;

@@ -200,7 +200,7 @@ export function LedgerStatFields({
                 ) : null}
                 {noPan ? (
                   <span className="t-mform-hint" data-testid="t-ledger-tds-nopan">
-                    PAN not entered: TDS at the higher rate (s.206AA)
+                    PAN not entered: TDS at the higher rate (s.206AA; s.397(2) from 1-Apr-2026)
                   </span>
                 ) : null}
               </>

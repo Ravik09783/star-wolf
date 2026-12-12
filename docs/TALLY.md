@@ -274,7 +274,53 @@ on the screen took the key).
 - _F1 → Feature Guide_ (also Go To): every feature by area: what it is for, how to open it, how to use it. Entries
   come from the real screen registry (`features.ts`, unit-tested); Enter opens the screen.
 - When you add a key or a screen, add it to `help/keys-*.ts` / `help/features.ts`; `tests/unit/tally-help.test.ts`
-  checks that every listed key is a valid combo and every guide screen exists.
+  checks that every listed key is a valid combo, every guide screen exists, and every Go To screen has its own
+  Feature Guide entry (none may fall back to "More screens").
+- "What is this screen?" heads the `Ctrl+F1` list (`help/about.ts`: the screen's Feature Guide entry, else a line
+  for its kind of screen).
+
+**Beginner mode** (`components/tally/screens/learn/`, for people new to accounting):
+
+- _Welcome_ (`Welcome.tsx`): shown once on the first visit. It explains Company → Ledgers → Vouchers → Reports and
+  offers the tour, a sample company or a new company. Playwright runs skip it unless the test sets
+  `localStorage['tally-learn-welcome-test'] = '1'`.
+- _Learn Tally_ (`F1 → L`, screen `help.learn`, `lessons.ts`): 11 lessons with garment-business examples. A dock
+  (`LearnDock.tsx`) stays at the bottom while you work. `progress.ts` ticks a lesson when its task is done in the
+  books (for example a Sundry Debtors ledger exists). Progress lives in `localStorage['tally-learn']` (`state.ts`).
+- _Glossary_ (`F1 → G`, screen `help.glossary`, `terms.ts`): about 60 accounting and GST terms in plain words, with
+  search.
+- Gateway hint line: the highlighted Gateway item gets one plain sentence under the menu
+  (`screens/gateway/hints.ts`).
+- Tests: `tests/unit/tally-learn.test.ts`, `tests/e2e/tally/learn.spec.ts`.
+
+### Tax law the engine follows (checked 12-Dec-2026)
+
+The rules and their sources (notification, section or advisory) are listed in the header comments of
+`tests/unit/tally-gst-law-2026.test.ts` and `tests/unit/tally-tds-payroll-law-2026.test.ts`. Each rule has a
+test there. When the law changes, update that header and its test first. The main points:
+
+- **GST rate by date and by value per piece.**
+  - Rate source: stock items and groups carry `gstSlabs` (Slab-wise: 5% up to ₹2,500 a piece, 18% above) and
+    `gstHistory` (earlier rates with `upTo`). GST Rate Setup (`Alt+W` slabs, `F2` Applicable From) and the
+    item / group form edit both.
+  - Use `gstRateOf` / `taxSummary` with `gstRateDate(base, date, referenceDate)` from `engine/gst.ts`. A credit or
+    debit note uses its original invoice's date. Vouchers, print, Tax Analysis and the returns all do this, so an
+    old bill reprints as issued.
+  - Tally XML writes one `GSTDETAILS.LIST` per dated rate (`APPLICABLEFROM`) and slabs as "On Item Rate"
+    `GSTSLABRATES.LIST`.
+- **GSTR-3B and GSTR-9.**
+  - Supplier credit notes are netted in 4(A) from the Jan-2023 period, and the net may be negative. Earlier notes
+    go to 4(B)(2).
+  - GSTR-9 6B is the same net figure.
+- **e-Invoice.** Company field `eInvoicing`: Auto, Yes or No. Auto applies the turnover limit in force on the
+  document date, looking back over every year from 2017-18. The e-Invoice screen says why a document is not
+  applicable.
+- **TDS / TCS and payroll.**
+  - Income-tax Act 2025 sections and the new forms (138 / 140 / 144 / 143 for 24Q / 26Q / 27Q / 27EQ), each
+    applied from 1-Apr-2026 by voucher date.
+  - Finance Act 2026 TCS rates.
+  - EPF wage ceiling ₹25,000 from 17-Sep-2026.
+  - The Labour Codes' 50% wage rule from 21-Nov-2025.
 
 ## 6. Tests
 
@@ -305,6 +351,24 @@ so IndexedDB starts empty.
 - Pass your own `--output` folder when several runs share a machine.
 - `smoke.spec.ts` is the quickest end-to-end check. It covers company → ledgers → GST invoice → receipt → reports
   → Save → reload, and opens every Go To entry (basic and advanced) with every feature on, checking for crashes.
+- `phone-layout.spec.ts` checks 390×844: the print preview toolbar stays on screen, and wide reports keep a readable
+  text column and scroll sideways. Phone-only CSS sits inside `@media screen and (max-width: 760px)`. Report columns
+  use `FLEX_COLUMN` from `ui/Report.tsx`, which gets a minimum width only on a phone.
+
+**Accounting checks** (`tests/unit/tally-invariants.test.ts`) build random books and prove that the reports agree:
+
+- Trial Balance totals match.
+- The Balance Sheet balances.
+- The P&L agrees with the Balance Sheet.
+- Stock Summary = Godown Summary = Balance Sheet stock.
+- Bills agree with ledger balances.
+- The XML round trip keeps every value.
+
+Godowns are valued at the item's company-wide rate (inwards and outwards keep the actual voucher values).
+"Third party stock with us" is kept out of our stock's quantity and value.
+
+`tests/unit/file-index.test.ts` fails when `docs/ai/FILE-INDEX.md` is out of date. Fix it with
+`node scripts/gen-file-index.mjs`.
 
 **Type-check and lint:** `npx tsc --noEmit -p tsconfig.json` and
 `npx eslint components/tally lib/tally "app/[locale]/(tally)" tests/e2e/tally`.
@@ -347,5 +411,5 @@ so IndexedDB starts empty.
 - **Bottom bar:** the Gateway and master forms keep this app's bottom bar (Save and sync status).
 - **Post-dated vouchers** stay out of the books until their date, which is worked out when the books are built.
   They are not converted to regular vouchers in the store.
-- **Phone width (390 px):** the invoice print preview table and toolbar run past the right edge, and in GSTR-9,
-  CMP-08 and GSTR-4 the Particulars column gets very narrow.
+- **Phone width (390 px):** wide reports, lists and the invoice preview scroll sideways rather than shrinking to fit,
+  as a spreadsheet does. Long labels end in "…" (the full text shows on the wider screens).

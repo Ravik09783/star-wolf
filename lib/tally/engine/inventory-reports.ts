@@ -21,7 +21,7 @@
  */
 import { addDays, monthsOfPeriod, round2, roundTo } from '../format';
 import type { ISODate, StockItem, TallyRecord, VoucherBase } from '../types';
-import type { Books, StockMove } from './books';
+import { ItemCost, type Books, type StockMove } from './books';
 
 /* ----------------------------------------------------------------- types -- */
 
@@ -161,10 +161,37 @@ export function godownSubtree(books: Books, godownId: string): Set<string> {
 
 /* --------------------------------------------------------------- runner --- */
 
+/** Which stock a runner replays. */
+interface RunnerScope {
+  /** Godowns of a godown view (a subtree), or null for the whole company. */
+  gset: Set<string> | null;
+  mainId: string | null;
+  yearStart: ISODate;
+  /** "Third party stock with us" godowns: the principal's stock, never in our value. */
+  notOurs: ReadonlySet<string> | null;
+  /** Our godowns in Godown Summary order (every subtree is one run). */
+  order: readonly string[];
+}
+
+/** A runner for one item: the whole company (godownId empty) or one godown with its sub-godowns. */
+function runnerFor(books: Books, item: StockItem, godownId: string | null | undefined): StockRunner {
+  return new StockRunner(item, {
+    gset: godownSet(books, godownId),
+    mainId: mainGodownId(books),
+    yearStart: books.costYearStart(),
+    notOurs: books.notOurGodowns(),
+    order: ourGodownOrder(books),
+  });
+}
+
 /**
  * Replays an item's stock movements in date order. With no godown filter it
- * mirrors Books.stockBalance exactly. Movements without a godown count as Main
- * Location and Physical Stock counts set that godown only.
+ * mirrors Books.stockBalance exactly (stock in "Third party stock with us" godowns is
+ * left out). Movements without a godown count as Main Location and Physical Stock
+ * counts set that godown only.
+ *
+ * Costing is per item, as in TallyPrime: a godown view values its quantity at the
+ * company-wide rate of the item, so the godowns add up exactly to the Stock Summary.
  */
 class StockRunner {
   qty = 0;
@@ -172,15 +199,20 @@ class StockRunner {
   inValue = 0;
   outQty = 0;
   outValue = 0;
-  lastInRate: number | null = null;
   lastOutRate: number | null = null;
-  private readonly byGodown: Map<string, number> | null;
+  private readonly byGodown: Map<string, number>;
+  /** Cost by the item's costing method, same rules as Books.stockBalance. */
+  private readonly cost: ItemCost;
+  /** Godown view: the company's stock of the item, replayed alongside (it gives the rate). */
+  private readonly company: StockRunner | null;
 
   constructor(
     private readonly item: StockItem,
-    private readonly gset: Set<string> | null,
-    private readonly mainId: string | null,
+    private readonly scope: RunnerScope,
   ) {
+    this.cost = new ItemCost(item, scope.yearStart);
+    this.company = scope.gset ? new StockRunner(item, { ...scope, gset: null }) : null;
+    const mainId = scope.mainId;
     // Always per godown: a Physical Stock count replaces only its own godown's quantity.
     this.byGodown = new Map();
     const openingKey = item.openingGodownId ?? mainId ?? '';
@@ -188,54 +220,56 @@ class StockRunner {
     if (item.openingAllocations?.length) {
       for (const a of item.openingAllocations) {
         const key = a.godownId ?? mainId ?? '';
-        if (gset && !gset.has(key)) continue;
+        if (!this.covers(key)) continue;
         this.qty += a.qty || 0;
         this.inValue += a.value || 0;
         this.byGodown.set(key, (this.byGodown.get(key) ?? 0) + (a.qty || 0));
       }
       this.inQty = this.qty;
-      if (this.qty > 0 && this.inValue > 0) this.lastInRate = this.inValue / this.qty;
-    } else if (!gset || gset.has(openingKey)) {
+    } else if (this.covers(openingKey)) {
       this.qty = item.openingQty || 0;
       this.inQty = this.qty;
       this.inValue = item.openingValue || 0;
-      if (this.byGodown) this.byGodown.set(openingKey, this.qty);
-      if (this.qty > 0 && this.inValue > 0) this.lastInRate = this.inValue / this.qty;
+      this.byGodown.set(openingKey, this.qty);
     }
+    this.cost.opening(this.qty, this.inValue);
   }
 
-  /** Does the movement belong to the filtered godowns? */
+  /** Is this godown (key) part of what the runner replays? */
+  private covers(key: string): boolean {
+    if (this.scope.gset) return this.scope.gset.has(key);
+    return !this.scope.notOurs?.has(key);
+  }
+
+  /** Does the movement belong to the replayed godowns? */
   accepts(m: StockMove): boolean {
-    if (!this.gset) return true;
-    return this.gset.has(m.godownId ?? this.mainId ?? '');
+    return this.covers(m.godownId ?? this.scope.mainId ?? '');
+  }
+
+  /** Replay one movement of the item (every one, in order): null when it is outside the godowns. */
+  feed(m: StockMove): { dq: number; inValue: number; outValue: number } | null {
+    this.company?.feed(m);
+    return this.accepts(m) ? this.apply(m) : null;
   }
 
   /** Apply a movement; returns the signed quantity change. */
-  apply(m: StockMove): { dq: number; inValue: number; outValue: number } {
+  private apply(m: StockMove): { dq: number; inValue: number; outValue: number } {
+    const key = m.godownId ?? this.scope.mainId ?? '';
     if (m.physical !== undefined) {
-      let diff: number;
-      if (this.byGodown) {
-        const key = m.godownId ?? this.mainId ?? '';
-        diff = m.physical - (this.byGodown.get(key) ?? 0);
-        this.byGodown.set(key, m.physical);
-        this.qty += diff;
-      } else {
-        diff = m.physical - this.qty;
-        this.qty = m.physical;
-      }
+      const diff = m.physical - (this.byGodown.get(key) ?? 0);
+      this.byGodown.set(key, m.physical);
+      this.qty += diff;
       if (diff > 0) this.inQty += diff;
       else this.outQty -= diff;
+      this.cost.move(m.voucherId, m.date, diff, 0, true);
       return { dq: diff, inValue: 0, outValue: 0 };
     }
     this.qty += m.qty;
-    if (this.byGodown) {
-      const key = m.godownId ?? this.mainId ?? '';
-      this.byGodown.set(key, (this.byGodown.get(key) ?? 0) + m.qty);
-    }
+    this.byGodown.set(key, (this.byGodown.get(key) ?? 0) + m.qty);
+    this.cost.move(m.voucherId, m.date, m.qty, m.inValue);
     if (m.qty > 0) {
       this.inQty += m.qty;
       this.inValue += m.inValue;
-      if (m.inValue > 0) this.lastInRate = m.inValue / m.qty;
       return { dq: m.qty, inValue: m.inValue, outValue: 0 };
     }
     this.outQty -= m.qty;
@@ -244,18 +278,44 @@ class StockRunner {
     return { dq: m.qty, inValue: 0, outValue: m.outValue };
   }
 
-  /** Weighted average cost (same fallback as Books.stockBalance). */
+  /** Weighted average cost (same rules as Books.stockBalance; the company's in a godown view). */
   avgRate(): number {
-    const d = this.item;
-    return this.inQty > 0 && this.inValue > 0
-      ? this.inValue / this.inQty
-      : d.openingRate || d.standardCost || 0;
+    return (this.company ?? this).cost.avgRate();
+  }
+
+  /** Company-wide rate of the item for a valuation (the closing value ÷ quantity by default). */
+  private companyRate(valuation: Valuation): number {
+    if (valuation !== 'default') return this.rate(valuation);
+    return this.qty > 0 ? this.cost.value(this.qty) / this.qty : this.cost.rate(this.qty);
+  }
+
+  /**
+   * Godown view: our quantity in these godowns, and before them in Godown Summary order, from
+   * the company's per-godown quantities. Valuing the running total at one rate makes the
+   * godowns (and sub-godowns in their parents) add up exactly.
+   */
+  private godownValue(valuation: Valuation): { rate: number; value: number } {
+    const c = this.company!;
+    const rate = c.companyRate(valuation);
+    let before = 0;
+    let mine = 0;
+    let started = false;
+    for (const g of this.scope.order) {
+      const q = c.byGodown.get(g) ?? 0;
+      if (this.scope.gset!.has(g)) {
+        started = true;
+        mine += q;
+      } else if (!started) before += q;
+    }
+    return { rate, value: round2(round2(rate * (before + mine)) - round2(rate * before)) };
   }
 
   rate(valuation: Valuation): number {
     switch (valuation) {
+      case 'default':
+        return this.cost.rate(this.qty);
       case 'last-purchase':
-        return this.lastInRate ?? this.avgRate();
+        return this.cost.lastPurchaseRate();
       case 'std-cost':
         return this.item.standardCost || 0;
       case 'last-sale':
@@ -270,12 +330,19 @@ class StockRunner {
   }
 
   snapshot(valuation: Valuation): Snapshot {
-    const rate = this.rate(valuation);
     const qty = roundTo(this.qty, 4);
+    let rate: number;
+    let value: number;
+    if (this.company) ({ rate, value } = this.godownValue(valuation));
+    else {
+      rate = this.rate(valuation);
+      // Default: the item's own costing method, exactly as Books values it for the Balance Sheet.
+      value = qty === 0 ? 0 : round2(valuation === 'default' ? this.cost.value(this.qty) : this.qty * rate);
+    }
     return {
       qty,
       rate: roundTo(rate, 4),
-      value: qty === 0 ? 0 : round2(this.qty * rate),
+      value,
       inQty: this.inQty,
       inValue: this.inValue,
       outQty: this.outQty,
@@ -331,14 +398,12 @@ export function itemPeriod(
   return memo(books, `ip|${itemId}|${from}|${to}|${opts.godownId ?? ''}|${valuation}`, () => {
     const item = books.stockItems.get(itemId);
     if (!item) return emptyPeriod();
-    const runner = new StockRunner(item.data, godownSet(books, opts.godownId), mainGodownId(books));
+    const runner = runnerFor(books, item.data, opts.godownId);
     const moves = books.stockMovesOf(itemId);
     let i = 0;
-    for (; i < moves.length && moves[i]!.date < from; i++)
-      if (runner.accepts(moves[i]!)) runner.apply(moves[i]!);
+    for (; i < moves.length && moves[i]!.date < from; i++) runner.feed(moves[i]!);
     const start = runner.snapshot(valuation);
-    for (; i < moves.length && moves[i]!.date <= to; i++)
-      if (runner.accepts(moves[i]!)) runner.apply(moves[i]!);
+    for (; i < moves.length && moves[i]!.date <= to; i++) runner.feed(moves[i]!);
     const end = runner.snapshot(valuation);
     return between(start, end, valuation);
   });
@@ -681,13 +746,9 @@ export interface GodownLine {
   data: ItemPeriod;
 }
 
-/** Every godown (tree order) with the stock it holds for the period. */
-export function godownList(
-  books: Books,
-  opts: { from: ISODate; to: ISODate; valuation?: Valuation },
-): { lines: GodownLine[]; total: GodownLine } {
-  const valuation = opts.valuation ?? 'default';
-  return memo(books, `gl|${opts.from}|${opts.to}|${valuation}`, () => {
+/** Godown id → child godown ids ('' → top level), Main Location first, then by name. */
+function godownChildren(books: Books): Map<string, string[]> {
+  return memo(books, 'godown-children', () => {
     const children = new Map<string, string[]>();
     const sorted = [...books.godowns.values()].sort((a, b) => {
       // Main Location first, then by name (Tally lists it first).
@@ -701,6 +762,42 @@ export function godownList(
       if (list) list.push(g.id);
       else children.set(p, [g.id]);
     }
+    return children;
+  });
+}
+
+/** Our godowns (not "Third party stock with us") in Godown Summary order: a godown, then its sub-godowns. */
+function ourGodownOrder(books: Books): readonly string[] {
+  return memo(books, 'godown-order', () => {
+    const children = godownChildren(books);
+    const notOurs = books.notOurGodowns();
+    const out: string[] = [];
+    const seen = new Set<string>();
+    const walk = (parent: string) => {
+      for (const id of children.get(parent) ?? []) {
+        if (seen.has(id)) continue;
+        seen.add(id);
+        if (!notOurs?.has(id)) out.push(id);
+        walk(id);
+      }
+    };
+    walk('');
+    return out;
+  });
+}
+
+/**
+ * Every godown (tree order) with the stock it holds for the period. Values are at the item's
+ * company-wide rate, so the Grand Total is the Stock Summary's; "Third party stock with us"
+ * godowns show their quantity at no value (the principal's stock).
+ */
+export function godownList(
+  books: Books,
+  opts: { from: ISODate; to: ISODate; valuation?: Valuation },
+): { lines: GodownLine[]; total: GodownLine } {
+  const valuation = opts.valuation ?? 'default';
+  return memo(books, `gl|${opts.from}|${opts.to}|${valuation}`, () => {
+    const children = godownChildren(books);
     const lines: GodownLine[] = [];
     const walk = (parent: string, level: number, seen: Set<string>) => {
       for (const id of children.get(parent) ?? []) {
@@ -790,8 +887,6 @@ export function stockMonthly(
     const sums = months.map(() => ({ inQty: 0, inValue: 0, outQty: 0, outValue: 0, qty: 0, value: 0 }));
     let unit: string | null | undefined;
     let decimals = 0;
-    const gset = godownSet(books, opts.godownId);
-    const mainId = mainGodownId(books);
     for (const itemId of itemIds) {
       const item = books.stockItems.get(itemId);
       if (!item) continue;
@@ -799,17 +894,15 @@ export function stockMonthly(
       if (unit === undefined) unit = u.unit;
       else if (unit !== u.unit) unit = null;
       decimals = Math.max(decimals, u.decimals);
-      const runner = new StockRunner(item.data, gset, mainId);
+      const runner = runnerFor(books, item.data, opts.godownId);
       const moves = books.stockMovesOf(itemId);
       let i = 0;
-      for (; i < moves.length && moves[i]!.date < from; i++)
-        if (runner.accepts(moves[i]!)) runner.apply(moves[i]!);
+      for (; i < moves.length && moves[i]!.date < from; i++) runner.feed(moves[i]!);
       let prev = runner.snapshot(valuation);
       opening.qty += prev.qty;
       opening.value += prev.value;
       months.forEach((m, mi) => {
-        for (; i < moves.length && moves[i]!.date <= m.to; i++)
-          if (runner.accepts(moves[i]!)) runner.apply(moves[i]!);
+        for (; i < moves.length && moves[i]!.date <= m.to; i++) runner.feed(moves[i]!);
         const snap = runner.snapshot(valuation);
         const s = sums[mi]!;
         s.inQty += snap.inQty - prev.inQty;
@@ -917,11 +1010,10 @@ export function stockItemVouchers(
         decimals: u.decimals,
       };
     }
-    const runner = new StockRunner(item.data, godownSet(books, opts.godownId), mainGodownId(books));
+    const runner = runnerFor(books, item.data, opts.godownId);
     const moves = books.stockMovesOf(itemId);
     let i = 0;
-    for (; i < moves.length && moves[i]!.date < from; i++)
-      if (runner.accepts(moves[i]!)) runner.apply(moves[i]!);
+    for (; i < moves.length && moves[i]!.date < from; i++) runner.feed(moves[i]!);
     const start = runner.snapshot(valuation);
     const lines: StockVoucherLine[] = [];
     let cur: {
@@ -950,10 +1042,11 @@ export function stockItemVouchers(
     };
     for (; i < moves.length && moves[i]!.date <= to; i++) {
       const m = moves[i]!;
-      if (!runner.accepts(m)) continue;
+      // Close the previous voucher's line before anything of the next one is replayed.
       if (cur && cur.voucherId !== m.voucherId) flush();
+      const r = runner.feed(m);
+      if (!r) continue;
       if (!cur) cur = { voucherId: m.voucherId, date: m.date, inQ: 0, inV: 0, outQ: 0, outV: 0 };
-      const r = runner.apply(m);
       if (r.dq > 0) {
         cur.inQ += r.dq;
         cur.inV += r.inValue;

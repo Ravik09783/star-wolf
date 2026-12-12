@@ -16,10 +16,13 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { UQC_CODES } from '@/lib/tally/defaults';
 import { getBooks, type Books } from '@/lib/tally/engine/books';
 import { keepOpeningSplit } from '@/lib/tally/engine/opening-stock';
-import { roundTo } from '@/lib/tally/format';
+import { applyRateEdit, slabsLabel } from '@/lib/tally/engine/gst-returns';
+import { formatDate, roundTo } from '@/lib/tally/format';
 import { newId } from '@/lib/tally/ids';
 import type {
   Godown,
+  GstRateSlab,
+  ISODate,
   KindData,
   StockCategory,
   StockGroup,
@@ -33,6 +36,7 @@ import { CloseButton } from '../../ui/Dialog';
 import {
   AmountInput,
   ChoiceInput,
+  DateInput,
   FieldRow,
   MultiLineInput,
   NumberInput,
@@ -284,6 +288,148 @@ function gstFromChoice(c: GstChoice): boolean | undefined {
   return c === 'undefined' ? undefined : c === 'applicable';
 }
 
+/* ------------------------------------------------- GST slabs and rate history */
+
+// (gst-law) Slab-wise GST rates on the value per unit (e.g. apparel 5% up to ₹2,500 a piece, 18% above,
+// Notification 9/2025-CT(Rate) w.e.f. 22-Sep-2025) and the "Applicable From" date of a rate change:
+// vouchers dated earlier keep the replaced rate (gstHistory, see engine/gst.ts gstRateOf).
+const DEFAULT_SLABS: GstRateSlab[] = [
+  { upTo: 2500, rate: 5 },
+  { upTo: null, rate: 18 },
+];
+
+type GstRateDraft = Pick<StockItem, 'gstRate' | 'gstSlabs' | 'gstHistory'>;
+
+/** Slabs as saved: rates rounded, ascending limits, the last one open-ended. undefined when none. */
+function cleanSlabs(slabs: GstRateSlab[] | undefined): GstRateSlab[] | undefined {
+  const s = (slabs ?? [])
+    .filter((x) => Number.isFinite(x.rate))
+    .map((x) => ({ upTo: x.upTo, rate: roundTo(x.rate, 3) }))
+    .sort((a, b) => (a.upTo ?? Infinity) - (b.upTo ?? Infinity));
+  if (!s.length) return undefined;
+  s[s.length - 1] = { ...s[s.length - 1]!, upTo: null };
+  return s;
+}
+
+/**
+ * Rate, slabs and history to save. With "Applicable From", the record's previous rate / slabs are kept
+ * for vouchers dated before it (applyRateEdit, the same rule as GST Rate Setup).
+ */
+function gstRateToSave<T extends StockItem | StockGroup>(
+  original: T | undefined,
+  d: GstRateDraft,
+  from: ISODate | null,
+): GstRateDraft {
+  const slabs = cleanSlabs(d.gstSlabs);
+  // With slabs the flat rate is only the fallback for a line without quantity (as GST Rate Setup).
+  const rate = d.gstRate ?? slabs?.[0]!.rate;
+  if (!original || !from) return { gstRate: rate, gstSlabs: slabs, gstHistory: d.gstHistory };
+  const dated = applyRateEdit(original, { rate: rate ?? null, slabs: slabs ?? null, from });
+  return { gstRate: rate, gstSlabs: slabs, gstHistory: dated.gstHistory };
+}
+
+function GstRateFields({
+  d,
+  setRate,
+  setSlabs,
+  from,
+  setFrom,
+  existing,
+  testPrefix,
+}: {
+  d: GstRateDraft;
+  setRate: (v: number | undefined) => void;
+  setSlabs: (v: GstRateSlab[] | undefined) => void;
+  from: ISODate | null;
+  setFrom: (v: ISODate | null) => void;
+  existing: boolean;
+  testPrefix: string;
+}) {
+  const slabs = d.gstSlabs ?? [];
+  const setSlab = (i: number, p: Partial<GstRateSlab>) =>
+    setSlabs(slabs.map((x, j) => (j === i ? { ...x, ...p } : x)));
+  const history = [...(d.gstHistory ?? [])].sort((a, b) => a.upTo.localeCompare(b.upTo));
+  return (
+    <>
+      {slabs.length ? null : (
+        <NumberInput
+          label="GST rate (%)"
+          value={d.gstRate ?? null}
+          onChange={(v) => setRate(v ?? undefined)}
+          decimals={2}
+          min={0}
+          max={100}
+          testId={`${testPrefix}-gstrate`}
+        />
+      )}
+      <YesNoInput
+        label="Slab-wise rates (value per unit)"
+        value={slabs.length > 0}
+        onChange={(v) => setSlabs(v ? (slabs.length ? slabs : DEFAULT_SLABS) : undefined)}
+        testId={`${testPrefix}-slabwise`}
+      />
+      {slabs.map((x, i) =>
+        x.upTo === null ? (
+          <NumberInput
+            key={i}
+            label={i ? 'GST rate above it (%)' : 'GST rate (%)'}
+            value={x.rate}
+            onChange={(v) => setSlab(i, { rate: v ?? 0 })}
+            decimals={2}
+            min={0}
+            max={100}
+            indent={1}
+            testId={`${testPrefix}-slab-rate-${i}`}
+          />
+        ) : (
+          <div key={i}>
+            <NumberInput
+              label={i ? 'Next slab: value per unit up to' : 'Value per unit up to'}
+              value={x.upTo}
+              onChange={(v) => setSlab(i, { upTo: v ?? 0 })}
+              decimals={2}
+              min={0}
+              indent={1}
+              testId={`${testPrefix}-slab-upto-${i}`}
+            />
+            <NumberInput
+              label="GST rate up to it (%)"
+              value={x.rate}
+              onChange={(v) => setSlab(i, { rate: v ?? 0 })}
+              decimals={2}
+              min={0}
+              max={100}
+              indent={1}
+              testId={`${testPrefix}-slab-rate-${i}`}
+            />
+          </div>
+        ),
+      )}
+      {existing ? (
+        <DateInput
+          label="Applicable from"
+          value={from}
+          onChange={(v) => setFrom(v || null)}
+          required={false}
+          testId={`${testPrefix}-gst-from`}
+        />
+      ) : null}
+      {existing && from ? (
+        <div className={styles.hint}>Vouchers before {formatDate(from)} keep the present rate.</div>
+      ) : null}
+      {history.length ? (
+        <div className={styles.hint} data-testid={`${testPrefix}-gst-history`}>
+          {history.map((h) => (
+            <div key={h.upTo}>
+              Up to {formatDate(h.upTo)}: {h.slabs?.length ? slabsLabel(h.slabs) : `${h.rate ?? 0}%`}
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 export function StockGroupForm({ id, mode, secondary, initialName, onSaved, onQuit }: InventoryFormProps) {
   const app = useTally();
   const books = useBooks();
@@ -296,6 +442,7 @@ export function StockGroupForm({ id, mode, secondary, initialName, onSaved, onQu
     const rec = id ? app.store.get<'stockGroup'>(id) : undefined;
     return rec ? { ...rec.data } : { ...defaultStockGroup(), name: cleanName(initialName) };
   });
+  const [gstFrom, setGstFrom] = useState<ISODate | null>(null);
   const records = useMemo(() => recordsOf(books, 'stockGroup'), [books]);
   const underOptions = useMemo(() => {
     const exclude = id ? descendantIds([...books.stockGroups.values()], id) : new Set<string>();
@@ -311,6 +458,8 @@ export function StockGroupForm({ id, mode, secondary, initialName, onSaved, onQu
       return false;
     }
     const applicable = gst ? d.gstApplicable : undefined;
+    const original = id ? app.store.get<'stockGroup'>(id)?.data : undefined;
+    const rate = gstRateToSave(original, d, gstFrom);
     const data: StockGroup = {
       name,
       alias: cleanName(d.alias) || undefined,
@@ -318,7 +467,9 @@ export function StockGroupForm({ id, mode, secondary, initialName, onSaved, onQu
       addQuantities: d.addQuantities,
       gstApplicable: applicable,
       hsn: applicable ? d.hsn?.trim() || undefined : undefined,
-      gstRate: applicable ? (d.gstRate ?? undefined) : undefined,
+      gstRate: applicable ? rate.gstRate : undefined,
+      ...(applicable && rate.gstSlabs ? { gstSlabs: rate.gstSlabs } : null),
+      ...(applicable && rate.gstHistory?.length ? { gstHistory: rate.gstHistory } : null),
     };
     onSaved(saveRecord(app, 'stockGroup', id, data));
   };
@@ -384,13 +535,14 @@ export function StockGroupForm({ id, mode, secondary, initialName, onSaved, onQu
                   onChange={(v) => set('hsn', v.toUpperCase())}
                   maxLength={10}
                 />
-                <NumberInput
-                  label="GST rate (%)"
-                  value={d.gstRate ?? null}
-                  onChange={(v) => set('gstRate', v ?? undefined)}
-                  decimals={2}
-                  min={0}
-                  max={100}
+                <GstRateFields
+                  d={d}
+                  setRate={(v) => set('gstRate', v)}
+                  setSlabs={(v) => set('gstSlabs', v)}
+                  from={gstFrom}
+                  setFrom={setGstFrom}
+                  existing={Boolean(id)}
+                  testPrefix="t-inv-group"
                 />
               </div>
             ) : null}
@@ -911,6 +1063,7 @@ export function StockItemForm({ id, mode, secondary, initialName, onSaved, onQui
     }
     return { ...defaultStockItem({ gst, mainGodownId: mainGodownId(b) }), name: cleanName(initialName) };
   });
+  const [gstFrom, setGstFrom] = useState<ISODate | null>(null);
 
   const records = useMemo(() => recordsOf(books, 'stockItem'), [books]);
   const groupOptions = useMemo(() => withNone(nameOptions(books.stockGroups.values()), '♦ Primary'), [books]);
@@ -959,6 +1112,8 @@ export function StockItemForm({ id, mode, secondary, initialName, onSaved, onQui
     const value = Math.round((d.openingValue || 0) * 100) / 100;
     const applicable = gst ? d.gstApplicable : false;
     const taxability = applicable ? (d.taxability ?? 'taxable') : undefined;
+    const original = id ? app.store.get<'stockItem'>(id)?.data : undefined;
+    const rate = applicable && taxability === 'taxable' ? gstRateToSave(original, d, gstFrom) : null;
     const data: StockItem = {
       ...d,
       name,
@@ -974,7 +1129,9 @@ export function StockItemForm({ id, mode, secondary, initialName, onSaved, onQui
       gstApplicable: Boolean(applicable),
       hsn: applicable ? d.hsn?.trim().toUpperCase() || undefined : undefined,
       taxability,
-      gstRate: applicable ? (taxability === 'taxable' ? (d.gstRate ?? undefined) : 0) : undefined,
+      gstRate: applicable ? (rate ? rate.gstRate : 0) : undefined,
+      gstSlabs: rate?.gstSlabs,
+      gstHistory: rate?.gstHistory?.length ? rate.gstHistory : undefined,
       typeOfSupply: d.typeOfSupply ?? 'goods',
       openingQty: qty,
       openingRate: d.openingRate || 0,
@@ -1257,14 +1414,14 @@ export function StockItemForm({ id, mode, secondary, initialName, onSaved, onQui
                     testId="t-inv-taxability"
                   />
                   {(d.taxability ?? 'taxable') === 'taxable' ? (
-                    <NumberInput
-                      label="GST rate (%)"
-                      value={d.gstRate ?? null}
-                      onChange={(v) => set('gstRate', v ?? undefined)}
-                      decimals={2}
-                      min={0}
-                      max={100}
-                      testId="t-inv-gstrate"
+                    <GstRateFields
+                      d={d}
+                      setRate={(v) => set('gstRate', v)}
+                      setSlabs={(v) => set('gstSlabs', v)}
+                      from={gstFrom}
+                      setFrom={setGstFrom}
+                      existing={Boolean(id)}
+                      testPrefix="t-inv"
                     />
                   ) : null}
                   <ChoiceInput
@@ -1275,7 +1432,9 @@ export function StockItemForm({ id, mode, secondary, initialName, onSaved, onQui
                     onChange={(v) => set('typeOfSupply', v)}
                     testId="t-inv-supply"
                   />
-                  {d.gstRate === undefined && (d.taxability ?? 'taxable') === 'taxable' ? (
+                  {d.gstRate === undefined &&
+                  !d.gstSlabs?.length &&
+                  (d.taxability ?? 'taxable') === 'taxable' ? (
                     <div className={styles.hint}>Blank rate: taken from the stock group.</div>
                   ) : null}
                 </div>

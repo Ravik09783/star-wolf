@@ -27,7 +27,7 @@ import { CloseButton, DialogFrame } from '../../ui/Dialog';
 import { changePeriod, GotoDialog } from '../../ui/Dialogs';
 import { TForm, YesNoInput } from '../../ui/Form';
 import { filterOptions, ListPopup, type ListOption } from '../../ui/ListPopup';
-import { columnWidth, useRowPitch } from '../../ui/Report';
+import { columnWidth, FLEX_COLUMN, useRowPitch } from '../../ui/Report';
 
 /** Default row pitch (px) until the live --t-row pitch is measured (see VirtualBody). */
 export const ROW_H = 20;
@@ -240,7 +240,7 @@ export interface FinCol {
   group?: string;
 }
 
-export function gridTemplate(cols: FinCol[], first = 'minmax(0,1fr)'): string {
+export function gridTemplate(cols: FinCol[], first = FLEX_COLUMN): string {
   // Numeric widths are for a 1366 window and scale with it (shared ui/Report rule).
   return [first, ...cols.map((c) => columnWidth(c.width))].join(' ');
 }

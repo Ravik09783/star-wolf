@@ -16,15 +16,21 @@ import type { Books } from '@/lib/tally/engine/books';
 import { isGstLedger } from '@/lib/tally/engine/gst';
 import {
   deducteeTypeLabel,
+  lowerCertSection,
+  noPanSection,
   isStatLedger,
   isTdsLedger,
   isValidPan,
   statDoubleEntry,
   statInvoiceLine,
+  tcsSectionOn,
+  tdsSectionOn,
+  underItAct2025,
   type TcsCalc,
   type TdsCalc,
 } from '@/lib/tally/engine/tds';
 import { formatAmount, round2 } from '@/lib/tally/format';
+import type { ISODate } from '@/lib/tally/types';
 import type { TallyApp } from '../../core/app';
 import { PRIORITY, useKeys } from '../../core/keys';
 import { DialogFrame } from '../../ui/Dialog';
@@ -104,7 +110,14 @@ export function openStatDetails(app: TallyApp, books: Books, d: VoucherDraft, ke
   const tax = isTdsLedger(books, line.ledgerId) ? 'TDS' : 'TCS';
   return app
     .openDialog<void>((close) => (
-      <StatDetails books={books} tax={tax} ledgerName={ledgerName} calc={calc} onClose={() => close()} />
+      <StatDetails
+        books={books}
+        tax={tax}
+        date={d.date}
+        ledgerName={ledgerName}
+        calc={calc}
+        onClose={() => close()}
+      />
     ))
     .then(() => undefined);
 }
@@ -122,12 +135,14 @@ const RULE_TEXT: Record<string, string> = {
 function StatDetails({
   books,
   tax,
+  date,
   ledgerName,
   calc,
   onClose,
 }: {
   books: Books;
   tax: 'TDS' | 'TCS';
+  date: ISODate;
   ledgerName: string;
   calc: TdsCalc | TcsCalc | null;
   onClose: () => void;
@@ -142,6 +157,13 @@ function StatDetails({
   const LW = '17em';
   const party = calc ? books.ledgers.get(calc.partyId)?.data : undefined;
   const pan = party?.pan && isValidPan(party.pan) ? party.pan.toUpperCase() : '';
+  // 1961 section up to 31-Mar-2026; 2025 Act section and payment code from 1-Apr-2026.
+  const sec = !calc
+    ? null
+    : calc.tax === 'TDS'
+      ? tdsSectionOn(calc.nature, date, party?.deducteeType)
+      : tcsSectionOn(calc.nature, date);
+  const sectionLabel = !sec ? '' : underItAct2025(date) ? `${sec.section}, code ${sec.code}` : sec.section;
   const row = (label: string, value: string, testId?: string) => (
     <FieldRow label={label} labelWidth={LW}>
       <b data-testid={testId}>{value}</b>
@@ -166,10 +188,10 @@ function StatDetails({
                 tax === 'TDS' ? party?.deducteeType : (party?.collecteeType ?? party?.deducteeType),
               ),
             )}
-            {row('PAN', pan || `Not available (s.${tax === 'TDS' ? '206AA' : '206CC'} rate)`)}
+            {row('PAN', pan || `Not available (s.${noPanSection(tax, date)} rate)`)}
             {row(
               tax === 'TDS' ? 'Nature of Payment' : 'Nature of Goods',
-              `${calc.nature.name} (${calc.nature.section})`,
+              `${calc.nature.name} (${sectionLabel})`,
             )}
             {calc.tax === 'TDS' ? (
               <>
@@ -196,7 +218,7 @@ function StatDetails({
                 {row('TDS on', formatAmount(calc.base), 't-stat-base')}
                 {row(
                   'Rate',
-                  `${calc.rate} %${calc.rateKind === 'no-pan' ? ' (no PAN, s.206AA)' : calc.rateKind === 'lower-cert' ? ' (lower deduction, s.197)' : ''}`,
+                  `${calc.rate} %${calc.rateKind === 'no-pan' ? ` (no PAN, s.${noPanSection('TDS', date)})` : calc.rateKind === 'lower-cert' ? ` (lower deduction, s.${lowerCertSection(date)})` : ''}`,
                   't-stat-rate',
                 )}
                 {row('TDS amount', formatAmount(calc.amount), 't-stat-amount')}
@@ -217,7 +239,7 @@ function StatDetails({
                 {row('TCS on', formatAmount(calc.base), 't-stat-base')}
                 {row(
                   'Rate',
-                  `${calc.rate} %${calc.rateKind === 'no-pan' ? ' (no PAN, s.206CC)' : ''}`,
+                  `${calc.rate} %${calc.rateKind === 'no-pan' ? ` (no PAN, s.${noPanSection('TCS', date)})` : ''}`,
                   't-stat-rate',
                 )}
                 {row('TCS amount', formatAmount(calc.amount), 't-stat-amount')}

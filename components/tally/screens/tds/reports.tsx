@@ -19,10 +19,13 @@
 import { useMemo, useState } from 'react';
 import type { Books } from '@/lib/tally/engine/books';
 import {
+  certificateFormName,
+  certificateTitle,
   isValidTan,
   quarterLabel,
   quarterOf,
   returnDueDate,
+  returnFormName,
   statBook,
   statCertificate,
   challanOf,
@@ -442,7 +445,8 @@ export function StatReturnScreen({
   );
   const tax = data.tax;
   const party = tax === 'TDS' ? 'Deductee' : 'Collectee';
-  const title = `Form ${form}`;
+  // Form 26Q / 27Q / 27EQ up to Jan–Mar 2026, Form 140 / 144 / 143 from Apr–Jun 2026.
+  const title = returnFormName(form, period.from);
   const details = tax === 'TDS' ? books.data.tdsDetails : (books.data.tcsDetails ?? books.data.tdsDetails);
 
   let columns: Column[];
@@ -901,10 +905,11 @@ export function StatCertificateScreen({
   const books = useBooks();
   const narrow = useNarrow();
   const tax = taxOf(params.tax);
-  const form = tax === 'TDS' ? 'Form 16A' : 'Form 27D';
   const [period] = usePeriod(() =>
     params.from && params.to ? { from: params.from, to: params.to } : quarterAround(app.date),
   );
+  // Form 16A / 27D up to 31-Mar-2026, Form 131 / 133 from 1-Apr-2026.
+  const form = certificateFormName(tax, period.from);
   const parties = useMemo(
     () => (params.partyId ? [] : statParties(books, tax, period.from, period.to, app.date)),
     [books, tax, period, app.date, params.partyId],
@@ -1093,10 +1098,7 @@ function certificateHtml(books: Books, cert: ReturnType<typeof statCertificate>,
         `<tr><td>${i + 1}</td><td class="n">${money(ch.amount)}</td><td>${e(ch.bsrCode)}</td><td>${e(formatDateLong(ch.date))}</td><td>${e(ch.challanNo)}</td></tr>`,
     )
     .join('');
-  const title =
-    tax === 'TDS'
-      ? 'FORM No. 16A — Certificate under section 203 of the Income-tax Act, 1961 for tax deducted at source'
-      : 'FORM No. 27D — Certificate of collection of tax at source under section 206C(5) of the Income-tax Act, 1961';
+  const title = certificateTitle(tax, cert.from);
   return `<!doctype html><html><head><meta charset="utf-8"><title>${e(form)}</title><style>
 body{font-family:Arial,sans-serif;font-size:12px;margin:24px;color:#000}
 h1{font-size:14px;text-align:center;margin:0 0 4px}

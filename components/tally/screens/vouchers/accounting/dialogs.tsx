@@ -8,7 +8,7 @@ import { useMemo, useState } from 'react';
 import type { Books } from '@/lib/tally/engine/books';
 import { taxSummary } from '@/lib/tally/engine/gst';
 import { formatAmount } from '@/lib/tally/format';
-import type { InventoryEntry, LedgerEntry } from '@/lib/tally/types';
+import type { ISODate, InventoryEntry, LedgerEntry } from '@/lib/tally/types';
 import type { TallyApp } from '../../../core/app';
 import { PRIORITY, useKeys } from '../../../core/keys';
 import { CloseButton, DialogFrame } from '../../../ui/Dialog';
@@ -124,22 +124,26 @@ export function pickFromList(app: TallyApp, title: string, options: ListOption[]
 
 /* --------------------------------------------------------- tax analysis */
 
+interface TaxAnalysisInput {
+  books: Books;
+  inventory: InventoryEntry[];
+  ledgerEntries: LedgerEntry[];
+  placeOfSupply: string;
+  /** Date whose GST rates apply (gstRateDate: the voucher's, or a note's original invoice's). */
+  rateDate?: ISODate | null;
+}
+
 function TaxAnalysis({
   books,
   inventory,
   ledgerEntries,
   placeOfSupply,
+  rateDate,
   onClose,
-}: {
-  books: Books;
-  inventory: InventoryEntry[];
-  ledgerEntries: LedgerEntry[];
-  placeOfSupply: string;
-  onClose: () => void;
-}) {
+}: TaxAnalysisInput & { onClose: () => void }) {
   const rows = useMemo(
-    () => taxSummary(books, inventory, ledgerEntries, placeOfSupply),
-    [books, inventory, ledgerEntries, placeOfSupply],
+    () => taxSummary(books, inventory, ledgerEntries, placeOfSupply, rateDate),
+    [books, inventory, ledgerEntries, placeOfSupply, rateDate],
   );
   useKeys(
     (k) => {
@@ -207,9 +211,6 @@ function TaxAnalysis({
   );
 }
 
-export function showTaxAnalysis(
-  app: TallyApp,
-  input: { books: Books; inventory: InventoryEntry[]; ledgerEntries: LedgerEntry[]; placeOfSupply: string },
-) {
+export function showTaxAnalysis(app: TallyApp, input: TaxAnalysisInput) {
   return app.openDialog<void>((close) => <TaxAnalysis {...input} onClose={() => close()} />);
 }

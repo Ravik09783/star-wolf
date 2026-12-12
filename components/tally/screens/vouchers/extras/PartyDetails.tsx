@@ -169,7 +169,8 @@ export function PartyDetailsDialog({
     onDone(undefined);
   };
 
-  const LW = 150;
+  // 150px at 1366 and on phones; grows with the text (20px at 1920) so no label is cut.
+  const LW = 'max(150px, 11.25em)';
   const text = (
     label: string,
     value: string | undefined,

@@ -7,7 +7,7 @@
  * Sign convention: +Dr / −Cr everywhere. Report screens decide which side a
  * number is printed on.
  */
-import { addDays, round2, roundTo, todayISO } from '../format';
+import { addDays, addMonths, round2, roundTo, todayISO } from '../format';
 import type {
   Company,
   Godown,
@@ -690,10 +690,11 @@ export class Books {
     const d = item.data;
     // Job work in (job-work): all-godown totals leave out the principal's stock held with us.
     const notOurs = godownId === undefined ? this.notOurGodowns() : null;
+    // No godown and "Main Location" are the same place (entries saved without a godown live there).
+    const gkey = (g: string | null | undefined) => (g && !this.isMainGodown(g) ? g : '');
+    const target = godownId === undefined ? null : gkey(godownId);
     const openingInGodown =
-      (godownId === undefined ||
-        (d.openingGodownId ?? null) === godownId ||
-        (!d.openingGodownId && this.isMainGodown(godownId))) &&
+      (target === null || gkey(d.openingGodownId) === target) &&
       !(notOurs && d.openingGodownId && notOurs.has(d.openingGodownId));
     let qty = openingInGodown ? d.openingQty || 0 : 0;
     let inQty = qty;
@@ -702,7 +703,6 @@ export class Books {
     let outValue = 0;
     // All godowns: keep quantity per godown, so a Physical Stock count replaces only its godown's.
     const perGodown = godownId === undefined ? new Map<string, number>() : null;
-    const gkey = (g: string | null | undefined) => (g && !this.isMainGodown(g) ? g : '');
     if (perGodown && qty) perGodown.set(gkey(d.openingGodownId), qty);
     // Opening split over godowns / batches (company-tools: Split Company Data).
     if (d.openingAllocations?.length) {
@@ -711,10 +711,7 @@ export class Books {
       perGodown?.clear();
       for (const a of d.openingAllocations) {
         const g = a.godownId ?? null;
-        const here =
-          godownId === undefined
-            ? !(notOurs && g && notOurs.has(g))
-            : g === godownId || (!g && this.isMainGodown(godownId));
+        const here = target === null ? !(notOurs && g && notOurs.has(g)) : gkey(g) === target;
         if (!here) continue;
         qty += a.qty || 0;
         inValue += a.value || 0;
@@ -722,9 +719,12 @@ export class Books {
       }
       inQty = qty;
     }
+    // Value by the item's costing method (Avg. Cost, FIFO, LIFO Annual, Last Purchase, Std. Cost).
+    const cost = new ItemCost(d, this.costYearStart());
+    cost.opening(qty, inValue);
     for (const m of this.stockMoves.get(itemId) ?? []) {
       if (m.date > date) break;
-      if (godownId !== undefined && (m.godownId ?? null) !== godownId) continue;
+      if (target !== null && gkey(m.godownId) !== target) continue;
       if (notOurs && m.godownId && notOurs.has(m.godownId)) continue;
       if (m.physical !== undefined) {
         let diff: number;
@@ -739,6 +739,7 @@ export class Books {
         }
         if (diff > 0) inQty += diff;
         else outQty -= diff;
+        cost.move(m.voucherId, m.date, diff, 0, true);
         continue;
       }
       if (perGodown) {
@@ -753,19 +754,29 @@ export class Books {
         outQty -= m.qty;
         outValue += m.outValue;
       }
+      cost.move(m.voucherId, m.date, m.qty, m.inValue);
     }
-    // Inward lines without a rate (free / transfers) should not drag the average to zero.
-    const rate = inQty > 0 && inValue > 0 ? inValue / inQty : d.openingRate || d.standardCost || 0;
-    const value = round2(qty * rate);
+    const value = qty === 0 ? 0 : round2(cost.value(qty));
+    const rate = cost.rate(qty);
     return {
       qty: roundTo(qty, 4),
       rate: roundTo(rate, 4),
-      value: qty === 0 ? 0 : value,
+      value,
       inQty: roundTo(inQty, 4),
       inValue: round2(inValue),
       outQty: roundTo(outQty, 4),
       outValue: round2(outValue),
     };
+  }
+
+  /** Start of the financial year holding the books beginning (LIFO Annual closes each year from here). */
+  costYearStart(): ISODate {
+    return this.memo('cost-year', () => {
+      let start = this.company.data.fyStart || this.booksFrom;
+      while (start > this.booksFrom) start = addMonths(start, -12);
+      while (addMonths(start, 12) <= this.booksFrom) start = addMonths(start, 12);
+      return start;
+    });
   }
 
   private isMainGodown(godownId: string | null): boolean {
@@ -977,6 +988,142 @@ export class Books {
 }
 
 /**
+ * Cost of one stock item while its movements are replayed in voucher order, by the item's
+ * costing method (TallyPrime): Avg. Cost (opening + inwards), FIFO (the latest inwards make up the
+ * closing quantity), LIFO Annual (the earliest of the year: the year's opening first), Last
+ * Purchase Cost and Std. Cost.
+ *
+ * Stock that goes out and comes back in within one voucher (a godown transfer in a Stock
+ * Journal) is not bought: the matched quantity changes neither the average nor the layers, so
+ * moving goods between godowns never changes what they are worth.
+ */
+export class ItemCost {
+  /** Opening + inwards (the base of Avg. Cost). */
+  private inQty = 0;
+  private inValue = 0;
+  private held = 0;
+  private lastRate: number | null = null;
+  /** FIFO / LIFO layers, oldest first (null for the other methods). */
+  private lots: { qty: number; value: number }[] | null;
+  /** The voucher being replayed: its inwards wait until its outwards are known. */
+  private group: { voucherId: string; inQ: number; inV: number; outQ: number } | null = null;
+  /** LIFO Annual: start of the next financial year (the layers close into one at each). */
+  private nextYear: ISODate | null;
+
+  constructor(
+    private readonly item: StockItem,
+    yearStart?: ISODate,
+  ) {
+    const method = item.costingMethod;
+    this.lots = method === 'fifo' || method === 'lifo' ? [] : null;
+    this.nextYear = method === 'lifo' && yearStart ? addMonths(yearStart, 12) : null;
+  }
+
+  /** Opening stock (as on books beginning). */
+  opening(qty: number, value: number): void {
+    this.held += qty;
+    if (qty > 0) this.addLot(qty, value);
+  }
+
+  /** One movement: signed quantity, and the value of an inward. Physical Stock differences are not netted. */
+  move(voucherId: string, date: ISODate, qty: number, inValue: number, physical = false): void {
+    if (this.group && this.group.voucherId !== voucherId) this.settle();
+    while (this.nextYear && date >= this.nextYear) {
+      this.settle();
+      this.closeYear();
+      this.nextYear = addMonths(this.nextYear, 12);
+    }
+    this.held += qty;
+    if (physical) {
+      if (qty > 0) this.addLot(qty, 0);
+      return;
+    }
+    const g = (this.group ??= { voucherId, inQ: 0, inV: 0, outQ: 0 });
+    if (qty > 0) {
+      g.inQ += qty;
+      g.inV += inValue;
+    } else g.outQ -= qty;
+  }
+
+  /** Average cost rate (falls back to the opening rate / standard cost when nothing came in at a value). */
+  avgRate(): number {
+    this.settle();
+    return this.inQty > 0 && this.inValue > 0
+      ? this.inValue / this.inQty
+      : this.item.openingRate || this.item.standardCost || 0;
+  }
+
+  /** Rate of the last inward with a value (Last Purchase Cost). */
+  lastPurchaseRate(): number {
+    this.settle();
+    return this.lastRate ?? this.avgRate();
+  }
+
+  /** Value of `qty` on hand by the item's costing method. */
+  value(qty: number): number {
+    this.settle();
+    const method = this.item.costingMethod;
+    if (qty <= 0 || !this.lots) return qty * this.rate(qty);
+    return method === 'fifo' ? this.layers(qty, true) : this.layers(qty, false);
+  }
+
+  /** Rate per unit by the item's costing method (closing value ÷ quantity for FIFO / LIFO). */
+  rate(qty = 0): number {
+    this.settle();
+    switch (this.item.costingMethod) {
+      case 'last-purchase':
+        return this.lastPurchaseRate();
+      case 'standard':
+        return this.item.standardCost || this.avgRate();
+      case 'fifo':
+      case 'lifo':
+        return qty > 0 ? this.value(qty) / qty : this.avgRate();
+      default:
+        return this.avgRate();
+    }
+  }
+
+  /** Value of `qty` taken from the newest layers (FIFO) or the oldest (LIFO). */
+  private layers(qty: number, newestFirst: boolean): number {
+    const lots = this.lots ?? [];
+    let left = qty;
+    let value = 0;
+    for (let i = 0; i < lots.length && left > 1e-9; i++) {
+      const lot = lots[newestFirst ? lots.length - 1 - i : i]!;
+      const take = Math.min(left, lot.qty);
+      value += lot.qty ? (lot.value * take) / lot.qty : 0;
+      left -= take;
+    }
+    // More on hand than ever came in (cannot happen without negative stock): at the average.
+    return left > 1e-9 ? value + left * this.avgRate() : value;
+  }
+
+  private addLot(qty: number, value: number): void {
+    this.inQty += qty;
+    this.inValue += value;
+    if (value > 0) this.lastRate = value / qty;
+    this.lots?.push({ qty, value });
+  }
+
+  /** Inwards of the voucher just replayed, less what went out of another godown in it. */
+  private settle(): void {
+    const g = this.group;
+    if (!g) return;
+    this.group = null;
+    const moved = Math.min(g.inQ, g.outQ);
+    const bought = g.inQ - moved;
+    if (bought > 1e-9) this.addLot(bought, g.inQ ? (g.inV * bought) / g.inQ : 0);
+  }
+
+  /** LIFO Annual: the stock held at the year end becomes the next year's opening layer. */
+  private closeYear(): void {
+    if (!this.lots) return;
+    const held = this.held;
+    this.lots = held > 1e-9 ? [{ qty: held, value: this.layers(held, false) }] : [];
+  }
+}
+
+/**
  * The running number inside a voucher number: strip the type's own prefix/suffix (which may
  * contain digits, e.g. "INV/24-25/"), else fall back to the LAST run of digits. NaN when none.
  */
@@ -1132,9 +1279,11 @@ export function getBooks(store: TallyStore, companyId: string): Books {
     cache.set(store, perStore);
   }
   const hit = perStore.get(companyId);
-  if (hit && hit.version === store.version) return hit.books;
+  // A new day brings post-dated vouchers dated today into the books, even with no other change.
+  const sameDay = !hit || hit.books.today === todayISO();
+  if (hit && sameDay && hit.version === store.version) return hit.books;
   const slices = companySlices(store, companyId);
-  if (hit && sameSlices(hit.slices, slices) && store.get(companyId) === hit.books.company) {
+  if (hit && sameDay && sameSlices(hit.slices, slices) && store.get(companyId) === hit.books.company) {
     hit.version = store.version;
     return hit.books;
   }

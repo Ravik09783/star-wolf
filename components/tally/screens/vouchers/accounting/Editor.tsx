@@ -67,6 +67,7 @@ import { useEditLogButton } from '../../edit-log/EditLogButton';
 import { canRemove, canWrite } from '../../security/ui';
 import { pickFromList, showTaxAnalysis } from './dialogs';
 import { isStatLedger } from '@/lib/tally/engine/tds';
+import { gstRateDate } from '@/lib/tally/engine/gst';
 import { openStatDetails, statLineDefault } from '../../tds/voucher';
 import {
   autoKindOf,
@@ -923,6 +924,7 @@ function VoucherBody({
         inventory: inventoryEntries,
         ledgerEntries,
         placeOfSupply: placeOfSupply(books, d),
+        rateDate: gstRateDate(d.base, d.date, d.referenceDate),
       }),
     );
   };

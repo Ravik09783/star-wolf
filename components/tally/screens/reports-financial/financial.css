@@ -398,4 +398,8 @@
   .tally-root .t-fin > .t-fin-tfoot {
     min-width: 780px;
   }
+  /* "P a r t i c u l a r s" / "G r a n d   T o t a l" fit the phone text column. */
+  .tally-root .t-fin-spaced {
+    letter-spacing: 0.12em;
+  }
 }

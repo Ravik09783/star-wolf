@@ -11,13 +11,24 @@
  */
 import { GST_STATE_CODES } from '../defaults';
 import { round2 } from '../format';
-import type { GstDutyHead, InventoryEntry, LedgerEntry } from '../types';
+import type {
+  GstDutyHead,
+  GstRateHistory,
+  GstRateSlab,
+  InventoryEntry,
+  ISODate,
+  LedgerEntry,
+} from '../types';
 import type { Books } from './books';
 
 export interface TaxableLine {
   stockItemId?: string | null;
   ledgerId?: string | null;
   amount: number;
+  /** Billed quantity: slab-wise rates look at the value per unit (amount ÷ qty). */
+  qty?: number | null;
+  /** Voucher date: a rate changed later (gstHistory) still applies to earlier vouchers. */
+  date?: ISODate | null;
 }
 
 export function stateFromGstin(gstin: string | undefined | null): string | undefined {
@@ -25,18 +36,88 @@ export function stateFromGstin(gstin: string | undefined | null): string | undef
   return GST_STATE_CODES[gstin.slice(0, 2)];
 }
 
-/** GST rate (%) that applies to a line. */
+/** GST rate structure in force from 22-Sep-2025 (56th GST Council; Notification 9/2025-CT(Rate)). */
+export const GST_RATE_CHANGE_2025: ISODate = '2025-09-22';
+
+/**
+ * Date whose GST rate a voucher uses: a credit / debit note follows the original invoice
+ * (its Reference date), since s.34 notes adjust the tax charged on that supply; others their own date.
+ */
+export function gstRateDate(base: string, date: ISODate, referenceDate?: ISODate | null): ISODate {
+  return (base === 'Credit Note' || base === 'Debit Note') && referenceDate && referenceDate <= date
+    ? referenceDate
+    : date;
+}
+
+/** Rate details of a stock item / group: the rate and slabs, and the rates they replaced. */
+interface RateDetails {
+  gstRate?: number | null;
+  gstSlabs?: GstRateSlab[];
+  gstHistory?: GstRateHistory[];
+}
+
+/** Rate (and slabs) in force on `date`: the earliest history entry still running then, else the current one. */
+function detailsOn(
+  d: RateDetails,
+  date: ISODate | null | undefined,
+): { rate?: number | null; slabs?: GstRateSlab[] } {
+  if (date && d.gstHistory?.length) {
+    let best: GstRateHistory | undefined;
+    for (const h of d.gstHistory) if (h.upTo >= date && (!best || h.upTo < best.upTo)) best = h;
+    if (best) return { rate: best.rate, slabs: best.slabs };
+  }
+  return { rate: d.gstRate, slabs: d.gstSlabs };
+}
+
+/** Rate of a slab list for a value per unit (first slab whose upTo holds it; open slab last). */
+export function slabRate(slabs: readonly GstRateSlab[], perUnit: number): number | undefined {
+  const sorted = [...slabs].sort((a, b) => (a.upTo ?? Infinity) - (b.upTo ?? Infinity));
+  for (const s of sorted) if (s.upTo === null || perUnit <= s.upTo + 1e-9) return s.rate;
+  return sorted.at(-1)?.rate;
+}
+
+/**
+ * Rate of a master's GST details for a line: slab-wise on the value per unit when slabs are set
+ * (without a quantity the base rate, else the lowest slab), else the flat rate. undefined = none.
+ */
+export function rateFromDetails(
+  d: RateDetails,
+  line: Pick<TaxableLine, 'amount' | 'qty' | 'date'>,
+): number | undefined {
+  const { rate, slabs } = detailsOn(d, line.date);
+  if (slabs?.length) {
+    const qty = Math.abs(line.qty ?? 0);
+    if (qty > 0) {
+      const r = slabRate(slabs, Math.abs(line.amount) / qty);
+      if (r !== undefined) return r;
+    }
+    if (rate !== undefined && rate !== null) return rate;
+    return slabRate(slabs, 0);
+  }
+  return rate !== undefined && rate !== null ? rate : undefined;
+}
+
+function hasDetails(d: RateDetails): boolean {
+  return (d.gstRate !== undefined && d.gstRate !== null) || Boolean(d.gstSlabs?.length);
+}
+
+/** GST rate (%) that applies to a line (on its date, for its value per unit). */
 export function gstRateOf(books: Books, line: TaxableLine): number {
   if (line.stockItemId) {
     const item = books.stockItems.get(line.stockItemId);
-    if (item?.data.gstApplicable && item.data.gstRate !== undefined && item.data.gstRate !== null)
-      return item.data.gstRate;
+    if (item?.data.gstApplicable && hasDetails(item.data)) {
+      const r = rateFromDetails(item.data, line);
+      if (r !== undefined) return r;
+    }
     let gid = item?.data.groupId ?? null;
     const seen = new Set<string>();
     while (gid && !seen.has(gid)) {
       seen.add(gid);
       const g = books.stockGroups.get(gid);
-      if (g?.data.gstApplicable && g.data.gstRate !== undefined) return g.data.gstRate;
+      if (g?.data.gstApplicable && hasDetails(g.data)) {
+        const r = rateFromDetails(g.data, line);
+        if (r !== undefined) return r;
+      }
       gid = g?.data.parentId ?? null;
     }
   }
@@ -99,13 +180,16 @@ export function isGstLedger(books: Books, ledgerId: string): GstDutyHead | null 
 /**
  * Tax amount for each GST ledger used in an invoice.
  * `taxLedgerIds` — the Duties & Taxes ledgers the user selected below the items.
+ * `date` — the voucher date, for lines that do not carry their own (rates by date).
  */
 export function computeGst(
   books: Books,
-  lines: TaxableLine[],
+  allLines: TaxableLine[],
   taxLedgerIds: string[],
   placeOfSupply: string | undefined | null,
+  date?: ISODate | null,
 ): Map<string, { amount: number; rate: number }> {
+  const lines = date ? allLines.map((l) => (l.date ? l : { ...l, date })) : allLines;
   const intra = isIntraState(books, placeOfSupply);
   const out = new Map<string, { amount: number; rate: number }>();
   // Rates covered by a rate-specific ledger of each head: a generic (rate 0) ledger of the
@@ -150,6 +234,7 @@ export function taxSummary(
   inventory: InventoryEntry[],
   ledgerEntries: LedgerEntry[],
   placeOfSupply: string | undefined | null,
+  date?: ISODate | null,
 ) {
   const intra = isIntraState(books, placeOfSupply);
   const rows = new Map<
@@ -169,13 +254,20 @@ export function taxSummary(
     } else r.igst += tax;
     rows.set(k, r);
   };
-  for (const e of inventory) add({ stockItemId: e.stockItemId, ledgerId: e.ledgerId, amount: e.amount });
+  for (const e of inventory)
+    add({
+      stockItemId: e.stockItemId,
+      ledgerId: e.ledgerId,
+      amount: e.amount,
+      qty: e.billedQty ?? e.qty,
+      date,
+    });
   for (const e of ledgerEntries) {
     const l = books.ledgers.get(e.ledgerId);
     if (!l || isGstLedger(books, e.ledgerId)) continue;
     // Accounting-invoice lines posted to sales/purchase/income/expense ledgers are taxable too.
     if (ledgerGstRate(books, e.ledgerId) !== undefined && books.isRevenueGroup(l.data.groupId)) {
-      add({ ledgerId: e.ledgerId, amount: Math.abs(e.amount) });
+      add({ ledgerId: e.ledgerId, amount: Math.abs(e.amount), date });
     }
   }
   return [...rows.values()].map((r) => ({

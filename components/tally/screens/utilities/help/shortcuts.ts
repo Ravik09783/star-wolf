@@ -107,6 +107,8 @@ export interface HelpFrom {
   title: string;
   /** Its right button bar (key + label), as the user sees it. */
   buttons: { key: string; label: string }[];
+  /** Its params ("What is this screen?" tells a Sales voucher from a Payment). */
+  params?: Record<string, unknown>;
 }
 
 /** Which kind of screen an id is (decides the shortcut groups of "Keys on this screen"). */

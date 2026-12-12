@@ -24,6 +24,8 @@ import type { Company, GstFiling, ISODate, LedgerEntry, TallyRecord, Voucher, Vo
 import type { Books } from './books';
 import { hsnOf, isGstLedger } from './gst';
 import {
+  AATO_5_CRORE,
+  aatoFromBooks,
   b2clLimit,
   documentSummary,
   gstDocOf,
@@ -292,10 +294,16 @@ export function invoiceNoProblem(no: string): string | null {
   return null;
 }
 
-/** HSN/SAC problem (4, 6 or 8 digits, from the HSN directory). */
-export function hsnProblem(hsn: string): string | null {
+/**
+ * HSN/SAC problem (4, 6 or 8 digits, from the HSN directory). `minDigits` 6 when the aggregate
+ * annual turnover of the previous year is above ₹5 crore (Notification 78/2020-CT, 15-Oct-2020;
+ * GSTR-1 Table 12 validates it from the May 2025 return period, GSTN advisory of 25-Apr-2025).
+ */
+export function hsnProblem(hsn: string, minDigits: 4 | 6 = 4): string | null {
   if (!hsn) return 'HSN/SAC is not specified';
   if (!/^\d{4}(\d{2}){0,2}$/.test(hsn)) return `HSN/SAC "${hsn}" must have 4, 6 or 8 digits`;
+  if (hsn.length < minDigits)
+    return `HSN/SAC "${hsn}" must have at least 6 digits (aggregate turnover of the previous year above ₹5 crore)`;
   return null;
 }
 
@@ -434,6 +442,8 @@ function partyIssues(books: Books, d: GstDoc, v: TallyRecord<'voucher'> | undefi
 /** HSN / UQC / rate problems of the lines of one outward document (GSTR-1 tables 4–9 and 12). */
 function lineIssues(books: Books, d: GstDoc): FilingIssue[] {
   const out: FilingIssue[] = [];
+  const aato = d.direction === 'outward' ? aatoFromBooks(books, d.date) : null;
+  const minDigits = aato !== null && aato > AATO_5_CRORE ? 6 : 4;
   for (const l of d.lines) {
     const fix: FilingIssue['fix'] = l.stockItemId
       ? { kind: 'stockItem', id: l.stockItemId }
@@ -441,7 +451,7 @@ function lineIssues(books: Books, d: GstDoc): FilingIssue[] {
         ? { kind: 'ledger', id: l.ledgerId }
         : { kind: 'voucher', id: d.voucherId };
     const name = l.description || 'line';
-    const hp = hsnProblem(l.hsn);
+    const hp = hsnProblem(l.hsn, minDigits);
     // Taxable lines without HSN are already an engine issue.
     if (hp && !(l.taxability === 'taxable' && !l.hsn)) out.push(docIssue(d, 'error', `${hp} (${name})`, fix));
     if (!VALID_GST_RATES.includes(l.rate))
@@ -652,10 +662,15 @@ function section(
   };
 }
 
-/** Value of the original Sales invoice a note refers to (its Reference), else the note's own value. */
-function originalValue(books: Books, d: GstDoc): number {
-  const ref = books.voucherById.get(d.voucherId)?.data.reference?.trim().toUpperCase();
-  if (!ref) return d.invoiceValue;
+/**
+ * Value and date of the original Sales invoice a note refers to (its Reference), else the note's
+ * own value and its Reference date (or own date).
+ */
+function originalInvoice(books: Books, d: GstDoc): { value: number; date: ISODate } {
+  const nv = books.voucherById.get(d.voucherId)?.data;
+  const own = { value: d.invoiceValue, date: nv?.referenceDate || d.date };
+  const ref = nv?.reference?.trim().toUpperCase();
+  if (!ref) return own;
   const index = memo(books, 'sales-by-number', () => {
     const m = new Map<string, TallyRecord<'voucher'>>();
     for (const v of books.vouchers)
@@ -663,13 +678,18 @@ function originalValue(books: Books, d: GstDoc): number {
     return m;
   });
   const inv = index.get(ref);
-  return inv ? books.voucherAmount(inv) : d.invoiceValue;
+  return inv ? { value: books.voucherAmount(inv), date: inv.data.date } : own;
 }
 
-/** Table 9B CDNUR holds notes of B2C (Large) inter-state supplies and exports; others go to B2CS. */
+/**
+ * Table 9B CDNUR holds notes of B2C (Large) inter-state supplies and exports; others go to B2CS.
+ * (gst-law) The B2CL limit is the one in force on the original invoice's date (₹2.5 lakh before
+ * 1-Aug-2024, ₹1 lakh from then: Notification 12/2024-CT), as that invoice was reported in Table 5.
+ */
 function cdnurType(books: Books, d: GstDoc): Note['typ'] | null {
   if (d.isExport) return d.tax > 0 ? 'EXPWP' : 'EXPWOP';
-  if (!d.intra && originalValue(books, d) > b2clLimit(d.date)) return 'B2CL';
+  const orig = originalInvoice(books, d);
+  if (!d.intra && orig.value > b2clLimit(orig.date)) return 'B2CL';
   return null;
 }
 
@@ -1303,6 +1323,7 @@ export interface Gstr3bJson {
     isup_rev: Required<Tax3b>;
     osup_nongst: { txval: number };
   };
+  eco_dtls: { eco_sup: Required<Tax3b>; eco_reg_sup: { txval: number } };
   inter_sup: {
     unreg_details: { pos: string; txval: number; iamt: number }[];
     comp_details: { pos: string; txval: number; iamt: number }[];
@@ -1448,37 +1469,29 @@ export function gstr3bFiling(books: Books, from: ISODate, to: ISODate): Gstr3bFi
     );
 
     // 4 Eligible ITC: imports of goods / services from overseas suppliers, the rest "All other ITC".
+    // (gst-law) Imports of services (always reverse charge) → 4(A)(2); other reverse-charge
+    // inward supplies → 4(A)(3) "ISRC" (the tax is paid in cash in 3.1(d) and credited back).
     const impg = zero();
     const imps = zero();
+    const isrc = zero();
     const oth = zero();
-    for (const s of row('4A').docs) {
-      const target = s.doc.isExport ? (s.doc.lines.some((l) => l.stockItemId) ? impg : imps) : oth;
-      addTo(target, s);
-    }
+    const itcKind = (s: SectionDoc): 'impg' | 'imps' | 'isrc' | 'oth' =>
+      s.doc.isExport ? (s.doc.reverseCharge ? 'imps' : 'impg') : s.doc.reverseCharge ? 'isrc' : 'oth';
+    const itcAcc = { impg, imps, isrc, oth };
+    for (const s of row('4A').docs) addTo(itcAcc[itcKind(s)], s);
+    const itcCount = (k: ReturnType<typeof itcKind>) => row('4A').docs.filter((s) => itcKind(s) === k).length;
     const rev = accOf('4B');
     const net = accOf('4C');
+    push('itc_impg', '4(A)(1)', 'ITC Available - Import of goods', impg, itcCount('impg'));
+    push('itc_imps', '4(A)(2)', 'ITC Available - Import of services', imps, itcCount('imps'));
     push(
-      'itc_impg',
-      '4(A)(1)',
-      'ITC Available - Import of goods',
-      impg,
-      row('4A').docs.filter((s) => s.doc.isExport && s.doc.lines.some((l) => l.stockItemId)).length,
+      'itc_isrc',
+      '4(A)(3)',
+      'ITC Available - Inward supplies liable to reverse charge',
+      isrc,
+      itcCount('isrc'),
     );
-    push(
-      'itc_imps',
-      '4(A)(2)',
-      'ITC Available - Import of services',
-      imps,
-      row('4A').docs.filter((s) => s.doc.isExport && !s.doc.lines.some((l) => l.stockItemId)).length,
-    );
-    push(
-      'itc_oth',
-      '4(A)(5)',
-      'ITC Available - All other ITC',
-      oth,
-      row('4A').docs.filter((s) => !s.doc.isExport).length,
-      drill('4A'),
-    );
+    push('itc_oth', '4(A)(5)', 'ITC Available - All other ITC', oth, itcCount('oth'), drill('4A'));
     push('itc_rev', '4(B)(2)', 'ITC Reversed - Others', rev, row('4B').docs.length, drill('4B'));
     push(
       'itc_net',
@@ -1532,12 +1545,15 @@ export function gstr3bFiling(books: Books, from: ISODate, to: ISODate): Gstr3bFi
         isup_rev: { txval: round2(d31.taxable), ...heads(d31) },
         osup_nongst: { txval: round2(e31.taxable) },
       },
+      // 3.1.1 supplies through e-commerce operators u/s 9(5) (Notification 14/2022-CT): none in
+      // these books — reported as zero, as the portal's GSTR-3B schema has the section.
+      eco_dtls: { eco_sup: { txval: 0, iamt: 0, camt: 0, samt: 0, csamt: 0 }, eco_reg_sup: { txval: 0 } },
       inter_sup: { unreg_details: unreg, comp_details: comp, uin_details: [] },
       itc_elg: {
         itc_avl: [
           { ty: 'IMPG', ...heads(impg) },
           { ty: 'IMPS', ...heads(imps) },
-          { ty: 'ISRC', ...heads(z) },
+          { ty: 'ISRC', ...heads(isrc) },
           { ty: 'ISD', ...heads(z) },
           { ty: 'OTH', ...heads(oth) },
         ],

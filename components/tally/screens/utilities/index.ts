@@ -1,6 +1,7 @@
 /**
  * Screens of the "utilities" area: Banking, Data (backup / restore / import /
- * export / sync / repair), Help, Company Features (F11) and Configuration (F12).
+ * export / sync / repair), Help (with Learn Tally and the Glossary from ../learn), Company
+ * Features (F11) and Configuration (F12).
  * Merged by screens/registry.ts.
  */
 import type { GotoEntry, ScreenRegistry } from '../../core/screens';
@@ -9,6 +10,8 @@ import { ChequePrinting } from './ChequePrint';
 import { DataBackup, DataRepair, DataRestore, DataSync } from './DataScreens';
 import { HelpAbout, HelpShortcuts } from './Help';
 import { FeatureGuide } from './help/FeatureGuide';
+import { Glossary } from '../learn/Glossary';
+import { LearnScreen } from '../learn/LearnScreen';
 import { DataExport, DataImport, exportTitle, importTitle } from './ImportExport';
 import { CompanyFeaturesScreen, ConfigureScreen } from './Settings';
 
@@ -43,6 +46,8 @@ export const screens: ScreenRegistry = {
   'data.export': { title: exportTitle, component: DataExport, needsCompany: true },
   'help.shortcuts': { title: 'Keyboard Shortcuts', component: HelpShortcuts },
   'help.features': { title: 'Feature Guide', component: FeatureGuide },
+  'help.learn': { title: 'Learn Tally', component: LearnScreen },
+  'help.glossary': { title: 'Glossary', component: Glossary },
   'help.about': { title: 'About', component: HelpAbout },
   features: { title: 'Company Features', component: CompanyFeaturesScreen, needsCompany: true },
   configure: { title: 'Configuration', component: ConfigureScreen, needsCompany: true },
@@ -150,6 +155,18 @@ export const gotoEntries: GotoEntry[] = [
     group: 'Help',
     screen: 'help.features',
     keywords: 'help guide features how to what is manual',
+  },
+  {
+    label: 'Learn Tally',
+    group: 'Help',
+    screen: 'help.learn',
+    keywords: 'lessons tour tutorial beginner start learn how to',
+  },
+  {
+    label: 'Glossary',
+    group: 'Help',
+    screen: 'help.glossary',
+    keywords: 'words meaning terms dictionary debit credit',
   },
   { label: 'About', group: 'Help', screen: 'help.about', keywords: 'version' },
 ];

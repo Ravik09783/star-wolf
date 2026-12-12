@@ -291,7 +291,8 @@ test.describe('payroll statutory', () => {
     await typeText(page, 'mhban0012345000');
     await press(page, 'Enter');
     await expect(page.getByTestId('t-prs-pf-name')).toBeFocused();
-    await expect(page.getByTestId('t-prs-pf-ceiling')).toHaveValue('15,000.00');
+    // ₹25,000 statutory ceiling from 17-Sep-2026 (S.O. 5109(E)); April 2026 wages still use ₹15,000.
+    await expect(page.getByTestId('t-prs-pf-ceiling')).toHaveValue('25,000.00');
     await expect(page.getByTestId('t-prs-pt-state')).toHaveValue('Maharashtra');
     await page.getByTestId('t-prs-esi-code').focus();
     await typeText(page, '31000123450000999');

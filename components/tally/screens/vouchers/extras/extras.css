@@ -292,6 +292,10 @@
   border-left: 1px solid var(--t-divider, #c9c9c9);
   padding-left: 18px;
 }
+/* Labels and frame grow with the text size (1920: 20px text), same as before at 1366. */
+.t-x-frame.t-x-party {
+  min-width: min(calc(var(--t-u, 0.711px) * 1378), calc(100% - 16px));
+}
 .t-x-party .t-label {
   flex: 0 0 150px;
 }
@@ -371,6 +375,28 @@
   font-family: Arial, 'Liberation Sans', Helvetica, sans-serif;
   font-size: 12px;
   line-height: 1.35;
+}
+/* Phone widths (screen only, so print and PDF are unchanged): the toolbar
+   wraps and the paper keeps its A4 width, scrolling sideways in the preview. */
+@media screen and (max-width: 760px) {
+  .t-print-toolbar {
+    flex-wrap: wrap;
+    gap: 0 8px;
+  }
+  .t-print-title {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .t-print-actions {
+    flex-wrap: wrap;
+    margin-left: auto;
+  }
+  .t-print-scroll {
+    padding: 8px 8px 24px;
+  }
+  .t-print-doc {
+    max-width: none;
+  }
 }
 .t-print-doc b,
 .t-pd-strong {

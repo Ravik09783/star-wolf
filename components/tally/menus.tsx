@@ -252,8 +252,11 @@ export const TOP_MENUS: TopMenuDef[] = [
     items: ({ app, nav }) => [
       { type: 'header', label: 'HELP' },
       // Keyboard Shortcuts starts with "Keys on this screen" for the screen under the menu.
+      // Beginners: short lessons with tasks (learn/LearnScreen) and the words explained.
+      { label: 'Learn Tally', hotkey: 'l', action: () => nav.push('help.learn') },
       { label: 'Keyboard Shortcuts', hotkey: 'k', hint: 'Ctrl+F1', action: () => openShortcuts(nav) },
       { label: 'Feature Guide', hotkey: 'f', action: () => nav.push('help.features') },
+      { label: 'Glossary', hotkey: 'g', action: () => nav.push('help.glossary') },
       { type: 'gap' },
       { label: 'Troubleshooting (Repair)', hotkey: 'r', action: () => nav.push('data.repair') },
       {

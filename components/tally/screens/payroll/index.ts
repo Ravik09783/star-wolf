@@ -113,8 +113,8 @@ export const screens: ScreenRegistry = {
     component: PtComputationScreen,
     needsCompany: true,
   },
-  'report.form-24q': { title: 'Form 24Q', component: Form24QScreen, needsCompany: true },
-  'report.form-16': { title: 'Form 16', component: Form16Screen, needsCompany: true },
+  'report.form-24q': { title: 'Form 24Q / 138', component: Form24QScreen, needsCompany: true },
+  'report.form-16': { title: 'Form 16 / 130', component: Form16Screen, needsCompany: true },
   'report.payroll-stat-computation': {
     title: 'Payroll Statutory Computation',
     component: PayrollStatComputationScreen,
@@ -248,13 +248,13 @@ export const gotoEntries: GotoEntry[] = [
     label: 'Form 24Q',
     group: G_STAT,
     screen: 'report.form-24q',
-    keywords: 'tds salary quarterly return annexure income tax',
+    keywords: 'tds salary quarterly return annexure income tax form 138 section 392',
   },
   {
     label: 'Form 16',
     group: G_STAT,
     screen: 'report.form-16',
-    keywords: 'part b tds certificate salary income tax computation',
+    keywords: 'part b tds certificate salary income tax computation form 130',
   },
   {
     label: 'Payroll Statutory Computation',

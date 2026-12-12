@@ -292,13 +292,17 @@ describe('GST reports', () => {
     expect(r.cashTotal).toBe(17820);
   });
 
-  it('sets off IGST credit before CGST/SGST credit', () => {
+  // gst-law: Rule 88A lets the IGST credit left after IGST go to CGST / SGST "in any order and in
+  // any proportion"; it now goes first to what their own credit cannot cover, so no cash is paid
+  // while CGST credit sits idle (the old order paid SGST 20 in cash and left CGST credit 30 unused).
+  it('sets off IGST credit first, towards the CGST/SGST their own credit cannot cover (Rule 88A)', () => {
     const r = setOff({ igst: 100, cgst: 50, sgst: 50, cess: 0 }, { igst: 180, cgst: 30, sgst: 0, cess: 0 });
     const pay = Object.fromEntries(r.payment.map((p) => [p.head, p]));
     expect(pay.igst!.byIgst).toBe(100);
-    expect(pay.cgst!.byIgst).toBe(50);
-    expect(pay.sgst!.byIgst).toBe(30);
-    expect(pay.sgst!.cash).toBe(20);
-    expect(r.balance.cgst).toBe(30);
+    expect(pay.cgst!.byIgst).toBe(30);
+    expect(pay.cgst!.byCgst).toBe(20);
+    expect(pay.sgst!.byIgst).toBe(50);
+    expect(pay.sgst!.cash).toBe(0);
+    expect(r.balance).toEqual({ igst: 0, cgst: 10, sgst: 0, cess: 0 });
   });
 });

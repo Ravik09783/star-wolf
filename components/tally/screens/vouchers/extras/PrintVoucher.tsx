@@ -11,7 +11,14 @@
 import { useRef, type ReactNode } from 'react';
 import { GST_STATE_CODES } from '@/lib/tally/defaults';
 import type { Books } from '@/lib/tally/engine/books';
-import { hsnOf, isGstLedger, isIntraState, stateFromGstin, taxSummary } from '@/lib/tally/engine/gst';
+import {
+  gstRateDate,
+  hsnOf,
+  isGstLedger,
+  isIntraState,
+  stateFromGstin,
+  taxSummary,
+} from '@/lib/tally/engine/gst';
 import { exportEndorsement, exportSupplyOf } from '@/lib/tally/engine/lut';
 import { amountInWords, formatAmount, formatDate, formatQty, round2 } from '@/lib/tally/format';
 import type { LedgerEntry, TallyRecord, VoucherBase } from '@/lib/tally/types';
@@ -293,7 +300,14 @@ export function buildInvoice(books: Books, v: V, base: VoucherBase) {
     date: d.date,
   });
   const rates = books.data.features.gst
-    ? taxSummary(books, d.inventoryEntries, d.ledgerEntries, placeOfSupply)
+    ? taxSummary(
+        books,
+        d.inventoryEntries,
+        d.ledgerEntries,
+        placeOfSupply,
+        // Rates in force on the voucher's date (a note: its original invoice's), so an old bill reprints as issued.
+        gstRateDate(base, d.date, d.referenceDate),
+      )
     : [];
   const summary =
     exportSupply?.type === 'lut' ? rates.map((r) => ({ ...r, cgst: 0, sgst: 0, igst: 0 })) : rates;

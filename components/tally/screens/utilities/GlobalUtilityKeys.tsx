@@ -11,6 +11,9 @@
  *   Ctrl+Alt+W  WhatsApp the current report / voucher (same, fallback: download + WhatsApp)
  *   Ctrl+F1     Keyboard shortcuts (help), starting with the keys of the screen on top
  *
+ * Also mounts the Learn Tally lesson panel (learn/LearnDock): it renders here, as a row of the
+ * Shell's `.t-body` grid like the calculator pane, only while a lesson tour is open.
+ *
  * Screens that handle these keys themselves (vouchers print their own layout)
  * get them first: this runs just above the Shell's global priority.
  *
@@ -43,6 +46,7 @@ import {
   type Orientation,
 } from '../export-tools/render';
 import { shareVoucherPdf, voucherPdfName, vouchersPdf } from '../export-tools/voucherPdf';
+import { LearnDock } from '../learn/LearnDock';
 import { InfoRows } from './fields';
 import { openShortcuts } from './help/open';
 import { printHtml, shareFile, type ShareChannel } from './files';
@@ -82,7 +86,7 @@ export function GlobalUtilityKeys() {
     },
     { priority: PRIORITY.global + 1 },
   );
-  return null;
+  return <LearnDock />;
 }
 
 function tableOf(app: TallyApp, instance: number, opts?: ExportOptions): ExportTable | null {

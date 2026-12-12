@@ -19,6 +19,7 @@ import {
   payHeadTypeInfo,
 } from '@/lib/tally/engine/payroll';
 import {
+  PF_CEILINGS,
   statutoryConfig,
   statutoryTypeInfo,
   statutoryTypesFor,
@@ -697,10 +698,13 @@ export function payHeadLedger(
 /** How a statutory pay head is worked out (from the company's Payroll Statutory Details). */
 function statutoryNote(type: StatutoryPayType, cfg: StatutoryConfig): string {
   const pf = cfg.pf;
-  const ceiling = formatAmount(pf.wageCeiling);
+  // A statutory ceiling follows the wage month: ₹15,000 up to 16-Sep-2026, ₹25,000 from 17-Sep-2026.
+  const ceiling = PF_CEILINGS.some((p) => p.ceiling === pf.wageCeiling)
+    ? `${formatAmount(PF_CEILINGS[PF_CEILINGS.length - 1]!.ceiling)} from 17-Sep-2026, ₹${formatAmount(PF_CEILINGS[0]!.ceiling)} before`
+    : formatAmount(pf.wageCeiling);
   switch (type) {
     case 'pf-ee':
-      return `${pf.eeRate}% of PF wages${pf.restrictToCeiling ? ` (up to ₹${ceiling})` : ''}, rounded to the rupee.`;
+      return `${pf.eeRate}% of PF wages${pf.restrictToCeiling ? ` (up to ₹${ceiling})` : ''}, rounded to the rupee. PF wages: Basic + DA, raised to half the gross when the allowances are more than 50% (Labour Codes, from 21-Nov-2025).`;
     case 'pf-er':
       return `Employer's ${pf.erRate}% of PF wages less the EPS share (A/c No. 1).`;
     case 'eps':
@@ -717,7 +721,7 @@ function statutoryNote(type: StatutoryPayType, cfg: StatutoryConfig): string {
     case 'pt':
       return `Slabs of ${cfg.pt.state || 'the state'} on the gross salary (Payroll Statutory Details).`;
     case 'income-tax':
-      return "TDS on salary (section 192): projected annual tax under the employee's regime, less TDS so far, divided by the months left.";
+      return "TDS on salary (section 192; section 392 of the Income-tax Act 2025 from 1-Apr-2026): projected annual tax under the employee's regime, less TDS so far, divided by the months left.";
   }
 }
 

@@ -478,6 +478,12 @@
   .t-vch-head {
     flex-wrap: wrap;
   }
+  /* The header wraps here, so a long type name ("Reversing Journal") gets its full width. */
+  .t-vch-type {
+    width: auto;
+    min-width: max(96px, 10%);
+    padding: 0 6px;
+  }
   .t-vch-ref {
     margin-left: 0;
     order: 3;

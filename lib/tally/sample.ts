@@ -22,6 +22,7 @@ import { newId } from './ids';
 import type { TallyStore } from './store/store';
 import type {
   BillAllocation,
+  GstRateSlab,
   InventoryEntry,
   Kind,
   KindData,
@@ -251,6 +252,8 @@ interface ItemSeed {
   unit: UnitKey;
   hsn: string;
   gst: number;
+  /** (gst-law) Rate up to 21-Sep-2025, when the 22-Sep-2025 rate change moved it (Notification 9/2025-CT(Rate)). */
+  before?: number;
   /** Purchase / standard cost per unit. */
   cost: number;
   /** Selling price per unit (finished goods). */
@@ -266,6 +269,31 @@ const STD_TRIMS: [string, number][] = [
   ['Sewing Thread Cone', 0.02],
   ['Poly Bags', 0.02],
 ];
+
+/**
+ * (gst-law) Apparel (Ch. 61 / 62) is taxed by sale value per piece: from 22-Sep-2025 up to ₹2,500 5%,
+ * above 18% (Notification 9/2025-CT(Rate), Sch. I S.No. 388-389 / Sch. II); before, up to ₹1,000 5%,
+ * above 12% (Notification 1/2017-CT(Rate)).
+ */
+const APPAREL_SLABS: GstRateSlab[] = [
+  { upTo: 2500, rate: 5 },
+  { upTo: null, rate: 18 },
+];
+const APPAREL_SLABS_2017: GstRateSlab[] = [
+  { upTo: 1000, rate: 5 },
+  { upTo: null, rate: 12 },
+];
+const RATE_CHANGE_EVE = '2025-09-21';
+
+/** Slabs and earlier rates of a sample item (vouchers before 22-Sep-2025 keep the old rates). */
+function gstDetailsOf(s: ItemSeed): Pick<StockItem, 'gstSlabs' | 'gstHistory'> {
+  if (s.group === 'Finished Goods')
+    return {
+      gstSlabs: APPAREL_SLABS,
+      gstHistory: [{ upTo: RATE_CHANGE_EVE, rate: 5, slabs: APPAREL_SLABS_2017 }],
+    };
+  return s.before !== undefined ? { gstHistory: [{ upTo: RATE_CHANGE_EVE, rate: s.before }] } : {};
+}
 
 const ITEMS: ItemSeed[] = [
   // Fabric (kept at the Factory)
@@ -338,7 +366,7 @@ const ITEMS: ItemSeed[] = [
     group: 'Trims',
     unit: 'Box of 12 Pcs',
     hsn: '9606',
-    gst: 12,
+    gst: 18, // buttons of plastics / base metal: 18% (Sch. II, Notification 9/2025-CT(Rate))
     cost: 30,
     openingQty: 1200,
   },
@@ -347,7 +375,8 @@ const ITEMS: ItemSeed[] = [
     group: 'Trims',
     unit: 'Pcs',
     hsn: '9607',
-    gst: 12,
+    gst: 5, // slide fasteners: 5% from 22-Sep-2025 (Sch. I), 18% before
+    before: 18,
     cost: 6.5,
     openingQty: 4000,
   },
@@ -356,20 +385,40 @@ const ITEMS: ItemSeed[] = [
     group: 'Trims',
     unit: 'Pcs',
     hsn: '5401',
-    gst: 12,
+    gst: 5, // sewing thread of man-made filaments: 5% from 22-Sep-2025, 12% before
+    before: 12,
     cost: 48,
     openingQty: 300,
   },
-  { name: 'Woven Labels', group: 'Trims', unit: 'Pcs', hsn: '5807', gst: 12, cost: 1.2, openingQty: 25000 },
-  { name: 'Hang Tags', group: 'Trims', unit: 'Pcs', hsn: '4821', gst: 12, cost: 0.8, openingQty: 25000 },
+  {
+    name: 'Woven Labels',
+    group: 'Trims',
+    unit: 'Pcs',
+    hsn: '5807',
+    gst: 5,
+    before: 12,
+    cost: 1.2,
+    openingQty: 25000,
+  },
+  { name: 'Hang Tags', group: 'Trims', unit: 'Pcs', hsn: '4821', gst: 18, cost: 0.8, openingQty: 25000 },
   { name: 'Poly Bags', group: 'Trims', unit: 'Kg', hsn: '3923', gst: 18, cost: 165, openingQty: 220 },
-  { name: 'Elastic Tape', group: 'Trims', unit: 'Mtr', hsn: '5806', gst: 12, cost: 4.5, openingQty: 6000 },
+  {
+    name: 'Elastic Tape',
+    group: 'Trims',
+    unit: 'Mtr',
+    hsn: '5806',
+    gst: 5,
+    before: 12,
+    cost: 4.5,
+    openingQty: 6000,
+  },
   {
     name: 'Corrugated Cartons',
     group: 'Trims',
     unit: 'Box',
     hsn: '4819',
-    gst: 18,
+    gst: 5, // corrugated cartons: 5% from 22-Sep-2025, 12% before
+    before: 12,
     cost: 28,
     openingQty: 800,
   },
@@ -516,7 +565,7 @@ const ITEMS: ItemSeed[] = [
     group: 'Finished Goods',
     unit: 'Pcs',
     hsn: '6203',
-    gst: 12,
+    gst: 5, // apparel: slab-wise by sale value per piece (APPAREL_SLABS)
     cost: 790,
     price: 1850,
     openingQty: 120,
@@ -581,6 +630,9 @@ function generate(opts: SampleOptions & { vouchers: number; acrossYears?: boolea
     gstRegistrationType: 'regular',
     pan: 'AABCS1429B',
   });
+  // (gst-law) The books hold one year only, so the turnover test (Notification 10/2023-CT) cannot see
+  // an earlier year above Rs. 5 crore: the demo company switches e-invoicing on by hand.
+  company.eInvoicing = 'yes';
   const records: TallyRecord[] = seedCompany(company);
   const companyId = records[0]!.id;
 
@@ -771,6 +823,7 @@ function generate(opts: SampleOptions & { vouchers: number; acrossYears?: boolea
       gstApplicable: true,
       hsn: s.hsn,
       gstRate: s.gst,
+      ...gstDetailsOf(s),
       taxability: 'taxable',
       typeOfSupply: 'goods',
       costingMethod: 'avg',
@@ -896,12 +949,14 @@ function generate(opts: SampleOptions & { vouchers: number; acrossYears?: boolea
 
   /** GST + round-off lines for an invoice. `sign` = sign of the sales/purchase ledger line (−1 sales, +1 purchase). */
   const taxLines = (
-    lines: { stockItemId: string; ledgerId: string; amount: number }[],
+    lines: { stockItemId: string; ledgerId: string; amount: number; qty?: number }[],
     state: string,
     taxLedgers: string[],
     sign: 1 | -1,
+    /** (gst-law) Date whose rates apply: the invoice date; for a note, its original invoice date. */
+    date?: string,
   ) => {
-    const gst = computeGst(books, lines, taxLedgers, state);
+    const gst = computeGst(books, lines, taxLedgers, state, date);
     const out: LedgerEntry[] = [];
     let tax = 0;
     for (const id of taxLedgers) {
@@ -995,10 +1050,11 @@ function generate(opts: SampleOptions & { vouchers: number; acrossYears?: boolea
         );
     }
     const t = taxLines(
-      lines.map((l) => ({ stockItemId: l.stockItemId, ledgerId: L.sales, amount: l.amount })),
+      lines.map((l) => ({ stockItemId: l.stockItemId, ledgerId: L.sales, amount: l.amount, qty: l.qty })),
       party.seed.state,
       salesTaxes,
       -1,
+      date,
     );
     const number = nextNo('Sales');
     const v = emit('Sales', date, {
@@ -1063,10 +1119,11 @@ function generate(opts: SampleOptions & { vouchers: number; acrossYears?: boolea
       move(it, it.godown, qty);
     }
     const t = taxLines(
-      lines.map((l) => ({ stockItemId: l.stockItemId, ledgerId: L.purchase, amount: l.amount })),
+      lines.map((l) => ({ stockItemId: l.stockItemId, ledgerId: L.purchase, amount: l.amount, qty: l.qty })),
       party.seed.state,
       purchaseTaxes,
       1,
+      date,
     );
     const ref = `${party.seed.name.slice(0, 2).toUpperCase()}/${String(int(100, 9999))}`;
     const number = nextNo('Purchase');
@@ -1401,10 +1458,11 @@ function generate(opts: SampleOptions & { vouchers: number; acrossYears?: boolea
     const returned = [invLine(item, mainGodown, qty, src.rate, true, L.sales)];
     move(item, mainGodown, qty);
     const t = taxLines(
-      [{ stockItemId: item.id, ledgerId: L.sales, amount: returned[0]!.amount }],
+      [{ stockItemId: item.id, ledgerId: L.sales, amount: returned[0]!.amount, qty }],
       party.seed.state,
       salesTaxes,
       1,
+      original.date,
     );
     const bill = billsOf.get(party.id)!.find((b) => b.name === original.number);
     if (bill) bill.due = round2(bill.due - t.total);
@@ -1446,10 +1504,11 @@ function generate(opts: SampleOptions & { vouchers: number; acrossYears?: boolea
     const returned = [invLine(item, item.godown, qty, src.rate, false, L.purchase)];
     move(item, item.godown, -qty);
     const t = taxLines(
-      [{ stockItemId: item.id, ledgerId: L.purchase, amount: returned[0]!.amount }],
+      [{ stockItemId: item.id, ledgerId: L.purchase, amount: returned[0]!.amount, qty }],
       party.seed.state,
       purchaseTaxes,
       -1,
+      original.date,
     );
     const bill = billsOf.get(party.id)!.find((b) => b.name === original.ref);
     if (bill) bill.due = round2(bill.due - t.total);

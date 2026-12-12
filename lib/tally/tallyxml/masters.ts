@@ -6,7 +6,7 @@
  * formats), converts it to our data (`toModel`) and back (`fromModel`), so export
  * can compare the two views field by field and patch only what changed.
  */
-import { round2 } from '../format';
+import { addDays, round2 } from '../format';
 import type {
   BankDetails,
   CostCategory,
@@ -14,6 +14,8 @@ import type {
   Currency,
   GroupNature,
   GstDutyHead,
+  GstRateHistory,
+  GstRateSlab,
   GstRegistrationType,
   Group,
   KindData,
@@ -121,6 +123,10 @@ interface TGst {
   hsn: string;
   rate: number;
   taxability: string;
+  /** Stock items / groups: slab-wise rates of the current details (CALCULATIONTYPE "On Item Rate"). */
+  slabs?: GstRateSlab[];
+  /** Stock items / groups: the earlier dated GSTDETAILS.LIST, oldest first. */
+  history?: GstRateHistory[];
 }
 
 // TallyPrime writes "CGST", "SGST/UTGST", "IGST"; Tally.ERP 9 "Central Tax", "State Tax", "Integrated Tax".
@@ -137,13 +143,96 @@ const RATE_HEADS: Record<string, number> = {
   'state tax/ut tax': 0.5,
 };
 
+/*
+ * (gst-law) Dated GST details and slab-wise rates of stock items / groups. TallyPrime keeps one
+ * GSTDETAILS.LIST per rate change (APPLICABLEFROM, YYYYMMDD) and, for CALCULATIONTYPE "On Item Rate",
+ * the slabs as STATEWISEDETAILS.LIST/GSTSLABRATES.LIST (TOITEMRATE = "Up to" of the slab, TAXABILITY,
+ * RATEDETAILS.LIST). Tag names follow the storage names of TallyPrime's GST Details schema (Tally
+ * developer reference, "Schema Changes in GST Details", Release 3.0: ApplicableFrom, CalculationType,
+ * Statewise Details, GSTSlabRates, ToItemRate, Rate Details). The open-ended last slab is written
+ * without TOITEMRATE (read back as "no upper limit"); this one detail is not confirmed by Tally's docs.
+ */
+
+/** The first dated GST details apply from the start of GST (1-Jul-2017). */
+const GST_START = '2017-07-01';
+
 function lastGstDetails(el: XNode): XNode | undefined {
   const list = children(el, 'GSTDETAILS.LIST');
   return list[list.length - 1];
 }
 
-function readGst(el: XNode): TGst {
-  const d = lastGstDetails(el);
+/** GSTDETAILS.LIST oldest first: by APPLICABLEFROM, then document order. */
+function datedGstDetails(el: XNode): XNode[] {
+  return children(el, 'GSTDETAILS.LIST')
+    .map((d, i) => ({ d, i, from: V.parseTallyDate(textOf(child(d, 'APPLICABLEFROM'))) }))
+    .sort((a, b) => a.from.localeCompare(b.from) || a.i - b.i)
+    .map((x) => x.d);
+}
+
+/** IGST rate of the RATEDETAILS.LIST children of `parent` (CGST / SGST doubled); undefined when none. */
+function rateOfDetails(parent: XNode): number | undefined {
+  let igst: number | undefined;
+  let half: number | undefined;
+  for (const rd of children(parent, 'RATEDETAILS.LIST')) {
+    const r = child(rd, 'GSTRATE');
+    if (!r) continue;
+    const factor = RATE_HEADS[V.clean(textOf(child(rd, 'GSTRATEDUTYHEAD'))).toLowerCase()];
+    const v = V.parseTallyNumber(textOf(r));
+    if (factor === 1) igst = v;
+    else if (factor === 0.5 && half === undefined) half = v;
+  }
+  return igst ?? (half !== undefined ? round2(half * 2) : undefined);
+}
+
+function readGstRate(d: XNode): number | undefined {
+  for (const sw of children(d, 'STATEWISEDETAILS.LIST')) {
+    const r = rateOfDetails(sw);
+    if (r !== undefined) return r;
+  }
+  const direct = child(d, 'IGSTRATE') ?? child(d, 'INTEGRATEDTAXRATE');
+  return direct ? V.parseTallyNumber(textOf(direct)) : undefined;
+}
+
+/** Slabs of "On Item Rate" details, ascending; undefined for "On Value". */
+function readSlabs(d: XNode): GstRateSlab[] | undefined {
+  if (!/item\s*rate/i.test(V.clean(textOf(child(d, 'CALCULATIONTYPE'))))) return undefined;
+  const out: GstRateSlab[] = [];
+  for (const sw of children(d, 'STATEWISEDETAILS.LIST')) {
+    for (const sl of children(sw, 'GSTSLABRATES.LIST')) {
+      const to = V.parseTallyNumber(textOf(child(sl, 'TOITEMRATE')));
+      out.push({ upTo: to > 0 ? to : null, rate: rateOfDetails(sl) ?? 0 });
+    }
+    if (out.length) break;
+  }
+  if (!out.length) return undefined;
+  return out.sort((a, b) => (a.upTo ?? Infinity) - (b.upTo ?? Infinity));
+}
+
+/** Earlier dated details: each applies up to the day before the next one's APPLICABLEFROM. */
+function readHistory(el: XNode): GstRateHistory[] | undefined {
+  const list = datedGstDetails(el);
+  const out: GstRateHistory[] = [];
+  for (let i = 0; i < list.length - 1; i++) {
+    const d = list[i]!;
+    const own = V.parseTallyDate(textOf(child(d, 'APPLICABLEFROM')));
+    const next = V.parseTallyDate(textOf(child(list[i + 1]!, 'APPLICABLEFROM')));
+    if (!next || own === next) continue; // undated, or replaced on its own date
+    const rate = readGstRate(d);
+    const slabs = readSlabs(d);
+    if (rate === undefined && !slabs) continue;
+    out.push({
+      upTo: addDays(next, -1),
+      ...(rate !== undefined ? { rate } : {}),
+      ...(slabs ? { slabs } : {}),
+    });
+  }
+  return out.length ? out : undefined;
+}
+
+/** `dated`: stock items / groups — the latest dated details, with slabs and history. */
+function readGst(el: XNode, dated = false): TGst {
+  const list = dated ? datedGstDetails(el) : [];
+  const d = dated ? list[list.length - 1] : lastGstDetails(el);
   const hsn =
     V.clean(textOf(d ? child(d, 'HSNCODE') : undefined)) ||
     V.clean(textOf(at(el, 'HSNDETAILS.LIST/HSNCODE')));
@@ -162,7 +251,10 @@ function readGst(el: XNode): TGst {
         V.parseTallyNumber(textOf(child(d, 'INTEGRATEDTAXRATE')));
   }
   const taxability = V.clean(textOf(d ? child(d, 'TAXABILITY') : undefined));
-  return { hsn, rate, taxability };
+  if (!dated) return { hsn, rate, taxability };
+  const slabs = d ? readSlabs(d) : undefined;
+  const history = readHistory(el);
+  return { hsn, rate, taxability, ...(slabs ? { slabs } : {}), ...(history ? { history } : {}) };
 }
 
 function gstEq(a: unknown, c: unknown): boolean {
@@ -175,44 +267,152 @@ function gstEq(a: unknown, c: unknown): boolean {
   );
 }
 
-function gstNode(g: TGst): GNode {
-  const half = round2(g.rate / 2);
-  const rd = (head: string, rate: number): GNode => ({
+function slabsKey(slabs: readonly GstRateSlab[] | undefined): string {
+  return JSON.stringify(
+    (slabs ?? [])
+      .map((x) => [x.upTo === null ? null : round2(x.upTo), round2(x.rate)] as const)
+      .sort((a, b) => (a[0] ?? Infinity) - (b[0] ?? Infinity)),
+  );
+}
+
+function historyKey(history: readonly GstRateHistory[] | undefined): string {
+  return JSON.stringify(
+    [...(history ?? [])]
+      .sort((a, b) => a.upTo.localeCompare(b.upTo))
+      .map((h) => [h.upTo, h.rate === undefined ? null : round2(h.rate), slabsKey(h.slabs)]),
+  );
+}
+
+function gstDatedEq(a: unknown, c: unknown): boolean {
+  const x = a as TGst;
+  const y = c as TGst;
+  return (
+    gstEq(a, c) && slabsKey(x.slabs) === slabsKey(y.slabs) && historyKey(x.history) === historyKey(y.history)
+  );
+}
+
+function rateNode(head: string, rate: number): GNode {
+  return {
     tag: 'RATEDETAILS.LIST',
     children: [
       { tag: 'GSTRATEDUTYHEAD', text: head },
       { tag: 'GSTRATEVALUATIONTYPE', text: 'Based on Value' },
       { tag: 'GSTRATE', text: V.fmtTallyNumber(rate) },
     ],
-  });
+  };
+}
+
+/** Central / State / Integrated (and Cess 0) rate details of an IGST rate. */
+function rateNodes(rate: number, cess = true): GNode[] {
+  const half = round2(rate / 2);
+  const out = [rateNode('Central Tax', half), rateNode('State Tax', half), rateNode('Integrated Tax', rate)];
+  if (cess) out.push(rateNode('Cess', 0));
+  return out;
+}
+
+function slabNode(sl: GstRateSlab, taxability: string): GNode {
+  return {
+    tag: 'GSTSLABRATES.LIST',
+    children: [
+      sl.upTo !== null ? { tag: 'TOITEMRATE', text: V.fmtTallyNumber(sl.upTo) } : null,
+      { tag: 'TAXABILITY', text: taxability || 'Taxable' },
+      ...rateNodes(sl.rate),
+    ],
+  };
+}
+
+/** One GSTDETAILS.LIST; `withRate` false leaves out the rate details (a dated entry with slabs only). */
+function gstNode(g: TGst, from = GST_START, withRate = true): GNode {
+  const slabs = g.slabs ?? [];
   return {
     tag: 'GSTDETAILS.LIST',
     children: [
-      { tag: 'APPLICABLEFROM', text: '20170701' },
-      { tag: 'CALCULATIONTYPE', text: 'On Value' },
+      { tag: 'APPLICABLEFROM', text: V.fmtTallyDate(from) },
+      { tag: 'CALCULATIONTYPE', text: slabs.length ? 'On Item Rate' : 'On Value' },
       g.hsn ? { tag: 'HSNCODE', text: g.hsn } : null,
       { tag: 'TAXABILITY', text: g.taxability || 'Taxable' },
       {
         tag: 'STATEWISEDETAILS.LIST',
         children: [
           { tag: 'STATENAME', text: '\u0004 Any' },
-          rd('Central Tax', half),
-          rd('State Tax', half),
-          rd('Integrated Tax', g.rate),
-          rd('Cess', 0),
+          ...(withRate ? rateNodes(g.rate) : []),
+          ...slabs.map((sl) => slabNode(sl, g.taxability)),
         ],
       },
     ],
   };
 }
 
-function writeGst(el: XNode, g: TGst, ctx: WriteCtx): void {
-  const d = lastGstDetails(el);
-  if (!d) {
-    if (!g.hsn && !g.rate && !g.taxability) return;
-    appendGenerated(el, gstNode(g), ctx);
+/** The dated history (oldest first) and the current details, each from the day after the one before. */
+function gstNodes(g: TGst): GNode[] {
+  const history = [...(g.history ?? [])].sort((a, b) => a.upTo.localeCompare(b.upTo));
+  const out: GNode[] = [];
+  let from = history.length && history[0]!.upTo < GST_START ? history[0]!.upTo : GST_START;
+  for (const h of history) {
+    const node = gstNode(
+      { hsn: g.hsn, taxability: g.taxability, rate: h.rate ?? 0, slabs: h.slabs },
+      from,
+      h.rate !== undefined,
+    );
+    out.push(node);
+    from = addDays(h.upTo, 1);
+  }
+  out.push(gstNode({ hsn: g.hsn, rate: g.rate, taxability: g.taxability, slabs: g.slabs }, from));
+  return out;
+}
+
+/** Replace the slabs of the current details (and its CALCULATIONTYPE). */
+function writeSlabs(d: XNode, g: TGst, ctx: WriteCtx): void {
+  const want = g.slabs?.length ? 'On Item Rate' : 'On Value';
+  const calc = child(d, 'CALCULATIONTYPE');
+  if (calc) {
+    if (V.clean(textOf(calc)) !== want) setText(calc, want);
+  } else appendGenerated(d, { tag: 'CALCULATIONTYPE', text: want }, ctx);
+  const sws = children(d, 'STATEWISEDETAILS.LIST');
+  for (const sw of sws) for (const sl of children(sw, 'GSTSLABRATES.LIST')) removeChild(sw, sl);
+  if (!g.slabs?.length) return;
+  if (sws[0]) {
+    for (const sl of g.slabs) appendGenerated(sws[0], slabNode(sl, g.taxability), ctx);
     return;
   }
+  appendGenerated(
+    d,
+    {
+      tag: 'STATEWISEDETAILS.LIST',
+      children: [
+        { tag: 'STATENAME', text: '\u0004 Any' },
+        ...(g.rate ? rateNodes(g.rate, false) : []),
+        ...g.slabs.map((sl) => slabNode(sl, g.taxability)),
+      ],
+    },
+    ctx,
+  );
+}
+
+/** Replace the earlier dated details; the current one then applies from the day after the last. */
+function writeHistory(el: XNode, current: XNode, g: TGst, ctx: WriteCtx): void {
+  for (const x of children(el, 'GSTDETAILS.LIST')) if (x !== current) removeChild(el, x);
+  const nodes = gstNodes(g);
+  nodes.pop();
+  for (const node of nodes) appendGenerated(el, node, ctx, current);
+  const history = [...(g.history ?? [])].sort((a, b) => a.upTo.localeCompare(b.upTo));
+  if (!history.length) return;
+  const from = V.fmtTallyDate(addDays(history[history.length - 1]!.upTo, 1));
+  const af = child(current, 'APPLICABLEFROM');
+  if (!af) appendGenerated(current, { tag: 'APPLICABLEFROM', text: from }, ctx);
+  else if (V.fmtTallyDate(V.parseTallyDate(textOf(af))) !== from) setText(af, from);
+}
+
+function writeGst(el: XNode, g: TGst, ctx: WriteCtx, dated = false): void {
+  const list = dated ? datedGstDetails(el) : [];
+  const d = dated ? list[list.length - 1] : lastGstDetails(el);
+  if (!d) {
+    if (!g.hsn && !g.rate && !g.taxability && !g.slabs?.length && !g.history?.length) return;
+    for (const node of dated ? gstNodes(g) : [gstNode(g)]) appendGenerated(el, node, ctx);
+    return;
+  }
+  const old = dated ? readGst(el, true) : undefined;
+  const slabsChanged = old !== undefined && slabsKey(old.slabs) !== slabsKey(g.slabs);
   const hsnEl = child(d, 'HSNCODE') ?? at(el, 'HSNDETAILS.LIST/HSNCODE');
   if (hsnEl) {
     if (V.clean(textOf(hsnEl)) !== g.hsn) setText(hsnEl, g.hsn);
@@ -223,7 +423,8 @@ function writeGst(el: XNode, g: TGst, ctx: WriteCtx): void {
     else appendGenerated(d, { tag: 'TAXABILITY', text: g.taxability }, ctx);
   }
   let wroteRate = false;
-  for (const sw of children(d, 'STATEWISEDETAILS.LIST')) {
+  const sws = children(d, 'STATEWISEDETAILS.LIST');
+  for (const sw of sws) {
     for (const rd of children(sw, 'RATEDETAILS.LIST')) {
       const head = V.clean(textOf(child(rd, 'GSTRATEDUTYHEAD'))).toLowerCase();
       const factor = RATE_HEADS[head];
@@ -238,43 +439,52 @@ function writeGst(el: XNode, g: TGst, ctx: WriteCtx): void {
   }
   if (!wroteRate && g.rate) {
     const igst = child(d, 'IGSTRATE');
+    const slabParent = sws.find((sw) => child(sw, 'GSTSLABRATES.LIST'));
     if (igst) setText(igst, V.fmtTallyNumber(g.rate));
-    else {
-      const half = round2(g.rate / 2);
+    else if (slabParent) {
+      // Slab-wise details: the item's own rate goes next to the slabs, in the same State block.
+      const before = child(slabParent, 'GSTSLABRATES.LIST');
+      for (const node of rateNodes(g.rate, false)) appendGenerated(slabParent, node, ctx, before);
+    } else if (!(sws.length === 0 && slabsChanged && g.slabs?.length)) {
       appendGenerated(
         d,
         {
           tag: 'STATEWISEDETAILS.LIST',
-          children: [
-            { tag: 'STATENAME', text: '\u0004 Any' },
-            ...(
-              [
-                ['Central Tax', half],
-                ['State Tax', half],
-                ['Integrated Tax', g.rate],
-              ] as const
-            ).map(([head, rate]) => ({
-              tag: 'RATEDETAILS.LIST',
-              children: [
-                { tag: 'GSTRATEDUTYHEAD', text: head },
-                { tag: 'GSTRATEVALUATIONTYPE', text: 'Based on Value' },
-                { tag: 'GSTRATE', text: V.fmtTallyNumber(rate) },
-              ],
-            })),
-          ],
+          children: [{ tag: 'STATENAME', text: '\u0004 Any' }, ...rateNodes(g.rate, false)],
         },
         ctx,
       );
     }
   }
+  if (slabsChanged) writeSlabs(d, g, ctx);
+  if (old && historyKey(old.history) !== historyKey(g.history)) writeHistory(el, d, g, ctx);
 }
 
 const gstField = F('gst', 'GSTDETAILS.LIST', 'raw', {
   gen: false,
-  get: readGst,
+  get: (el) => readGst(el),
   eq: gstEq,
   set: (el, v, _t, ctx) => writeGst(el, v as TGst, ctx),
 });
+
+/** Stock items / groups: also the slab-wise rates and the dated history (gstSlabs, gstHistory). */
+const gstDatedField = F('gst', 'GSTDETAILS.LIST', 'raw', {
+  gen: false,
+  get: (el) => readGst(el, true),
+  eq: gstDatedEq,
+  set: (el, v, _t, ctx) => writeGst(el, v as TGst, ctx, true),
+});
+
+/** Tally view of a stock item's / group's GST details. */
+function datedGst(d: KindData['stockItem'] | KindData['stockGroup'], taxability: string): TGst {
+  return {
+    hsn: d.hsn ?? '',
+    rate: d.gstRate ?? 0,
+    taxability,
+    ...(d.gstSlabs?.length ? { slabs: d.gstSlabs } : {}),
+    ...(d.gstHistory?.length ? { history: d.gstHistory } : {}),
+  };
+}
 
 /** "&#4; Applicable" / "Applicable" / "Not Applicable". */
 const gstApplicableField = F('gstApplicable', 'GSTAPPLICABLE', 'raw', {
@@ -895,7 +1105,7 @@ const stockGroupSpec: MasterSpec<'stockGroup'> = {
     F('parent', 'PARENT', 'ref', { always: true }),
     F('addable', 'ISADDABLE', 'bool', { def: true, always: true }),
     gstApplicableField,
-    gstField,
+    gstDatedField,
   ],
   read(el) {
     return baseRead(el, this.fields);
@@ -911,6 +1121,8 @@ const stockGroupSpec: MasterSpec<'stockGroup'> = {
       gstApplicable: t.gstApplicable === undefined ? undefined : b(t.gstApplicable),
       hsn: opt(gst.hsn),
       gstRate: gst.rate || undefined,
+      gstSlabs: gst.slabs,
+      gstHistory: gst.history,
     };
   },
   fromModel(d, nm) {
@@ -921,12 +1133,12 @@ const stockGroupSpec: MasterSpec<'stockGroup'> = {
       parent: nm.stockGroup(d.parentId),
       addable: d.addQuantities,
       gstApplicable: d.gstApplicable,
-      gst: { hsn: d.hsn ?? '', rate: d.gstRate ?? 0, taxability: '' },
+      gst: datedGst(d, ''),
     };
   },
   genExtra(t) {
     const g = t.gst as TGst;
-    return g.hsn || g.rate ? [gstNode(g)] : [];
+    return g.hsn || g.rate || g.slabs?.length || g.history?.length ? gstNodes(g) : [];
   },
 };
 
@@ -1012,7 +1224,7 @@ const stockItemSpec: MasterSpec<'stockItem'> = {
     F('denominator', 'DENOMINATOR', 'num'),
     F('conversion', 'CONVERSION', 'num'),
     gstApplicableField,
-    gstField,
+    gstDatedField,
     F('openingQty', 'OPENINGBALANCE', 'num', {
       get: (el) => V.parseTallyQty(textOf(child(el, 'OPENINGBALANCE'))).qty,
       fmt: qtyFmt,
@@ -1052,6 +1264,8 @@ const stockItemSpec: MasterSpec<'stockItem'> = {
       gstApplicable: t.gstApplicable === undefined ? Boolean(gst.hsn || gst.rate) : b(t.gstApplicable),
       hsn: opt(gst.hsn),
       gstRate: gst.rate || undefined,
+      gstSlabs: gst.slabs,
+      gstHistory: gst.history,
       taxability: taxabilityOf(gst.taxability),
       typeOfSupply: supply === 'services' ? 'services' : supply === 'goods' ? 'goods' : undefined,
       costingMethod: COSTING[s(t.costing).toLowerCase()] ?? 'avg',
@@ -1082,7 +1296,7 @@ const stockItemSpec: MasterSpec<'stockItem'> = {
       conversion: d.altUnitId ? (d.altConversion ?? 0) : 0,
       qtyDecimals: nm.unitDecimals(d.unitId),
       gstApplicable: d.gstApplicable,
-      gst: { hsn: d.hsn ?? '', rate: d.gstRate ?? 0, taxability: taxabilityText(d.taxability) },
+      gst: datedGst(d, taxabilityText(d.taxability)),
       openingQty: d.openingQty || 0,
       openingValue: round2(-(d.openingValue || 0)),
       openingRate: d.openingRate || 0,
@@ -1108,7 +1322,7 @@ const stockItemSpec: MasterSpec<'stockItem'> = {
   },
   genExtra(t) {
     const g = t.gst as TGst;
-    const out: GNode[] = g.hsn || g.rate ? [gstNode(g)] : [];
+    const out: GNode[] = g.hsn || g.rate || g.slabs?.length || g.history?.length ? gstNodes(g) : [];
     if (n(t.openingQty) || n(t.openingValue)) out.push(openingBatchNode(t));
     return out;
   },

@@ -237,13 +237,22 @@ export function ReportTable({
 }
 
 /**
+ * The flexible (text) column of a report grid. It keeps at least `--t-col-min`,
+ * which styles/reports.css sets only at phone widths, where the table then
+ * grows past the window and scrolls sideways instead of squeezing Particulars.
+ */
+export const FLEX_COLUMN = 'minmax(var(--t-col-min, 0px), 1fr)';
+
+/**
  * Column widths given in px are sized for a 1366-wide window and scale with the
- * window like the text does (so amounts never clip at 1920).
+ * window like the text does (so amounts never clip at 1920). At phone widths
+ * styles/reports.css sets `--t-col-k: 1`: phone text is the 1366 size, so a
+ * column keeps its full 1366 width there (unset elsewhere → that term is 0px).
  */
 export function columnWidth(width: Column['width']): string {
-  if (width === undefined) return 'minmax(0,1fr)';
+  if (width === undefined) return FLEX_COLUMN;
   if (typeof width === 'number')
-    return `max(${Math.round(width * 0.8)}px, calc(var(--t-u, 0.711px) * ${Math.round(width * 1.406)}))`;
+    return `max(${Math.round(width * 0.8)}px, calc(var(--t-col-k, 0) * ${width}px), calc(var(--t-u, 0.711px) * ${Math.round(width * 1.406)}))`;
   return width;
 }
 

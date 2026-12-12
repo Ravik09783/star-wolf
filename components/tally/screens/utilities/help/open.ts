@@ -40,6 +40,7 @@ export function helpFrom(entry: ScreenEntry): HelpFrom {
     screen: entry.screen,
     title: screenTitle(entry),
     buttons: [...visible, ...extra].map((b) => ({ key: b.key, label: b.label })),
+    params: entry.params,
   };
 }
 

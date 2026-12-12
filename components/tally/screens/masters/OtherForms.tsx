@@ -20,6 +20,7 @@ import {
   YesNoInput,
 } from '../../ui/Form';
 import type { ListOption } from '../../ui/ListPopup';
+import { FLEX_COLUMN } from '../../ui/Report';
 import {
   END_OF_LIST,
   ledgerOptions,
@@ -516,7 +517,7 @@ function BudgetGrid({
   );
   const createMaster = useQuickCreate(kind);
   const rows: (BudgetLine | null)[] = ro ? lines : [...lines, null];
-  const cols = 'minmax(0,1fr) 12em 12em';
+  const cols = `${FLEX_COLUMN} 12em 12em`;
   const total = round2(lines.reduce((s, l) => s + (l.amount || 0), 0));
 
   const setRow = (i: number, p: Partial<BudgetLine> | null) => {

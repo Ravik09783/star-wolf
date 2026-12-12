@@ -17,6 +17,7 @@
 import { useMemo, useState } from 'react';
 import {
   annualTax,
+  salaryLaw,
   ecrText,
   esiMcRows,
   esiMonthly,
@@ -569,7 +570,7 @@ export function Form24QScreen({ params }: ScreenProps<{ fy?: ISODate; quarter?: 
   useReportExport(() =>
     ann2
       ? {
-          title: `Form 24Q Annexure II (FY ${fyText(fy)})`,
+          title: `${salaryLaw(fy).statement} Annexure II (FY ${fyText(fy)})`,
           subtitle: `TAN ${cfg.incomeTax.tan}`,
           columns: columns2.map((c) => String(c.label)),
           rows: rows2.map((a) => {
@@ -589,7 +590,7 @@ export function Form24QScreen({ params }: ScreenProps<{ fy?: ISODate; quarter?: 
           }),
         }
       : {
-          title: `Form 24Q Annexure I (Q${quarter} FY ${fyText(fy)})`,
+          title: `${salaryLaw(fy).statement} Annexure I (Q${quarter} FY ${fyText(fy)})`,
           subtitle: `TAN ${cfg.incomeTax.tan}`,
           columns: columns1.map((c) => String(c.label)),
           rows: [
@@ -617,7 +618,7 @@ export function Form24QScreen({ params }: ScreenProps<{ fy?: ISODate; quarter?: 
       disabled: quarter !== 4,
       action: () => quarter === 4 && setAnnexure((a) => (a === 1 ? 2 : 1)),
     },
-    { key: 'Enter', label: 'Form 16', bar: 'bottom' },
+    { key: 'Enter', label: salaryLaw(fy).certificate, bar: 'bottom' },
     { key: 'Ctrl+Q', label: 'Quit', bar: 'bottom' },
   ]);
   useKeys((k) => {
@@ -638,7 +639,7 @@ export function Form24QScreen({ params }: ScreenProps<{ fy?: ISODate; quarter?: 
   return (
     <div className="t-rb-screen t-pr-report" data-testid="t-pr-form24q">
       <Head
-        title={ann2 ? 'Form 24Q: Annexure II' : 'Form 24Q: Annexure I'}
+        title={`${salaryLaw(fy).statement}: Annexure ${ann2 ? 'II' : 'I'}`}
         sub={`Q${quarter} FY ${fyText(fy)} · TAN: ${cfg.incomeTax.tan || '(not set)'}`}
         period={period}
       />
@@ -713,6 +714,7 @@ function Form16View({
   const s = a.salary;
   const t = a.tax;
   const old = a.regime === 'old';
+  const law = salaryLaw(fy);
   const decl = emp?.taxDeclarations ?? {};
   const lines: {
     key: string;
@@ -762,7 +764,7 @@ function Form16View({
       : []),
     { key: 'ti', label: '6. Total taxable income', total: s.taxable, bold: true },
     { key: 'tax', label: '7. Tax on total income', amount: t.tax, level: 1 },
-    { key: 'reb', label: '8. Rebate under section 87A', amount: t.rebate, level: 1 },
+    { key: 'reb', label: `8. Rebate under section ${law.rebate}`, amount: t.rebate, level: 1 },
     { key: 'sur', label: '9. Surcharge', amount: t.surcharge, level: 1 },
     { key: 'cess', label: '10. Health and education cess (4%)', amount: t.cess, level: 1 },
     { key: 'pay', label: '11. Tax payable (rounded u/s 288B)', total: t.total, bold: true },
@@ -792,8 +794,8 @@ function Form16View({
     },
   }));
   useReportExport(() => ({
-    title: `Form 16 Part B: ${emp?.name ?? ''}`,
-    subtitle: `FY ${fyText(fy)} · PAN ${emp?.pan ?? ''} · ${old ? 'Old regime' : 'New regime (115BAC)'}`,
+    title: `${law.certificate} Part B: ${emp?.name ?? ''}`,
+    subtitle: `FY ${fyText(fy)} · PAN ${emp?.pan ?? ''} · ${old ? 'Old regime' : `New regime (${law.newRegime})`}`,
     columns: ['Particulars', 'Amount', 'Total'],
     rows: lines.map((l) => [l.label, l.amount ?? null, l.total ?? null]),
   }));
@@ -852,8 +854,8 @@ function Form16View({
   return (
     <div className="t-rb-screen t-pr-report" data-testid="t-pr-form16">
       <Head
-        title={`Form 16 Part B: ${emp.name}`}
-        sub={`PAN: ${emp.pan || 'PANNOTAVBL'} · ${old ? 'Old regime' : 'New regime (section 115BAC)'} · TAN: ${cfg.incomeTax.tan || '(not set)'} · Period ${formatDate(a.from)} to ${formatDate(a.to)}`}
+        title={`${law.certificate} Part B: ${emp.name}`}
+        sub={`PAN: ${emp.pan || 'PANNOTAVBL'} · ${old ? 'Old regime' : `New regime (section ${law.newRegime})`} · TAN: ${cfg.incomeTax.tan || '(not set)'} · Period ${formatDate(a.from)} to ${formatDate(a.to)}`}
         period={period}
       />
       <ReportTable columns={columns} rows={rows} onKey={neighbour} testId="t-pr-form16-table" />

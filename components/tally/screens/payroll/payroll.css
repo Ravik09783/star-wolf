@@ -70,6 +70,16 @@
   flex: 1;
   min-height: 0;
 }
+/* Phone widths: the list title ("List of Attendance/Production Types") gets the
+   whole first line; search and company sit under it. */
+@media screen and (max-width: 760px) {
+  .t-pr-list-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .t-pr-list-title {
+    grid-column: 1 / -1;
+  }
+}
 
 /* ---------------------------------------------------------- salary details */
 .t-pr-salary {

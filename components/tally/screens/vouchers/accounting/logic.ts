@@ -15,7 +15,7 @@
  * Signs follow the data model: +Dr / −Cr.
  */
 import { defaultInward, type Books } from '@/lib/tally/engine/books';
-import { computeGst, isGstLedger, ledgerGstRate, stateFromGstin } from '@/lib/tally/engine/gst';
+import { computeGst, gstRateDate, isGstLedger, ledgerGstRate, stateFromGstin } from '@/lib/tally/engine/gst';
 import { isStatLedger, statInvoiceLine } from '@/lib/tally/engine/tds';
 import { filedWarnings } from '@/lib/tally/engine/gst-filing';
 import { exportUnderLut } from '@/lib/tally/engine/lut';
@@ -331,6 +331,7 @@ export function computeInvoice(books: Books, draft: VoucherDraft): InvoiceCalc {
       stockItemId: it.stockItemId,
       ledgerId: itemLedgerOf(draft, it),
       amount: itemAmount(it),
+      qty: it.qty, // (gst-law) slab-wise rates use the value per unit
     })),
     ...draft.lines.flatMap((l, i) =>
       l.ledgerId && !kinds[i] && !isGstLedger(books, l.ledgerId) && autoKindOf(books, l.ledgerId) === null
@@ -342,7 +343,13 @@ export function computeInvoice(books: Books, draft: VoucherDraft): InvoiceCalc {
   // (lut) Export / SEZ under LUT / bond: GST rows stay 0.
   const lut = exportUnderLut(books, draft.base, draft.partyId, draft.details?.party, draft.date);
   if (gstIds.length && !lut) {
-    const gst = computeGst(books, taxable, [...new Set(gstIds)], placeOfSupply(books, draft));
+    const gst = computeGst(
+      books,
+      taxable,
+      [...new Set(gstIds)],
+      placeOfSupply(books, draft),
+      gstRateDate(draft.base, draft.date, draft.referenceDate),
+    );
     const used = new Set<string>();
     draft.lines.forEach((l, i) => {
       if (kinds[i] !== 'gst' || !l.ledgerId) return;
@@ -722,8 +729,15 @@ export function autoTaxLines(books: Books, draft: VoucherDraft): LineDraft[] {
     stockItemId: it.stockItemId,
     ledgerId: itemLedgerOf(draft, it),
     amount: itemAmount(it),
+    qty: it.qty,
   }));
-  const gst = computeGst(books, taxable, ids, placeOfSupply(books, draft));
+  const gst = computeGst(
+    books,
+    taxable,
+    ids,
+    placeOfSupply(books, draft),
+    gstRateDate(draft.base, draft.date, draft.referenceDate),
+  );
   return ids
     .filter((id) => (gst.get(id)?.amount ?? 0) !== 0)
     .map((id) => ({ ...emptyLine(), ledgerId: id, auto: true }));

@@ -209,6 +209,46 @@
   font-weight: 700;
 }
 
+/* Phone widths: wide tables keep a readable text column (ui/Report FLEX_COLUMN
+   → --t-col-min) and grow past the window, so the screen scrolls sideways
+   instead of squeezing Particulars to nothing. Report frames: ReportTable and
+   VTable (.t-report), Chart of Accounts (.t-mchart), utilities VirtualTable
+   (.t-vt), master grids (.t-mgrid: Budget lines) and the financial grids
+   (.t-fin; the two-sided Balance Sheet / P&L has its own sideways scroll in
+   financial.css). */
+@media screen and (max-width: 760px) {
+  .t-report,
+  .t-mchart,
+  .t-vt,
+  .t-mgrid:has(> [style*='--t-col-min']),
+  .tally-root .t-fin:not(:has(> .t-fin-thead)) {
+    --t-col-min: 120px;
+    min-width: min-content;
+  }
+  /* Amount / date columns keep their 1366 width (ui/Report columnWidth): the phone
+     text is the 1366 size, so 80% cut amounts ("2,10,748.6…") and sub-captions
+     ("Employee's") short. */
+  .t-report {
+    --t-col-k: 1;
+  }
+  /* GSTIN / "Financial Year: 2026-27" over the text column (VTable captionLeft):
+     room for a 15-character GSTIN, values kept whole, never drawn over the caption. */
+  .t-inv-report:has(.t-inv-capl) {
+    --t-col-min: 132px;
+  }
+  .t-inv-capl {
+    overflow-wrap: anywhere;
+  }
+  .t-inv-capl b {
+    white-space: nowrap;
+  }
+  /* VTable's "P a r t i c u l a r s" (inline 0.35em) spaced like .t-spaced below. */
+  .t-inv-report .t-inv-spaced {
+    padding-left: 0;
+    letter-spacing: 0.12em !important;
+  }
+}
+
 @media (max-width: 760px) {
   .t-report-head.has-caption .t-report-th.is-first {
     padding-left: var(--t-cell-pad);

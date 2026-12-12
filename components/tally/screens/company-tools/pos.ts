@@ -56,7 +56,7 @@ export function posTotals(
 ): PosTotals {
   const taxable = lines
     .filter((l) => l.stockItemId && l.qty)
-    .map((l) => ({ stockItemId: l.stockItemId, ledgerId: salesLedgerId, amount: lineAmount(l) }));
+    .map((l) => ({ stockItemId: l.stockItemId, ledgerId: salesLedgerId, amount: lineAmount(l), qty: l.qty }));
   const subtotal = round2(taxable.reduce((s, l) => s + l.amount, 0));
   const gst = computeGst(books, taxable, [...taxLedgerIds], books.data.state || null);
   const taxes = taxLedgerIds

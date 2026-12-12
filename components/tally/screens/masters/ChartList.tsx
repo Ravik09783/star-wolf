@@ -14,6 +14,7 @@ import { formatAmount, formatDate, formatDrCr } from '@/lib/tally/format';
 import { useBooks, useButtons, useList, useNav, useTally } from '../../core/app';
 import { useReportExport } from '../../core/export';
 import { useKeys } from '../../core/keys';
+import { FLEX_COLUMN } from '../../ui/Report';
 import { PRIMARY_LABEL } from './common';
 import { groupTreeRows, KIND_LABEL, type AccountingMasterKind } from './logic';
 import './masters.css';
@@ -183,7 +184,7 @@ export function ChartList({
     ),
   }));
 
-  const template = columns.map((c) => (c.width ? `${c.width}em` : 'minmax(0,1fr)')).join(' ');
+  const template = columns.map((c) => (c.width ? `${c.width}em` : FLEX_COLUMN)).join(' ');
   const first = Math.max(0, Math.floor(view.top / ROW_H) - OVERSCAN);
   const last = Math.min(shown.length, Math.ceil((view.top + view.height) / ROW_H) + OVERSCAN);
   const visible = shown.slice(first, last);

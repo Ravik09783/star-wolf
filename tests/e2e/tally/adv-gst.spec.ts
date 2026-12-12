@@ -580,3 +580,137 @@ test('GST Rate Setup: edit HSN and rate in place, save with Ctrl+A, set a whole 
   await expect(page.getByTestId('t-gateway')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+// gst-law: slab-wise rate (Alt+W) and "Applicable From" (F2) — the dialogs stay on screen at
+// 1366×768, 1920×1080 and 390×844; the replaced rate is kept for vouchers before 22-Sep-2025.
+test('GST Rate Setup: slab-wise rate from 22-Sep-2025 keeps the old rate for earlier vouchers', async ({
+  page,
+}) => {
+  const errors = trackErrors(page);
+  await openTally(page);
+  const { companyId } = await seedSample(page);
+  const bags = await withTally(
+    page,
+    (t, cid: string) => t.store.list(cid, 'stockItem').find((i) => i.data.name === 'Poly Bags')!.id,
+    companyId,
+  );
+  await goTo(page, 'GST Rate Setup', 'report.gst-rate-setup');
+  const inView = async () => {
+    for (const size of [
+      { width: 1366, height: 768 },
+      { width: 1920, height: 1080 },
+      { width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize(size);
+      const box = (await page.getByRole('dialog').last().boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(size.width + 0.5);
+      expect(box.y + box.height).toBeLessThanOrEqual(size.height + 0.5);
+    }
+    await page.setViewportSize({ width: 1366, height: 768 });
+  };
+  await cursorToKey(page, `i:${bags}`);
+  await press(page, 'F2');
+  await expect(page.getByTestId('t-rate-from-form')).toBeVisible();
+  await inView();
+  await page.getByTestId('t-rate-from-date').fill('22-9-2025');
+  await press(page, 'Ctrl+A');
+  await expect(top(page, 't-rate-from')).toContainText('22-Sep-25');
+  await press(page, 'Alt+W');
+  await expect(page.getByTestId('t-rate-slab-form')).toBeVisible();
+  await inView();
+  await press(page, 'Ctrl+A');
+  await expect(row(page, `i:${bags}`)).toContainText('5 / 18 %');
+  await press(page, 'Ctrl+A');
+  const after = await withTally(page, (t, id: string) => t.store.get(id)!.data, bags);
+  expect(after).toMatchObject({
+    gstRate: 18,
+    gstSlabs: [
+      { upTo: 2500, rate: 5 },
+      { upTo: null, rate: 18 },
+    ],
+    gstHistory: [{ upTo: '2025-09-21', rate: 18 }],
+  });
+  expect(errors).toEqual([]);
+});
+
+test('Stock Item GST details: slab-wise rates from "Applicable from" keep the old rate for earlier vouchers', async ({
+  page,
+}) => {
+  const errors = trackErrors(page);
+  await openTally(page);
+  const { companyId } = await seedSample(page);
+  const bags = await withTally(
+    page,
+    (t, cid: string) => t.store.list(cid, 'stockItem').find((i) => i.data.name === 'Poly Bags')!.id,
+    companyId,
+  );
+  await press(page, 'a');
+  await expectScreen(page, 'masters.alter');
+  await press(page, 'i');
+  await expectScreen(page, 'master.pick');
+  await typeText(page, 'Poly Bags');
+  await press(page, 'Enter');
+  await expectScreen(page, 'stockItem.alter');
+  await expect(top(page, 't-inv-gstrate')).toHaveValue(/18/);
+  await top(page, 't-inv-slabwise').click();
+  await press(page, 'y');
+  await expect(top(page, 't-inv-gstrate')).toHaveCount(0);
+  await expect(top(page, 't-inv-slab-upto-0')).toHaveValue(/2,?500/);
+  await expect(top(page, 't-inv-slab-rate-1')).toHaveValue(/18/);
+  await top(page, 't-inv-gst-from').click();
+  await top(page, 't-inv-gst-from').fill('22-9-2025');
+  await press(page, 'Enter');
+  for (const size of [
+    { width: 1366, height: 768 },
+    { width: 1920, height: 1080 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(size);
+    for (const id of ['t-inv-slabwise', 't-inv-slab-rate-1', 't-inv-gst-from']) {
+      const field = top(page, id);
+      await field.scrollIntoViewIfNeeded();
+      const box = (await field.boundingBox())!;
+      expect(box.x, `${id} @${size.width}`).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width, `${id} @${size.width}`).toBeLessThanOrEqual(size.width + 0.5);
+    }
+  }
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await press(page, 'Ctrl+A');
+  await expect
+    .poll(() => withTally(page, (t, id: string) => t.store.get(id)!.data, bags))
+    .toMatchObject({
+      gstRate: 18,
+      gstSlabs: [
+        { upTo: 2500, rate: 5 },
+        { upTo: null, rate: 18 },
+      ],
+      gstHistory: [{ upTo: '2025-09-21', rate: 18 }],
+    });
+  expect(errors).toEqual([]);
+});
+
+test('Company GST details: e-Invoicing applicable No hides the e-Invoice export (Notification 10/2023-CT)', async ({
+  page,
+}) => {
+  const errors = trackErrors(page);
+  await openTally(page);
+  const { companyId } = await seedSample(page);
+  // The sample company is set to Yes; Auto tests the books' turnover of earlier years (none here).
+  await withTally(
+    page,
+    async (t, cid: string) => {
+      const rec = t.store.get(cid)!;
+      t.store.putMany([{ ...rec, data: { ...rec.data, eInvoicing: undefined } }]);
+    },
+    companyId,
+  );
+  await goTo(page, 'e-Invoice', 'report.einvoice');
+  await expect(top(page, 't-einv-na')).toContainText('no earlier financial year');
+  await press(page, 'Alt+K');
+  await press(page, 'a');
+  await expectScreen(page, 'company.alter');
+  await expect(page.getByTestId('t-company-einvoicing')).toHaveValue(/Auto/);
+  expect(errors).toEqual([]);
+});

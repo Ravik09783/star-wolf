@@ -33,7 +33,7 @@ import './common';
 const LW = '15em';
 
 const REGIMES = [
-  { value: 'new', label: 'New Regime (Section 115BAC)' },
+  { value: 'new', label: 'New Regime (Section 115BAC / 202)' },
   { value: 'old', label: 'Old Regime' },
 ] as const;
 
@@ -150,6 +150,10 @@ function DetailsForm({ home }: { home: boolean }) {
                 labelWidth={LW}
                 testId="t-prs-pf-ceiling"
               />
+              <p className="t-mform-hint" data-testid="t-prs-pf-ceiling-hint">
+                Statutory ceiling: ₹15,000 up to 16-Sep-2026, ₹25,000 from 17-Sep-2026 (S.O. 5109(E)). Each
+                wage month uses its own; any other amount is used as entered.
+              </p>
               <YesNoInput
                 label="Restrict contribution to ceiling"
                 value={cfg.pf.restrictToCeiling}

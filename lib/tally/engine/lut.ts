@@ -43,11 +43,25 @@ export function exportKindOf(
   return regType === 'overseas' || (country !== '' && country !== 'india') ? 'export' : null;
 }
 
+/**
+ * Last day of a LUT / bond: its "valid to", else — as a LUT is furnished in RFD-11 for one financial
+ * year (CGST Rule 96A(1)) — 31 March of the year it starts in (or is dated in). (gst-law)
+ */
+export function lutValidTo(lut: CompanyLut | undefined): ISODate | null {
+  if (!lut) return null;
+  if (lut.to) return lut.to;
+  const start = lut.from || lut.date;
+  if (!start) return null;
+  const y = Number(start.slice(0, 4)) + (Number(start.slice(5, 7)) >= 4 ? 1 : 0);
+  return `${y}-03-31`;
+}
+
 /** Is a LUT / bond set and valid on `date`? */
 export function lutValidOn(lut: CompanyLut | undefined, date: ISODate): boolean {
   if (!lut?.number?.trim()) return false;
   if (lut.from && date < lut.from) return false;
-  if (lut.to && date > lut.to) return false;
+  const to = lutValidTo(lut);
+  if (to && date > to) return false;
   return true;
 }
 
@@ -64,7 +78,7 @@ export function lutWarning(company: Company, date: ISODate): string | null {
   if (!lut?.number?.trim())
     return 'No LUT / Bond is set in the company GST details (Alt+K → Alter); export under LUT needs one.';
   if (lutValidOn(lut, date)) return null;
-  const period = [lut.from, lut.to].map((d) => (d ? formatDateLong(d) : '…')).join(' to ');
+  const period = [lut.from, lutValidTo(lut)].map((d) => (d ? formatDateLong(d) : '…')).join(' to ');
   return `Invoice date ${formatDateLong(date)} is outside the LUT / Bond validity (${period}).`;
 }
 

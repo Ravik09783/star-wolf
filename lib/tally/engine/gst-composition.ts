@@ -39,7 +39,10 @@ export interface CategoryInfo {
   basis: 'turnover' | 'taxable';
 }
 
-/** Rates of Notification 8/2017-CT(Rate) as amended (1/2018) and 2/2019-CT(Rate) (s.10(2A)). */
+/**
+ * Rates of CGST Rule 7 (Notification 8/2017-Central Tax as amended by 1/2018-Central Tax: trader 1%
+ * of the taxable turnover from 1-Jan-2018) and Notification 2/2019-CT(Rate) (s.10(2A), 6%). (gst-law)
+ */
 export const COMPOSITION_CATEGORIES: readonly CategoryInfo[] = [
   { id: 'manufacturer', label: 'Manufacturer (other than notified goods)', rate: 1, basis: 'turnover' },
   { id: 'trader', label: 'Trader (taxable supplies of goods)', rate: 1, basis: 'taxable' },
@@ -764,13 +767,12 @@ const heads = (h: TaxHeads) => ({
 });
 
 /**
- * CMP-08 JSON for the returns offline tool / portal upload.
+ * CMP-08 working file (JSON) for the records — NOT a portal upload.
  *
- * ASSUMED FORMAT: GSTN has not published the CMP-08 offline-tool schema the way it has GSTR-1's,
- * so this follows the GSTN API conventions used by the other returns (gstin, ret_period "MMYYYY" of
- * the quarter's last month, txval / iamt / camt / samt / csamt amounts). The section keys
- * (outward_supply, inward_supply_rc, tax_payable, interest) are our own names for Table 3 rows
- * 1–4. Check the file against the offline tool before uploading.
+ * (gst-law) CMP-08 has no offline tool: it is filed online on the GST portal (GST portal FAQ "Filing
+ * Form GST CMP-08"), by the 18th of the month after the quarter (Rule 62(1)(i)), with no late fee
+ * (interest u/s 50 only). This file holds the Table 3 figures to key in: gstin, ret_period
+ * "MMYYYY" of the quarter's last month, txval / iamt / camt / samt / csamt (our own section keys).
  */
 export function cmp08Json(books: Books, c: Cmp08): Record<string, unknown> {
   const row = (id: CmpRowId) => c.rows.find((r) => r.id === id)!;

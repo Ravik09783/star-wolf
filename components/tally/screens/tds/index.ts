@@ -71,7 +71,8 @@ export const screens: ScreenRegistry = {
     needsCompany: true,
   },
   'report.tds-return': {
-    title: (p: { form?: string }) => `Form ${p?.form === '27Q' || p?.form === '27EQ' ? p.form : '26Q'}`,
+    title: (p: { form?: string }) =>
+      p?.form === '27Q' ? 'Form 27Q / 144' : p?.form === '27EQ' ? 'Form 27EQ / 143' : 'Form 26Q / 140',
     component: StatReturnScreen,
     needsCompany: true,
   },
@@ -81,7 +82,7 @@ export const screens: ScreenRegistry = {
     needsCompany: true,
   },
   'report.tds-certificate': {
-    title: (p: { tax?: StatTax }) => (p?.tax === 'TCS' ? 'Form 27D' : 'Form 16A'),
+    title: (p: { tax?: StatTax }) => (p?.tax === 'TCS' ? 'Form 27D / 133' : 'Form 16A / 131'),
     component: StatCertificateScreen,
     needsCompany: true,
   },
@@ -125,7 +126,7 @@ export const gotoEntries: GotoEntry[] = [
     group: G_TDS,
     screen: 'report.tds-outstanding',
     params: { tax: 'TDS' },
-    keywords: 'tds payable deducted interest 201',
+    keywords: 'tds payable deducted interest 201 398',
   },
   {
     label: 'TDS Computation',
@@ -139,14 +140,14 @@ export const gotoEntries: GotoEntry[] = [
     group: G_TDS,
     screen: 'report.tds-return',
     params: { form: '26Q' },
-    keywords: 'tds return quarterly',
+    keywords: 'tds return quarterly statement form 140 income-tax act 2025',
   },
   {
     label: 'Form 27Q',
     group: G_TDS,
     screen: 'report.tds-return',
     params: { form: '27Q' },
-    keywords: 'tds return non resident quarterly',
+    keywords: 'tds return non resident quarterly form 144',
   },
   {
     label: 'Challan Reconciliation (TDS)',
@@ -160,7 +161,7 @@ export const gotoEntries: GotoEntry[] = [
     group: G_TDS,
     screen: 'report.tds-certificate',
     params: { tax: 'TDS' },
-    keywords: 'tds certificate deductee',
+    keywords: 'tds certificate deductee form 131',
   },
   {
     label: 'TCS Outstandings',
@@ -181,7 +182,7 @@ export const gotoEntries: GotoEntry[] = [
     group: G_TCS,
     screen: 'report.tds-return',
     params: { form: '27EQ' },
-    keywords: 'tcs return quarterly',
+    keywords: 'tcs return quarterly form 143',
   },
   {
     label: 'Challan Reconciliation (TCS)',
@@ -195,6 +196,6 @@ export const gotoEntries: GotoEntry[] = [
     group: G_TCS,
     screen: 'report.tds-certificate',
     params: { tax: 'TCS' },
-    keywords: 'tcs certificate collectee',
+    keywords: 'tcs certificate collectee form 133',
   },
 ];

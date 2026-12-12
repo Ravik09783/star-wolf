@@ -354,6 +354,12 @@
     flex-basis: 45%;
     width: 45%;
   }
+  /* Desktop label widths passed inline (labelWidth 27em / 23em: Group and Voucher
+     Type options) would push the Yes/No and number fields off a phone screen:
+     leave room for the colon and a 130px field. */
+  .t-mform .t-row > .t-label {
+    max-width: calc(100% - 144px);
+  }
   .t-mform-top {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -322,7 +322,13 @@ export function registerMonths(
   from: ISODate,
   to: ISODate,
 ): RegisterSummary {
-  const keep = registerFilter(books, spec);
+  const filter = registerFilter(books, spec);
+  // Totals are book figures: optional vouchers (outside the Optional register) and post-dated
+  // ones not yet due stay out, like they stay out of the ledgers.
+  const keep =
+    spec.base === 'Optional'
+      ? filter
+      : (v: V) => filter(v) && !v.data.isOptional && !books.isPendingPostDated(v);
   const months = monthsOfPeriod(from, to).map<MonthRow>((m) => ({
     ...m,
     debit: 0,

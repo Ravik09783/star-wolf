@@ -192,12 +192,20 @@ export function exportTallyXml(
     if (!recs.length) continue;
     const fresh: AnyRec[] = [];
     for (const r of recs) {
-      const d = r.data as { tally?: TallyOrigin; reserved?: boolean; special?: string };
+      const d = r.data as {
+        tally?: TallyOrigin;
+        reserved?: boolean;
+        special?: string;
+        openingBalance?: number;
+      };
       const o = d.tally;
       if (o?.order !== undefined) liveOrders.add(o.order);
       if (!wantMasters) continue;
       if (!o?.xml) {
-        if (d.reserved) continue; // Tally has its own predefined masters.
+        // Tally has its own predefined masters; the Profit & Loss A/c still goes out when it
+        // carries an opening balance (the accumulated profit), or the books would not agree.
+        const plOpening = d.special === 'profit-loss' && Boolean(d.openingBalance);
+        if (d.reserved && !plOpening) continue;
         if (imported && d.special) continue;
         fresh.push(r);
         continue;

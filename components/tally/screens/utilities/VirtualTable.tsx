@@ -10,6 +10,7 @@
  */
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { PRIORITY, useKeys } from '../../core/keys';
+import { FLEX_COLUMN } from '../../ui/Report';
 
 export interface VColumn {
   key: string;
@@ -179,7 +180,7 @@ export function VirtualTable<T>({
 export function gridTemplate(columns: VColumn[]): string {
   return columns
     .map((c) =>
-      c.width === undefined ? 'minmax(0,1fr)' : typeof c.width === 'number' ? `${c.width}px` : c.width,
+      c.width === undefined ? FLEX_COLUMN : typeof c.width === 'number' ? `${c.width}px` : c.width,
     )
     .join(' ');
 }

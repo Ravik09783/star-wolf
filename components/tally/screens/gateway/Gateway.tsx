@@ -3,8 +3,11 @@
 /**
  * Gateway of Tally: left information panel (current period, current date, the
  * companies with their date of last entry) and the main menu box (§3.1).
+ * Beginners: the foot of the left panel explains the highlighted menu item (./hints), and a
+ * first-time visitor with no company is greeted once (learn/Welcome).
  */
-import { useCallback, useEffect, useMemo } from 'react';
+import './gateway.css';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { lastVoucherDate, prewarmBooks } from '@/lib/tally/engine/books';
 import { formatDateWithDay, formatPeriod } from '@/lib/tally/format';
@@ -15,11 +18,22 @@ import { loadSampleCompany } from '../company/loadSample';
 import { groupGatewayItems } from '../company-tools/GroupCompany';
 import { CurrentUserLine } from '../security/ui';
 import { voucherEntryParams } from '../vouchers/lastType';
+import { openWelcome } from '../learn/Welcome';
+import { setLearn, shouldWelcome } from '../learn/state';
+import { gatewayHint } from './hints';
 
 export function Gateway() {
   const app = useTally();
   const nav = useNav();
   const router = useRouter();
+  const [highlighted, setHighlighted] = useState(0);
+
+  // First visit, no company yet: a short welcome with the first steps (once per browser).
+  useEffect(() => {
+    if (!shouldWelcome(app.store.companies().length > 0)) return;
+    setLearn({ welcomed: true });
+    void openWelcome(app, nav);
+  }, [app, nav]);
 
   // The Gateway itself needs no Books (cold start stays quick with big books); build
   // them while the user reads it, so the first report opens at once.
@@ -109,6 +123,9 @@ export function Gateway() {
     .filter((c) => loaded.has(c.id))
     .sort((a, b) => Number(b.id === app.companyId) - Number(a.id === app.companyId));
   const online = app.mode === 'cloud';
+  const item = items[highlighted];
+  const itemLabel = item && 'action' in item ? item.label : undefined;
+  const hint = gatewayHint(itemLabel);
 
   return (
     <div className="t-gateway" data-testid="t-gateway">
@@ -165,9 +182,22 @@ export function Gateway() {
         {online && companies.length ? (
           <div className="t-gw-foot">* (c) Connected for online access</div>
         ) : null}
+        {/* What the highlighted menu item does, in one plain line (fixed height: no layout shift). */}
+        <div className="t-gw-hint" data-testid="t-gw-hint" aria-live="polite">
+          {hint ? (
+            <>
+              <b>{itemLabel}</b> — {hint}
+            </>
+          ) : null}
+        </div>
       </section>
       <section className="t-gw-menu">
-        <MenuPanel title="Gateway of Tally" items={items} testId="t-gateway-menu" />
+        <MenuPanel
+          title="Gateway of Tally"
+          items={items}
+          testId="t-gateway-menu"
+          onIndexChange={setHighlighted}
+        />
       </section>
     </div>
   );

@@ -133,6 +133,12 @@ describe('Feature Guide', () => {
     expect(more.filter((n) => /^(Create|Alter|Display) (Ledger|Stock Item|Employee)$/.test(n))).toEqual([]);
   });
 
+  it('explains every Go To screen in plain words (none left under "More screens")', () => {
+    // A new Go To entry needs a FEATURE_GROUPS item (help/features.ts) saying what it is for and how to use it.
+    const more = guideGroups(SCREENS, GOTO_ENTRIES).find((g) => g.title === MORE_SCREENS);
+    expect(more?.items.map((i) => i.feature.name) ?? []).toEqual([]);
+  });
+
   it('drops a feature whose screen or Go To entry does not exist', () => {
     const groups = guideGroups(SCREENS, GOTO_ENTRIES, [
       {

@@ -216,7 +216,8 @@ function ConfigureForm() {
       label={label}
       value={Boolean(c[key])}
       onChange={set(key)}
-      labelWidth={480}
+      // 480px at 1366; grows with the text (20px at 1920) so long options are not cut.
+      labelWidth="max(480px, 36em)"
       testId={`t-config-${key}`}
     />
   );

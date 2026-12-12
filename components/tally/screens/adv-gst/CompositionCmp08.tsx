@@ -200,7 +200,11 @@ function Cmp08Summary({ c, period }: { c: Cmp08; period: Period }) {
       if (!yes) return;
     }
     saveJson(cmp08Json(books, c), `CMP08_${books.data.gstin || 'GSTIN'}_${q.retPeriod}.json`);
-    app.notify(`CMP-08 for ${q.label} exported to JSON.`, 'success');
+    // (gst-law) CMP-08 has no offline tool: it is filed online; the file is a working copy.
+    app.notify(
+      `CMP-08 for ${q.label} exported to JSON (working copy: CMP-08 is filed online on the portal).`,
+      'success',
+    );
   };
   useCmpChrome({
     period,
