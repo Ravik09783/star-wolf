@@ -11,7 +11,7 @@ import { listSourceFiles } from '../../scripts/gen-file-index.mjs';
 function indexedFiles(): string[] {
   const out: string[] = [];
   let dir = '';
-  for (const line of readFileSync('docs/ai/FILE-INDEX.md', 'utf8').split('\n')) {
+  for (const line of readFileSync('docs/ai/FILE-INDEX.md', 'utf8').split(/\r?\n/)) {
     const h = /^## (.+)\/$/.exec(line);
     if (h) dir = h[1];
     const f = /^- `([^`]+)`/.exec(line);
