@@ -368,9 +368,17 @@ test('phone width: Day Book and Balance Sheet scroll sideways instead of squeezi
   const table = topScreen(page).locator('.t-rb-vt');
   const dims = await table.evaluate((el) => {
     const part = el.querySelector('.t-report-head > :nth-child(2)') as HTMLElement | null;
-    return { sw: el.scrollWidth, cw: el.clientWidth, part: part?.getBoundingClientRect().width ?? 0 };
+    // On a phone the table keeps its full width and the screen scrolls sideways (phone-layout.spec).
+    const screen = el.closest('[data-testid="t-screen"]') as HTMLElement;
+    return {
+      sw: screen.scrollWidth,
+      cw: screen.clientWidth,
+      table: el.getBoundingClientRect().width,
+      part: part?.getBoundingClientRect().width ?? 0,
+    };
   });
   expect(dims.part).toBeGreaterThan(100);
+  expect(dims.table).toBeGreaterThan(390);
   expect(dims.sw).toBeGreaterThan(dims.cw);
   await press(page, 'Esc');
   await press(page, 'b');

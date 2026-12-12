@@ -693,11 +693,13 @@ test('GSTR-1 and GSTR-3B are filled in and agree with the sales and purchase boo
   const a31 = await row3('3.1a');
   expect(num(a31[1])).toBeCloseTo(num(total[2]), 2);
   expect(num(a31[6])).toBeCloseTo(num(total[7]), 2);
+  // Supplier credit notes (purchase returns) are netted in 4(A)(5) from the Jan-2023 period (GSTN advisory
+  // 17-Feb-2023), so 4(A) = purchases − returns and nothing is left in 4(B)(2) for this one-year company.
   const itcA = await row3('4A');
-  expect(num(itcA[1])).toBeCloseTo(eng.purchase.debit, 2);
+  expect(num(itcA[1])).toBeCloseTo(eng.purchase.debit - eng.purchase.credit, 2);
   expect(num(itcA[6])).toBeGreaterThan(0);
   const itcB = await row3('4B');
-  expect(num(itcB[1])).toBeCloseTo(eng.purchase.credit, 2);
+  expect(num(itcB[1])).toBeCloseTo(0, 2);
   const itcC = await row3('4C');
   expect(num(itcC[6])).toBeCloseTo(num(itcA[6]) - num(itcB[6]), 2);
   const payable = await row3('p-pay');
