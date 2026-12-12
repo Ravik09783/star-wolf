@@ -484,12 +484,12 @@ test('e-Invoice: IRN details and INV-01 JSON export', async ({ page }) => {
   await typeText(page, 'xyz');
   await press(page, 'Ctrl+A');
   await expect(page.getByTestId('t-message')).toContainText('IRN must be');
-  // SPEC §6.3: the first Esc removes the typed IRN; the next one asks "Quit ?".
+  // SPEC §6.3: the first Esc removes the typed IRN; the form is then unchanged, so the next Esc
+  // leaves at once.
   await press(page, 'Esc');
   await expect(page.getByTestId('t-irn-irn')).toHaveValue('');
   await press(page, 'Esc');
-  await expect(confirmBox(page)).toContainText('Quit');
-  await press(page, 'y');
+  await expect(confirmBox(page)).toHaveCount(0);
   await expect(page.getByTestId('t-irn-form')).toHaveCount(0);
 
   // Mark the second document and export it.

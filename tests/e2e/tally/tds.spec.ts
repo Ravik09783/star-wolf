@@ -263,6 +263,9 @@ test('TDS: F11 + contractor ledger, purchase crossing ₹1,00,000 deducts ₹1,0
   await typeText(page, '0510308');
   await press(page, 'Enter');
   await typeText(page, '00077');
+  await press(page, 'Enter');
+  await focused(page, 't-stat-ch-challanDate');
+  await typeText(page, `28-${m}-${y}`); // no challan date → Form 26Q lists an exception
   await press(page, 'Ctrl+A');
   await expect(page.getByTestId('t-stat-form')).toBeHidden();
   await expect(page.locator('[data-testid^="t-vch-amount"]').first()).toHaveValue('1,080.00');

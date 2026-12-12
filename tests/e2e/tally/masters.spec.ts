@@ -155,9 +155,9 @@ test.describe('masters (keyboard)', () => {
     await press(page, 'Enter');
     await expect(message(page)).toContainText('Duplicate entry');
     await expect(vis(page, 't-group-name')).toBeFocused();
-    await press(page, 'Esc'); // dirty → Quit?
-    await expect(confirmBox(page)).toContainText(/Quit ?\?/);
-    await press(page, 'y');
+    await press(page, 'Esc'); // SPEC §6.3: Esc first removes the typed text
+    await expect(vis(page, 't-group-name')).toHaveValue('');
+    await expect(confirmBox(page)).toHaveCount(0);
     await toGateway(page);
 
     // Alter → Group → type with a space → Enter.
@@ -351,6 +351,7 @@ test.describe('masters (keyboard)', () => {
     await expect(vis(page, 't-ledger-closing')).toBeVisible();
     await press(page, 'Enter');
     await typeText(page, 'JEW');
+    await press(page, 'Enter'); // commit the field, so Esc goes on to Quit?
     await press(page, 'Esc');
     await expect(confirmBox(page)).toContainText(/Quit ?\?/);
     await press(page, 'n');
@@ -803,9 +804,8 @@ test.describe('masters (keyboard)', () => {
     await typeText(page, 'linen shirting 60s');
     await press(page, 'Enter');
     await expect(message(page)).toContainText('already exists');
-    await press(page, 'Esc');
-    await expect(confirmBox(page)).toContainText(/Quit ?\?/);
-    await press(page, 'y');
+    await press(page, 'Esc'); // SPEC §6.3: Esc first removes the typed text
+    await expect(confirmBox(page)).toHaveCount(0);
     await toGateway(page);
 
     // Alter: change the opening rate → value follows.
@@ -988,6 +988,7 @@ test.describe('masters (keyboard)', () => {
       await expectScreen(page, f.screen);
       await formReady(page);
       await f.type();
+      await press(page, 'Enter'); // a committed field: Esc asks (an uncommitted one is reverted first)
       await press(page, 'Esc');
       await expect(confirmBox(page), f.screen).toContainText(/Quit ?\?/);
       await press(page, 'n');

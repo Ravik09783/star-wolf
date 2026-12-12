@@ -294,6 +294,7 @@ test.describe('accounting masters', () => {
     // Dirty → Esc asks Quit?
     await press(page, 'End');
     await typeText(page, ' X');
+    await press(page, 'Enter'); // commit the field (an uncommitted one is reverted by Esc first)
     await press(page, 'Esc');
     await expect(confirmBox(page)).toContainText(/Quit ?\?/);
     await press(page, 'n');

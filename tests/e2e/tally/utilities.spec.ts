@@ -659,7 +659,25 @@ test('Top menus Alt+K/Y/Z/O/E/M/P and F1 open the right drop-downs and their ite
     (await dropdown.locator('[role="menuitem"] .t-menu-label').allTextContents()).map((t) => t.trim());
 
   const expected: [string, string, string[]][] = [
-    ['Alt+K', 'Company', ['Create', 'Alter', 'Select', 'Shut', 'Change Company', 'Features', 'Configure']],
+    [
+      'Alt+K',
+      'Company',
+      [
+        'Create',
+        'Alter',
+        'Create Group Company',
+        'Create from Masters',
+        'Select',
+        'Shut',
+        'Change Company',
+        'Users and Passwords',
+        'User Roles',
+        'Change User',
+        'TallyVault',
+        'Features',
+        'Configure',
+      ],
+    ],
     [
       'Alt+Y',
       'Data',
@@ -667,6 +685,7 @@ test('Top menus Alt+K/Y/Z/O/E/M/P and F1 open the right drop-downs and their ite
         'Backup',
         'Restore',
         'Repair',
+        'Split',
         'Synchronisation Status',
         'All Exceptions',
         'Open Tally File (XML)',

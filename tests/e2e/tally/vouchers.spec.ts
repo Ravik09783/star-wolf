@@ -483,6 +483,21 @@ test('Sales item invoices: CGST+SGST within the state, IGST outside it; stock an
   await expectTrialBalanced(page, companyId);
 });
 
+/**
+ * Accept the bill-wise screen. A party with pending bills defaults to Agst Ref, which needs a bill:
+ * Enter on Type of Ref, Enter picks the oldest pending bill. Then Ctrl+A.
+ */
+async function acceptBillwise(page: Page) {
+  await expect(page.getByTestId('t-billwise')).toBeVisible();
+  if ((await page.getByTestId('t-bill-type-0').inputValue()) === 'Agst Ref') {
+    await press(page, 'Enter');
+    await focused(page, 't-bill-name-0');
+    await press(page, 'Enter');
+  }
+  await press(page, 'Ctrl+A');
+  await expect(page.getByTestId('t-billwise')).toHaveCount(0);
+}
+
 /** Enter through the auto tax rows (ledger + amount each) and the End of List row. */
 async function pressThroughTaxRows(page: Page, rows: number) {
   for (let i = 0; i < rows; i++) {
@@ -566,8 +581,7 @@ test('Purchase item invoice with supplier invoice no. (IGST input), Debit Note a
   await expect(page.getByTestId('t-vch-amount-inv-0')).toHaveValue('45.00');
   await expect(page.getByTestId('t-vch-total')).toHaveText('1,890.00');
   await pressThroughTaxRows(page, 2);
-  await expect(page.getByTestId('t-billwise')).toBeVisible();
-  await press(page, 'Ctrl+A');
+  await acceptBillwise(page);
   await focused(page, 't-vch-narration');
   await typeText(page, 'Damaged rolls returned');
   await acceptWithEnter(page);
@@ -596,7 +610,7 @@ test('Purchase item invoice with supplier invoice no. (IGST input), Debit Note a
   await expect(page.getByTestId('t-vch-amount-inv-0')).toHaveValue('37.50');
   await expect(page.getByTestId('t-vch-total')).toHaveText('1,575.00');
   await pressThroughTaxRows(page, 2);
-  await press(page, 'Ctrl+A');
+  await acceptBillwise(page);
   await press(page, 'Ctrl+A');
   await expect(message(page)).toContainText(`Credit Note No. ${cnNo} saved`);
   const cn = await savedVoucher(page, companyId, 'Credit Note', cnNo);

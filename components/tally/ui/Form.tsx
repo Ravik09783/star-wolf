@@ -366,10 +366,11 @@ export function TextInput({
   });
   // SPEC §6.3: Esc in a field with typed text removes that input (the field goes back to what it
   // held when the cursor arrived — empty in a creation); the next Esc goes on to "Quit ?".
+  // Only the real key does this: a clicked ✕ / "Esc: Quit" button (synthetic, inInput false) quits.
   const [typedFrom, setTypedFrom] = useState<string | null>(null);
   useKeys(
     (k) => {
-      if (k.combo !== 'Esc' || typedFrom === null || value === typedFrom) return false;
+      if (k.combo !== 'Esc' || !k.inInput || typedFrom === null || value === typedFrom) return false;
       props.onChange(typedFrom);
       setTypedFrom(null);
       return true;
