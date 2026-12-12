@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Generates docs/ai/FILE-INDEX.md: one line per source file with its size, the first sentence of
  * its header comment and its exported names. AI agents grep this file to find code without
