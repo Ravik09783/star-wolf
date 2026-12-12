@@ -1659,3 +1659,35 @@ button.t-slot:disabled .t-slot-label {
     overflow: visible;
   }
 }
+
+/* Boot screen: known download progress and its buttons (shell/CloudSync.tsx). */
+.t-boot-bar.is-known span {
+  width: 0;
+  animation: none;
+  transition: width 0.3s ease;
+}
+.t-boot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.t-boot .t-boot-btn {
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 14px;
+  border: 1px solid #2a67b1;
+  border-radius: 3px;
+  background: #fff;
+  color: #2a67b1;
+  cursor: pointer;
+}
+.t-boot .t-boot-btn.is-main {
+  background: #2a67b1;
+  color: #fff;
+}
+.t-boot .t-boot-btn:focus-visible {
+  outline: 2px solid #f5c242;
+  outline-offset: 2px;
+}

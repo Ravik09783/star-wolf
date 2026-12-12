@@ -12,7 +12,13 @@
  *    delete is not held up; the page still moves on after a few seconds whatever happens.
  *  · Without JavaScript it simply continues to `home` (meta refresh + link).
  *  · Local-mode books (`tally-books:local…`) are the only copy of those books and are kept.
+ *  · The offline app goes too (best effort, never holds up leaving for more than a second):
+ *    every `tally-*` Cache Storage entry (cached pages hold the user's name and id), the
+ *    service worker registered for /admin/tally, and the "cloud books on this browser"
+ *    marker (kept only when Cancel keeps the books here, so the page can still warn).
  */
+import { TALLY_PATH } from './access';
+import { TALLY_CACHE_PREFIX, TALLY_CLOUD_USER_KEY } from './pwa';
 import { CHUNK_PREFIX, dbName } from './store/idb';
 
 /** `<`, the JS line separators U+2028 / U+2029 and U+FFFF (built without literal escapes). */
@@ -37,7 +43,31 @@ function escapeAttr(s: string): string {
 export function forgetBooksScript(userId: string, home: string): string {
   return `(function () {
   var name = ${scriptJson(dbName(userId))}, home = ${scriptJson(home)}, chunk = ${scriptJson(CHUNK_PREFIX)}, done = false;
-  function go() { if (done) return; done = true; location.replace(home); }
+  var cachePrefix = ${scriptJson(TALLY_CACHE_PREFIX)}, scopePart = ${scriptJson(TALLY_PATH)}, marker = ${scriptJson(TALLY_CLOUD_USER_KEY)};
+  var kept = false, left = false, cleaning = forgetOfflineApp();
+  function leave() { if (left) return; left = true; location.replace(home); }
+  function go() {
+    if (done) return; done = true;
+    if (!kept) try { localStorage.removeItem(marker); } catch (e) {}
+    if (!cleaning) return leave();
+    cleaning.then(leave, leave);
+    setTimeout(leave, 1000);
+  }
+  function forgetOfflineApp() {
+    var jobs = [];
+    try {
+      if (window.caches) jobs.push(caches.keys().then(function (keys) {
+        return Promise.all(keys.filter(function (k) { return k.indexOf(cachePrefix) === 0; }).map(function (k) { return caches.delete(k); }));
+      }));
+    } catch (e) {}
+    try {
+      var sw = navigator.serviceWorker;
+      if (sw && sw.getRegistrations) jobs.push(sw.getRegistrations().then(function (regs) {
+        return Promise.all(regs.filter(function (r) { return r.scope.indexOf(scopePart) !== -1; }).map(function (r) { return r.unregister(); }));
+      }));
+    } catch (e) {}
+    return jobs.length ? Promise.all(jobs) : null;
+  }
   function remove() {
     var del = indexedDB.deleteDatabase(name);
     del.onsuccess = del.onerror = go;
@@ -74,7 +104,7 @@ export function forgetBooksScript(userId: string, home: string): string {
         var db = open.result;
         unsavedCount(db, function (n) {
           db.close();
-          if (n > 0 && !confirm(n + ' change(s) in Accounts are not saved to the cloud yet.\\n\\nOK: delete them from this computer and sign out.\\nCancel: keep them here (sign in again and press Save to upload them).')) return go();
+          if (n > 0 && !confirm(n + ' change(s) in Accounts are not saved to the cloud yet.\\n\\nOK: delete them from this computer and sign out.\\nCancel: keep them here (sign in again and they are uploaded automatically).')) { kept = true; return go(); }
           remove();
         });
       };

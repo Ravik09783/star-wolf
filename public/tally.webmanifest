@@ -1,0 +1,16 @@
+{
+  "id": "/admin/tally",
+  "name": "Accounts",
+  "short_name": "Accounts",
+  "description": "Accounts books. After one online visit they also open without a network.",
+  "start_url": "/admin/tally",
+  "scope": "/admin/tally",
+  "display": "standalone",
+  "lang": "en",
+  "theme_color": "#2a67b1",
+  "background_color": "#2a67b1",
+  "icons": [
+    { "src": "/brand/star-wolf-emblem.png", "sizes": "320x182", "type": "image/png", "purpose": "any" },
+    { "src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

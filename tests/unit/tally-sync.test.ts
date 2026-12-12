@@ -17,6 +17,7 @@ import { newId } from '@/lib/tally/ids';
 import { createLargeDataset, createSampleCompany, SAMPLE_COMPANY_NAME } from '@/lib/tally/sample';
 import { memoryDb } from '@/lib/tally/store/idb';
 import { TallyStore } from '@/lib/tally/store/store';
+import { AutoSync, type AutoSyncOptions } from '@/lib/tally/store/autosync';
 import { SyncEngine, type PushResult, type PushRow, type TallyRemote } from '@/lib/tally/store/sync';
 import { KINDS, type Ledger, type RemoteRow, type TallyRecord, type Voucher } from '@/lib/tally/types';
 import { asRole, createLocalDb, createTestUser } from '@/scripts/lib/local-db';
@@ -208,6 +209,15 @@ function pgRemote(userId: string, label = 'device'): PgRemote {
       );
       remote.pulls.push({ since, got: rows.length });
       return rows.map((r) => ({ ...r, seq: Number(r.seq) }) as RemoteRow);
+    },
+    // What PostgREST runs for supabaseRemote().count(): count(*) under the user's RLS.
+    async count(since) {
+      const [row] = await exclusive(() =>
+        asRole(db, 'authenticated', userId, (q) =>
+          q<{ n: number }>(`select count(*)::int as n from public.tally_records t where t.seq > $1`, [since]),
+        ),
+      );
+      return row!.n;
     },
     async push(rows: PushRow[]) {
       const [res] = await exclusive(() =>
@@ -1044,5 +1054,179 @@ describe('cloud sync: deletes, restore, repair, two devices at once, broken conn
     ]);
     expect(res.rejected).toEqual([{ id: big.id, reason: 'too large' }]);
     expect(res.applied.map((x) => x.id)).toEqual([other]);
+  });
+});
+
+/* ----------------------------------- auto-save against the real tally_push -- */
+
+describe('auto-save (AutoSync) against the real tally_records / tally_push', () => {
+  const FY = '2026-04-01';
+  const FAST: AutoSyncOptions = { debounceMs: 20, maxWaitMs: 200, retryMs: [20, 40, 80] };
+  const autos: AutoSync[] = [];
+  afterEach(() => {
+    for (const a of autos.splice(0)) a.stop();
+  });
+
+  function auto(d: { store: TallyStore; sync: SyncEngine }, opts: AutoSyncOptions = {}) {
+    const a = new AutoSync(d.sync, d.store, { ...FAST, ...opts });
+    autos.push(a);
+    return a;
+  }
+
+  async function until(cond: () => boolean | Promise<boolean>, ms = 20_000): Promise<void> {
+    const end = Date.now() + ms;
+    while (!(await cond())) {
+      if (Date.now() > end) throw new Error('timed out');
+      await new Promise((r) => setTimeout(r, 10));
+    }
+  }
+
+  /** Every row on the server, as the device must hold it (tombstones included). */
+  async function expectSameAsServer(store: TallyStore): Promise<void> {
+    await db.exec('reset role');
+    const { rows } = await db.query<{
+      id: string;
+      kind: string;
+      company_id: string;
+      data: Record<string, unknown>;
+      deleted: boolean;
+      seq: string;
+    }>(`select id::text, kind, company_id::text, data, deleted, seq::text from public.tally_records`);
+    expect(store.size()).toBe(rows.length);
+    expect(store.dirtyCount()).toBe(0);
+    for (const r of rows) {
+      const mine = store.getRow(r.id);
+      expect(mine, `${r.kind} ${r.id}`).toBeDefined();
+      expect(mine!.seq, `${r.kind} ${r.id}`).toBe(Number(r.seq));
+      expect(mine!.deleted, `${r.kind} ${r.id}`).toBe(r.deleted);
+      if (!r.deleted) expect(mine!.data, `${r.kind} ${r.id}`).toEqual(r.data);
+    }
+  }
+
+  it('download progress: count() under RLS matches every row; without the accounts permission it is 0 and Save is refused', async () => {
+    const A = await device('A');
+    A.store.putMany(createSampleCompany({ fyStart: FY }));
+    await A.sync.save();
+    const rows = await serverCount();
+    const B = await device('B', accountantId);
+    const totals: (number | null)[] = [];
+    B.sync.subscribe(() => totals.push(B.sync.status.total));
+    await B.sync.pull();
+    expect(totals).toContain(rows);
+    expect(B.store.complete).toBe(true);
+    await expectSameAsServer(B.store);
+
+    const customer = await createTestUser(db, { email: `cust-${newId()}@example.com`, role: 'customer' });
+    const C = await device('C', customer);
+    expect(await C.remote.count!(0)).toBe(0);
+    expect(await C.sync.pull()).toBe(0);
+    C.store.putMany(createSampleCompany({ fyStart: FY, name: 'Not allowed Ltd.' }));
+    await expect(C.sync.save()).rejects.toThrow();
+    expect(await serverCount()).toBe(rows);
+  });
+
+  it('two computers auto-saving at the same time end up with exactly the cloud copy, record for record', async () => {
+    const A = await device('A');
+    const records = createSampleCompany({ fyStart: FY });
+    const companyId = records[0]!.id;
+    A.store.putMany(records);
+    await A.sync.save();
+    const B = await device('B', accountantId);
+    await B.sync.pull();
+    const autoA = auto(A);
+    const autoB = auto(B);
+    autoA.start();
+    autoB.start();
+
+    // A adds ledgers while B renames others and deletes vouchers, in bursts.
+    const bLedgers = B.store.list(companyId, 'ledger').slice(0, 10);
+    const bVouchers = B.store.list(companyId, 'voucher').slice(0, 5);
+    for (let i = 0; i < 30; i++) {
+      newLedger(A.store, companyId, `Auto A ${i}`);
+      if (i < bLedgers.length) rename(B.store, bLedgers[i]!, `${bLedgers[i]!.data.name} (B)`);
+      if (i < bVouchers.length) B.store.remove(bVouchers[i]!.id);
+      if (i % 7 === 0) await new Promise((r) => setTimeout(r, 25));
+    }
+    await until(() => A.store.dirtyCount() === 0 && B.store.dirtyCount() === 0);
+    expect(A.sync.status.conflicts).toEqual([]);
+    expect(B.sync.status.conflicts).toEqual([]);
+    // One more round so each has the other's last upload.
+    autoA.poke();
+    autoB.poke();
+    await until(async () => {
+      const n = await serverCount();
+      return A.store.size() === n && B.store.size() === n && A.store.lastSeq === B.store.lastSeq;
+    });
+    await expectSameAsServer(A.store);
+    await expectSameAsServer(B.store);
+    const tbA = trialBalance(getBooks(A.store, companyId), FY, fyEnd(FY));
+    const tbB = trialBalance(getBooks(B.store, companyId), FY, fyEnd(FY));
+    expect(tbB.totalDebit).toBe(tbA.totalDebit);
+    expect(tbB.totalCredit).toBe(tbA.totalCredit);
+  });
+
+  it('the same record changed on both: auto-save reports one conflict and never overwrites; "keep mine" then wins everywhere', async () => {
+    const A = await device('A');
+    const records = createSampleCompany({ fyStart: FY });
+    const companyId = records[0]!.id;
+    A.store.putMany(records);
+    await A.sync.save();
+    const B = await device('B', accountantId);
+    await B.sync.pull();
+    rename(A.store, ledgersOf(A.store, companyId, 'Salaries'), 'Salaries (A)');
+    await A.sync.save();
+
+    const autoB = auto(B);
+    autoB.start();
+    rename(B.store, ledgersOf(B.store, companyId, 'Salaries'), 'Salaries (B)');
+    await until(() => B.sync.status.conflicts.length === 1);
+    const id = B.sync.status.conflicts[0]!.id;
+    expect((await serverRow(id))!.data.name).toBe('Salaries (A)');
+    // Other work still goes up meanwhile.
+    const cash = ledgersOf(B.store, companyId, 'Cash');
+    B.store.put({ ...cash, id: newId(), data: { ...cash.data, name: 'Packing Material' } as Ledger });
+    await until(async () => (await serverCount(`data->>'name' = 'Packing Material'`)) === 1);
+    expect((await serverRow(id))!.data.name).toBe('Salaries (A)');
+
+    B.sync.resolve(B.sync.status.conflicts[0]!, 'mine');
+    await until(() => B.store.dirtyCount() === 0);
+    expect((await serverRow(id))!.data.name).toBe('Salaries (B)');
+    await A.sync.pull();
+    expect(A.store.get<'ledger'>(id)?.data.name).toBe('Salaries (B)');
+    await expectSameAsServer(B.store);
+  });
+
+  it('edits made offline survive closing the browser and go up by themselves on the next visit', async () => {
+    const disk = memoryDb();
+    const first = new TallyStore();
+    await first.open(`laptop-${newId()}`, { db: disk });
+    stores.push(first);
+    const sync1 = new SyncEngine(first, pgRemote(adminId));
+    const records = createSampleCompany({ fyStart: FY });
+    const companyId = records[0]!.id;
+    first.putMany(records);
+    await sync1.save();
+
+    let online = false;
+    const offline = auto({ store: first, sync: sync1 }, { isOnline: () => online });
+    offline.start();
+    for (let i = 0; i < 12; i++) newLedger(first, companyId, `Written offline ${i}`);
+    await new Promise((r) => setTimeout(r, 120));
+    expect(await serverCount(`data->>'name' like 'Written offline%'`)).toBe(0);
+    await first.flushed();
+    offline.stop();
+    first.close();
+
+    // Days later, online: the app opens the same disk and auto-sync starts.
+    online = true;
+    const next = new TallyStore();
+    await next.open(first.userKey, { db: disk });
+    stores.push(next);
+    expect(next.dirtyCount()).toBeGreaterThanOrEqual(12);
+    const sync2 = new SyncEngine(next, pgRemote(adminId));
+    auto({ store: next, sync: sync2 }).start({ catchUp: true });
+    await until(() => next.dirtyCount() === 0);
+    expect(await serverCount(`data->>'name' like 'Written offline%'`)).toBe(12);
+    await expectSameAsServer(next);
   });
 });

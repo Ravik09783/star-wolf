@@ -835,35 +835,49 @@ function StatusLine({ top }: { top: ScreenEntry }) {
   const dirty = app.store.dirtyCount();
   const busy = status.phase === 'pushing' || status.phase === 'pulling';
 
+  // Last contact with the cloud: rows arrived (store) or a check found nothing new (status).
+  const checked = status.checkedAt ? new Date(status.checkedAt).toISOString() : null;
+  const lastSync =
+    checked && (!app.store.lastSyncAt || checked > app.store.lastSyncAt) ? checked : app.store.lastSyncAt;
+  const cloud = app.mode === 'cloud';
+
   let syncTone = 'is-ok';
   let syncText: string;
   if (!online) {
     syncTone = 'is-offline';
-    syncText = 'Offline';
+    syncText = cloud && dirty ? `Offline · ${dirty} to save` : 'Offline';
   } else if (app.mode === 'local') {
     syncTone = 'is-local';
     syncText = 'Local mode';
   } else if (status.phase === 'pulling') {
     syncTone = 'is-busy';
-    syncText = `Downloading… ${status.downloaded}`;
+    syncText =
+      status.total !== null && status.total > 0
+        ? `Downloading… ${Math.min(status.downloaded, status.total)} / ${status.total}`
+        : `Downloading… ${status.downloaded}`;
   } else if (status.phase === 'pushing') {
     syncTone = 'is-busy';
     syncText = `Saving… ${status.uploaded}`;
   } else if (status.phase === 'error') {
     syncTone = 'is-error';
-    syncText = 'Sync error';
-  } else if (app.store.lastSyncAt) {
-    syncText = `Synced ${syncAge(app.store.lastSyncAt, now)}`;
+    syncText = status.retryAt ? 'Sync error · retrying' : 'Sync error';
+  } else if (dirty && status.auto) {
+    syncTone = 'is-busy';
+    syncText = `Saving soon · ${dirty}`;
+  } else if (lastSync) {
+    syncText = `Synced ${syncAge(lastSync, now)}`;
   } else {
     syncText = 'Not synced yet';
   }
-  const syncTitle =
-    app.mode === 'local'
-      ? 'Local mode: the books are kept in this browser only.'
+  const unsaved = cloud && dirty ? ` ${dirty} change(s) are on this computer only so far.` : '';
+  const syncTitle = !cloud
+    ? 'Local mode: the books are kept in this browser only.'
+    : !online
+      ? `Offline: you can keep working. Changes are kept on this computer and saved to the cloud automatically when it is back online.${unsaved}`
       : status.phase === 'error'
-        ? `Sync error: ${status.error ?? ''}`
-        : app.store.lastSyncAt
-          ? `Last synced ${new Date(app.store.lastSyncAt).toLocaleString()}`
+        ? `Sync error: ${status.error ?? ''}${status.retryAt ? ` · trying again at ${new Date(status.retryAt).toLocaleTimeString()}` : ''}.${unsaved}`
+        : lastSync
+          ? `Last synced ${new Date(lastSync).toLocaleString()}. Changes are saved to the cloud automatically.${unsaved}`
           : 'Not synced yet';
 
   const cells: ReactNode[] = [];

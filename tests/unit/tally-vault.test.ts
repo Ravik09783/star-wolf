@@ -27,6 +27,7 @@ import {
 } from '@/lib/tally/security/crypto';
 import { memoryDb, type LocalDb } from '@/lib/tally/store/idb';
 import { TallyStore } from '@/lib/tally/store/store';
+import { AutoSync } from '@/lib/tally/store/autosync';
 import { SyncEngine, type PushResult, type PushRow, type TallyRemote } from '@/lib/tally/store/sync';
 import type { Ledger, LocalRow, RemoteRow, TallyRecord } from '@/lib/tally/types';
 import { asRole, createLocalDb, createTestUser } from '@/scripts/lib/local-db';
@@ -457,5 +458,44 @@ describe('TallyVault in the cloud copy (SyncEngine ↔ PGlite tally_records)', (
     const company = rows.find((r) => r.kind === 'company') as
       { data: TallyRecord<'company'>['data'] } | undefined;
     expect(company?.data.name).toBe('Unvaulted Knits');
+  });
+});
+
+describe('TallyVault with auto-save', () => {
+  it('auto-save uploads a vault company only as {v, iv, ct}; the other computer reads the change after unlocking', async () => {
+    const A = await device();
+    const records = createSampleCompany({ fyStart: FY, name: 'Auto Vault Apparels' });
+    const id = records[0]!.id;
+    A.store.putMany(records);
+    await A.store.vault.setPassword(id, 'auto-pass');
+    A.store.resealCompany(id, true);
+    await A.sync.save();
+    const B = await device();
+    await B.sync.pull();
+    B.store.adoptRows((await B.store.vault.unlock(id, 'auto-pass'))!);
+
+    const fast = { debounceMs: 20, maxWaitMs: 200, retryMs: [20, 40] };
+    const autoA = new AutoSync(A.sync, A.store, fast);
+    const autoB = new AutoSync(B.sync, B.store, fast);
+    autoA.start();
+    autoB.start();
+    try {
+      const cash = A.store.list(id, 'ledger').find((l) => l.data.name === 'Cash')!;
+      A.store.put({ ...cash, data: { ...cash.data, name: 'Cash Counter' } as Ledger });
+      const end = Date.now() + 10_000;
+      while (A.store.dirtyCount() > 0 && Date.now() < end) await new Promise((r) => setTimeout(r, 10));
+      expect(A.store.dirtyCount()).toBe(0);
+      const row = (await serverRows(id)).find((r) => r.id === cash.id)!;
+      expect(isEnvelope(row.data)).toBe(true);
+      expect(JSON.stringify(await serverRows(id))).not.toMatch(/Cash Counter|Auto Vault Apparels/);
+      autoB.poke();
+      while (B.store.get<'ledger'>(cash.id)?.data.name !== 'Cash Counter' && Date.now() < end) {
+        await new Promise((r) => setTimeout(r, 10));
+      }
+      expect(B.store.get<'ledger'>(cash.id)?.data.name).toBe('Cash Counter');
+    } finally {
+      autoA.stop();
+      autoB.stop();
+    }
   });
 });

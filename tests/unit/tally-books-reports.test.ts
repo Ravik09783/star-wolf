@@ -493,7 +493,8 @@ describe('books reports — helpers', () => {
     ]) {
       expect(leaves).toContain(id);
     }
-    expect(leaves.every((s) => s.startsWith('report.'))).toBe(true);
+    // Report screens, plus the GST filing screens the Statutory menu links to.
+    expect(leaves.filter((s) => !/^(report|gst)\./.test(s))).toEqual([]);
   });
 });
 

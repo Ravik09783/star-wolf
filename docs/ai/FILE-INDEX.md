@@ -5,7 +5,7 @@ One line per source file: name, line count (L), header-comment summary, exported
 files you need (with offset/limit for files over ~400 lines).
 
 Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.mjs`.
-1020 files. Skipped: public/, tests/fixtures/, generated types/database.ts.
+1030 files. Skipped: public/, tests/fixtures/, generated types/database.ts.
 
 ## .claude/hooks/
 
@@ -375,9 +375,9 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 
 ## app/[locale]/(tally)/admin/tally/
 
-- `ForgetCloudCopy.tsx` 22L — Rendered when a signed-in user does NOT get cloud mode (the Accounts permission was removed): delete this browser's cached copy of the cl… — exports: ForgetCloudCopy
+- `ForgetCloudCopy.tsx` 44L — Rendered when a signed-in user does NOT get cloud mode (the Accounts permission was removed): delete this browser's cached copy of the cl… — exports: ForgetCloudCopy
 - `layout.tsx` 11L — Full-screen Tally window: no site header/footer and no admin sidebar. — exports: TallyLayout
-- `page.tsx` 56L — /admin/tally — Tally-style accounts books (full-screen, keyboard-first). — exports: metadata, dynamic, TallyPage
+- `page.tsx` 64L — The Tally top bar colour (--t-hdr-bg in components/tally/styles/base.css). — exports: metadata, viewport, dynamic, TallyPage
 
 ## app/[locale]/dev/motion/
 
@@ -932,15 +932,19 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 
 ## components/tally/
 
-- `TallyApp.tsx` 190L — Root of /admin/tally. — exports: TallyApp
+- `TallyApp.tsx` 252L — Root of /admin/tally. — exports: TallyApp
 - `menus.tsx` 268L — Top menu bar: K: Company, Y: Data, Z: Exchange, G: Go To, O: Import, E: Export, M: Share, P: Print, F1: Help. — exports: TOP_MENUS
 
 ## components/tally/core/
 
-- `app.tsx` 694L — App-wide context for the Tally UI: the store, sync engine, selected company, current date / period, dialogs and the screen stack (navigat… — exports: useTally, useStoreVersion, useBooks, useMaybeBooks, useList, useNav, ScreenInstanceContext, useScreen, +15
+- `app.tsx` 695L — App-wide context for the Tally UI: the store, sync engine, selected company, current date / period, dialogs and the screen stack (navigat… — exports: useTally, useStoreVersion, useBooks, useMaybeBooks, useList, useNav, ScreenInstanceContext, useScreen, +16
 - `export.tsx` 103L — CONTRACT: report screens register the table they show, so the utilities area can export it (Ctrl+E / Alt+E → Current), print it (Ctrl+P /… — exports: useReportExport, getExportFor, useVoucherExport, getVoucherFor
 - `keys.tsx` 236L — Keyboard core for the Tally UI. — exports: PRIORITY, comboOf, keyDispatcher, ScreenActiveContext, useKeys, KeyLayer
 - `screens.ts` 75L — Screen registry types.
+
+## components/tally/pwa/
+
+- `TallyPwa.tsx` 115L — Offline app for /admin/tally: registers the service worker (public/tally-sw.js) so the page itself opens without a network once it has be… — exports: TallyPwa
 
 ## components/tally/screens/adv-accounts/
 
@@ -1201,7 +1205,8 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 
 ## components/tally/shell/
 
-- `Shell.tsx` 998L — The TallyPrime-style window (4.x–6.x chrome): ┌ header ─ brand ─ MANAGE: K:Company Y:Data Z:Exchange ─ [G:Go To] ─ O E M P F1 ─ ❐ ✕ ┐ ├ t… — exports: DEFAULT_BUTTONS, Shell, KeyCaption, layoutButtons
+- `CloudSync.tsx` 232L — Cloud-mode pieces around the books (see components/tally/TallyApp.tsx): BootScreen before the books show: "Downloading… X of Y", offline… — exports: CLOUD_USER_KEY, rememberCloudUser, BootScreen, AutoSave, SignedOutNotice
+- `Shell.tsx` 1012L — The TallyPrime-style window (4.x–6.x chrome): ┌ header ─ brand ─ MANAGE: K:Company Y:Data Z:Exchange ─ [G:Go To] ─ O E M P F1 ─ ❐ ✕ ┐ ├ t… — exports: DEFAULT_BUTTONS, Shell, KeyCaption, layoutButtons
 
 ## components/tally/ui/
 
@@ -1584,8 +1589,9 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `format.ts` 376L — Tally-style formatting and parsing: dates ("1-Apr-26"), Indian digit grouping ("1,00,000.00"), Dr/Cr balances, and lenient input parsing… — exports: MONTHS, MONTHS_LONG, WEEKDAYS, round2, roundTo, formatAmount, formatDrCr, formatQty, +23
 - `gstin.ts` 121L — Offline GSTIN / UIN validation (Alt+L "Validate GSTIN" in ledger and party masters). — exports: gstinCheckChar, PAN_HOLDER, validateGstin
 - `ids.ts` 12L — Random v4 UUID (records are created offline, so ids are generated on the client). — exports: newId
+- `pwa.ts` 38L — Offline app (PWA) of /admin/tally: names shared by the page side (components/tally/pwa/TallyPwa.tsx), sign-out (lib/tally/signout.ts) and… — exports: TALLY_SW_URL, TALLY_CACHE_PREFIX, TALLY_CLOUD_USER_KEY, tallyScope, forgetTallyCaches
 - `sample.ts` 1648L — Sample books: a realistic Indian garment manufacturer (Maharashtra, GSTIN 27…) with a full year of entries — for demos ("Load Sample Comp… — exports: SAMPLE_COMPANY_NAME, SAMPLE_VOUCHER_COUNT, createSampleCompany, createLargeDataset, MULTI_YEAR_SAMPLE_NAME, MULTI_YEAR_VOUCHERS_PER_YEAR, createMultiYearSample
-- `signout.ts` 103L — Sign-out clean-up for the accounts books (/admin/tally). — exports: forgetBooksScript, forgetBooksHtml, forgetBooksResponse
+- `signout.ts` 133L — Sign-out clean-up for the accounts books (/admin/tally). — exports: forgetBooksScript, forgetBooksHtml, forgetBooksResponse
 - `types.ts` 1422L — Accounts books (/admin/tally) — data model. — exports: KINDS
 
 ## lib/tally/engine/
@@ -1626,11 +1632,12 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 
 ## lib/tally/store/
 
+- `autosync.ts` 208L — Auto-save and background sync (cloud mode). — exports: RETRY_MS, AutoSync
 - `edit-log.ts` 521L — Edit Log — the audit trail of a company's books (TallyPrime "Enable Edit Log"; for companies under the Companies Act, 2013 it is the audi… — exports: EDIT_LOG_SKIP, EDIT_LOG_IGNORED_FIELDS, setEditLogUser, editLogUser, editLogEnabled, editLogLocked, withEditLogImport, importNote, +9
 - `idb.ts` 282L — Minimal promise wrapper around IndexedDB (no dependency). — exports: CHUNK_PREFIX, dbName, openLocalDb, memoryDb
-- `remote-supabase.ts` 37L — Supabase implementation of TallyRemote (browser, signed-in user's session; RLS applies). — exports: supabaseRemote
-- `store.ts` 611L — TallyStore — the in-memory + IndexedDB copy of the books. — exports: TallyStore, sameJson, makeRecord, tallyStore
-- `sync.ts` 379L — Cloud sync for the books. — exports: MAX_ROW_BYTES, MAX_PUSH_CHARS, pushChunks, defaultSaveLock, SyncEngine
+- `remote-supabase.ts` 46L — Supabase implementation of TallyRemote (browser, signed-in user's session; RLS applies). — exports: supabaseRemote
+- `store.ts` 634L — TallyStore — the in-memory + IndexedDB copy of the books. — exports: TallyStore, sameJson, makeRecord, tallyStore
+- `sync.ts` 441L — Cloud sync for the books. — exports: MAX_ROW_BYTES, RejectedRowsError, MAX_PUSH_CHARS, pushChunks, defaultSaveLock, SyncEngine
 
 ## lib/tally/tallyxml/
 
@@ -1724,6 +1731,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `adv-gst.spec.ts` 583L — Advanced GST screens end-to-end on the sample company (keyboard first): GSTR-2B import (Alt+O, portal JSON) → reconciliation → mismatch d…
 - `adv-inventory.spec.ts` 523L — Advanced inventory (adv-inventory): Stock Query, batches, price levels / price lists, Bill of Materials — driven from the keyboard like T…
 - `chrome.spec.ts` 165L — Window chrome (header, title strip, right button bar, bottom bar, Go To, "Accept ?" box, list popups) — TallyPrime 4.x–6.x look and keys.
+- `cloud-sync.spec.ts` 494L — Cloud sync between computers (/admin/tally, cloud mode), end to end.
 - `company-tools.spec.ts` 287L — Company tools (components/tally/screens/company-tools) driven from the keyboard: · Group Company: Alt+K → Create → Alt+R, members from th…
 - `company.spec.ts` 387L — Company screens: create / alter / select / shut / delete from the keyboard, persistence in IndexedDB, live updates between tabs, the samp…
 - `edit-log.spec.ts` 238L — Edit Log (screens/edit-log + lib/tally/store/edit-log.ts), driven from the keyboard on the harness: F11 "Enable Edit Log" → alter a vouch…
@@ -1738,10 +1746,11 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `payroll-statutory.spec.ts` 494L — Payroll statutory end to end (keyboard first): · F11 "Enable Payroll Statutory" → "Set/alter payroll statutory details" → the Payroll Sta…
 - `payroll.spec.ts` 513L — Payroll end to end (keyboard first, like a TallyPrime user): · F11 "Maintain Payroll" activates the Attendance / Payroll voucher types an…
 - `persistence.spec.ts` 504L — Offline-first persistence of the books (/admin/tally, local mode): · company, ledgers and vouchers entered from the keyboard live in Inde…
+- `pwa.spec.ts` 157L — Offline app (PWA): after one online visit /admin/tally opens with no network at all.
 - `reports-financial.spec.ts` 152L — Financial reports end-to-end: Balance Sheet, P&L, Trial Balance, drill-downs to Group Summary → Ledger Vouchers → voucher, Esc back keepi…
 - `reports.spec.ts` 826L — Reports end-to-end on the sample company, checked against the engine (window.__tally.engine) computed in the page: Balance Sheet / Trial…
 - `security-control.spec.ts` 199L — Security Control and TallyVault (components/tally/screens/security), from the keyboard: · Alt+K → Users and Passwords turns Security Cont…
-- `security.spec.ts` 129L — Sign-out wipes this browser's copy of the cloud books (review-security).
+- `security.spec.ts` 159L — Sign-out wipes this browser's copy of the cloud books (review-security).
 - `shortcuts.spec.ts` 1130L — Keyboard audit: every TallyPrime shortcut of UI SPEC §4 (and the §6 behaviours) on the screen where it applies — Gateway hot keys, top me…
 - `smoke.spec.ts` 396L — Smoke pass over the whole app, the way the owner would try it by hand: 1.
 - `support.ts` 266L — Shared helpers for the /admin/tally end-to-end tests (tests/e2e/tally/*.spec.ts). — exports: TALLY_URL, openTally, waitReady, seedSample, selectCompany, createCompanyViaUI, press, pressAll, +12
@@ -1756,9 +1765,11 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 
 ## tests/e2e/tally/harness/
 
-- `entry.tsx` 26L — Fast test harness for /admin/tally: the same TallyApp + CSS as app/[locale]/(tally)/admin/tally/{layout,page}.tsx, bundled by esbuild ins…
+- `entry.tsx` 41L — Fast test harness for /admin/tally: the same TallyApp + CSS as app/[locale]/(tally)/admin/tally/{layout,page}.tsx, bundled by esbuild ins…
+- `fake-cloud.mjs` 97L — A fake cloud for the e2e harness: the same rules as `tally_push` / `tally_records` (one global seq, base_seq conflict check, tombstones),… — exports: handleCloud
+- `fake-remote.ts` 28L — Browser side of the harness's fake cloud (harness/fake-cloud.mjs): a TallyRemote that talks to serve.mjs over fetch, so two browser conte… — exports: fakeRemote
 - `next-navigation-stub.ts` 25L — `next/navigation` for the esbuild harness (no Next router). — exports: useRouter, usePathname, useSearchParams, redirect, notFound
-- `serve.mjs` 139L — Fast e2e harness for /admin/tally (no `next dev` compile waits).
+- `serve.mjs` 158L — Fast e2e harness for /admin/tally (no `next dev` compile waits).
 - `tsc-serial.mjs` 63L — `tsc --noEmit` for the whole project, but never two at once on this machine (each run takes ~1–1.5 GB): waits for a lock held by another…
 
 ## tests/rls/
@@ -1802,8 +1813,9 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `tally-adv-accounts.test.ts` 641L — adv-accounts: interest, cost centres, budget variance, bills pending and ageing.
 - `tally-adv-gst.test.ts` 1237L — Advanced GST (lib/tally/engine/gst-returns.ts): GSTR-2A/2B import + reconciliation, GSTR-9, e-Way Bill, e-Invoice and GST Rate Setup — ev…
 - `tally-adv-inventory.test.ts` 574L — Advanced inventory (adv-inventory): batches, stock ageing (FIFO), price levels / price lists, Bill of Materials consumption and Stock Que…
+- `tally-autosync.test.ts` 323L — Accounts books (/admin/tally) — auto-save and background sync (lib/tally/store/autosync.ts).
 - `tally-bills.test.ts` 225L
-- `tally-books-reports.test.ts` 535L
+- `tally-books-reports.test.ts` 536L
 - `tally-classnames.test.ts` 109L — Guard against glued class names in the Tally UI. — exports: A, B
 - `tally-company-tools.test.ts` 516L — Company tools (lib/tally/engine/consolidate.ts): Group Company consolidation, Split Company Data carry-forward, Create Company from exist…
 - `tally-edit-log.test.ts` 427L — Edit Log (lib/tally/store/edit-log.ts): the audit trail kept by the store write hook.
@@ -1823,15 +1835,16 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `tally-payroll.test.ts` 528L
 - `tally-perf.test.ts` 226L — Big-books performance: the engine must stay fast with 20,000 vouchers, and the incremental Books rebuild (only the vouchers that changed…
 - `tally-proxy.test.ts` 79L — proxy.ts and the public /admin/tally page (review-security): the page stays open without signing in (TALLY_PUBLIC), but a signed-in visit…
+- `tally-remote-supabase.test.ts` 126L — The browser's cloud remote (lib/tally/store/remote-supabase.ts) with the real supabase-js client and only the network faked: the exact Po…
 - `tally-security-control.test.ts` 289L — Security Control (lib/tally/security/permissions.ts + guard.ts): · the permission matrix of the predefined Owner and Data Entry user role…
-- `tally-security.test.ts` 319L — Regressions for the review-security findings on /admin/tally: · CSV / Excel exports neutralise spreadsheet formulas (=, +, -, @, tab, CR)…
+- `tally-security.test.ts` 363L — Regressions for the review-security findings on /admin/tally: · CSV / Excel exports neutralise spreadsheet formulas (=, +, -, @, tab, CR)…
 - `tally-statements.test.ts` 478L — Check every identity the financial reports rely on, for one period.
-- `tally-sync.test.ts` 1049L — Accounts books (/admin/tally) — sample data and cloud sync.
+- `tally-sync.test.ts` 1233L — Accounts books (/admin/tally) — sample data and cloud sync.
 - `tally-tds.test.ts` 585L — TDS / TCS engine (lib/tally/engine/tds.ts).
 - `tally-tools.test.ts` 400L — "tools" area: calculator arithmetic (Ctrl+N and in-field calculation), offline GSTIN validation (Alt+L), GST rate resolution of accountin…
 - `tally-ui-lists.test.ts` 97L — Selection-list filtering (SPEC §6.2) and the "last used voucher type" of Gateway > Vouchers (SPEC §6.6) — regressions from the UI review.
 - `tally-utilities-cloud.test.ts` 309L — Cloud-only data utilities (Alt+Y / Data Synchronisation / Repair), run against an in-process Postgres (PGlite) with every migration appli…
-- `tally-vault.test.ts` 462L — TallyVault (lib/tally/security/vault.ts) and the password / encryption helpers (lib/tally/security/crypto.ts): · PBKDF2-SHA256 password h…
+- `tally-vault.test.ts` 502L — TallyVault (lib/tally/security/vault.ts) and the password / encryption helpers (lib/tally/security/crypto.ts): · PBKDF2-SHA256 password h…
 - `tally-voucher-logic.test.ts` 903L
 - `tally-xml-import.test.ts` 307L
 - `tally-xml-merge.test.ts` 104L — daybook.xml without GUID / REMOTEID / VCHKEY.

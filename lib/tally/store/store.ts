@@ -55,6 +55,11 @@ export class TallyStore {
   /** Highest server seq fully downloaded. */
   lastSeq = 0;
   lastSyncAt: string | null = null;
+  /**
+   * The first full download of the cloud copy finished on this device. Until then the copy
+   * may be partial (download cut off), and the app downloads before showing the books.
+   */
+  complete = false;
   userKey = 'local';
 
   /* ------------------------------------------------------------- lifecycle */
@@ -82,6 +87,7 @@ export class TallyStore {
     for (const row of all) this.indexRow(row);
     this.lastSeq = (await this.db.getMeta<number>('lastSeq')) ?? 0;
     this.lastSyncAt = (await this.db.getMeta<string>('lastSyncAt')) ?? null;
+    this.complete = (await this.db.getMeta<boolean>('complete')) === true;
     this.listCache.clear();
     this.opened = true;
 
@@ -398,6 +404,22 @@ export class TallyStore {
     this.bump();
   }
 
+  /**
+   * A pull reached the cloud and found nothing new: the copy is up to date as of now.
+   * Kept on disk so the next visit knows how fresh it is (no re-render: nothing changed).
+   */
+  async markChecked(): Promise<void> {
+    this.lastSyncAt = new Date().toISOString();
+    await this.db.setMeta('lastSyncAt', this.lastSyncAt);
+  }
+
+  /** Record that the full cloud copy has reached this device (see `complete`). */
+  async setComplete(): Promise<void> {
+    if (this.complete) return;
+    this.complete = true;
+    await this.db.setMeta('complete', true);
+  }
+
   /** Forget the local copy entirely (next open downloads everything again). */
   async clearLocal(): Promise<void> {
     await this.flushed();
@@ -408,6 +430,7 @@ export class TallyStore {
     this.dirty.clear();
     this.lastSeq = 0;
     this.lastSyncAt = null;
+    this.complete = false;
     // Versions only ever go up (a reset could make a memo keyed on an old version look fresh).
     for (const k of [...this.kindVersions.keys()]) this.touch(k);
     this.bump();

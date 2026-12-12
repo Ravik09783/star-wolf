@@ -22,6 +22,15 @@ export function supabaseRemote(): TallyRemote {
       if (error) throw new Error(error.message);
       return (data ?? []).map((row) => ({ ...row, seq: Number(row.seq) }) as unknown as RemoteRow);
     },
+    async count(since) {
+      // Download progress only ("X of Y"); uses the seq index, returns no rows.
+      const { count, error } = await supabase
+        .from('tally_records')
+        .select('id', { count: 'exact', head: true })
+        .gt('seq', since);
+      if (error) throw new Error(error.message);
+      return count ?? 0;
+    },
     async push(rows: PushRow[]) {
       const { data, error } = await supabase.rpc('tally_push', { p_rows: rows as unknown as Json });
       if (error) throw new Error(error.message);

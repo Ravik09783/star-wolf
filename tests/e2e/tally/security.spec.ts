@@ -52,6 +52,12 @@ async function makeDb(page: Page, name: string, journal: Raw[], chunk: Raw[]): P
 const dbNames = (page: Page) =>
   page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name ?? ''));
 
+/** "This browser holds the cloud books" marker (components/tally/shell/CloudSync.tsx). */
+const MARKER = 'tally-cloud-user';
+const marker = (page: Page) => page.evaluate((k) => localStorage.getItem(k), MARKER);
+const setMarker = (page: Page) =>
+  page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ id: 'u', name: 'Ravi' })), MARKER);
+
 test.beforeEach(async ({ page }) => {
   await page.route(`**${SIGNOUT}`, (route) =>
     route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: forgetBooksHtml(UID, HOME) }),
@@ -86,6 +92,7 @@ test('unsaved changes are never dropped silently: Cancel keeps the copy, OK dele
       { id: 'b', dirty: 1 },
     ],
   );
+  await setMarker(page);
   let message = '';
   page.once('dialog', (d) => {
     message = d.message();
@@ -95,11 +102,34 @@ test('unsaved changes are never dropped silently: Cancel keeps the copy, OK dele
   await expect(page).toHaveURL(new RegExp(HOME));
   expect(message).toContain('1 change(s) in Accounts are not saved');
   expect(await dbNames(page)).toContain(CLOUD_DB);
+  // The books stay here, so the page may still say whose they are.
+  expect(await marker(page)).not.toBeNull();
 
   page.once('dialog', (d) => void d.accept());
   await page.goto(SIGNOUT);
   await expect(page).toHaveURL(new RegExp(HOME));
   await expect.poll(() => dbNames(page)).not.toContain(CLOUD_DB);
+  expect(await marker(page)).toBeNull();
+});
+
+test('sign-out also removes the offline app: tally-* caches, its service worker, the marker', async ({
+  page,
+}) => {
+  await setMarker(page);
+  await page.evaluate(async () => {
+    await (await caches.open('tally-pages-v1')).put('/admin/tally', new Response('<p>Ravi’s books</p>'));
+    await (await caches.open('tally-static-v1')).put('/_next/static/x.js', new Response('1'));
+    await (await caches.open('site-images')).put('/x.png', new Response('2'));
+    await navigator.serviceWorker.register('/tally-sw.js', { scope: '/admin/tally' });
+  });
+  const workers = () =>
+    page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).map((r) => r.scope));
+  expect(await workers()).toEqual([expect.stringContaining('/admin/tally')]);
+  await page.goto(SIGNOUT);
+  await expect(page).toHaveURL(new RegExp(HOME));
+  expect(await page.evaluate(() => caches.keys())).toEqual(['site-images']);
+  expect(await workers()).toEqual([]);
+  expect(await marker(page)).toBeNull();
 });
 
 test('nothing stored: goes straight home without creating a database', async ({ page }) => {

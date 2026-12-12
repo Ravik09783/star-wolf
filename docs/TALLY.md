@@ -98,9 +98,14 @@ IndexedDB and feels instant, even with tens of thousands of vouchers.
   - _Alt+Y → Synchronisation Status → F8 Import Local Books_ copies local companies into the cloud once you sign in
     with `accounts`. Afterwards it offers to remove them from the local store.
 - **Cloud mode:**
-  - The same local copy, plus sync with `public.tally_records`.
-  - The status bar shows the sync state (_Synced 2 min ago_, _Downloading… n_, _Saving… n_, _Offline_, _Sync error_),
-    and the counter on the _S: Save_ slot shows how many records are not yet in the cloud.
+  - The same local copy, plus sync with `public.tally_records`. Changes are saved to the cloud **automatically**
+    (§3); `Ctrl+S` still saves at once.
+  - The status bar shows the sync state (_Synced 2 min ago_, _Downloading… n / total_, _Saving… n_, _Saving soon · n_,
+    _Offline · n to save_, _Sync error · retrying_), and the counter on the _S: Save_ slot shows how many records are
+    not yet in the cloud.
+  - **Signed out without meaning to** (the session expired): the page opens in local mode, which holds other books.
+    A browser that has held cloud books remembers it (`localStorage` `tally-cloud-user`, removed on sign-out) and
+    asks once per session whether to sign in (`shell/CloudSync.tsx` → `SignedOutNotice`).
 
 ## 3. How sync works (cloud mode)
 
@@ -113,13 +118,29 @@ The cloud copy is stored in `public.tally_records`:
 **Download (pull).** A device remembers the highest `seq` it has seen and asks only for `seq > lastSeq`, 1,000 rows
 per page.
 
-- A **new device** (empty IndexedDB) shows a download progress screen and fetches everything once.
+- A **new device** shows _Downloading your books… X of Y records_ (Y from `TallyRemote.count`) and opens the books
+  only when the full copy is here. The store keeps a `complete` flag (IndexedDB meta), so a download cut off by a
+  closed tab or a lost network resumes from the last saved page on the next visit, and the books never open
+  half-downloaded by accident.
+- Offline on the first visit: the screen waits and starts by itself when the network is back. An error retries
+  with back-off (2 s, 5 s, 15 s … 2 min); _Try again now_ and _Continue without them_ are offered.
 - After that, every pull is a **delta**. A device that was away for a month downloads only that month's changes.
-- Pulls run when the app opens, on window focus, on reconnect, and every 3 minutes, so other people's saved work
-  appears without a reload.
+  **Back after more than 12 hours** (`STALE_MS` in `TallyApp.tsx`) and online, the missing changes are downloaded
+  before the books show (_Bringing your books up to date…_, with _Open now_). If that fails, the books open and
+  the download keeps retrying in the background.
+- Pulls run when the app opens, on window focus, on reconnect, and every minute while the page is visible, so
+  other people's work appears without a reload.
 
-**Upload (Save).** Nothing goes to the cloud until someone presses **Save** (`Ctrl+S`, or _Alt+Z → Send_).
+**Upload (auto-save).** `lib/tally/store/autosync.ts` (`AutoSync`, run by `shell/CloudSync.tsx` → `AutoSave`)
+uploads every change by itself: 1.5 s after the last edit, and at most 10 s after the first unsaved one, so a burst
+of entries is one upload. `Ctrl+S` (or _Alt+Z → Send_) saves at once.
 
+- Offline, nothing is tried. Unsaved rows are already in IndexedDB, so they survive a reload, a crash or a closed
+  browser, and go up on the first attempt that reaches the cloud (the `online` event retries at once). Hiding or
+  closing the tab uploads what is waiting without the pause.
+- A failed upload or download retries with the same back-off; the status bar says _Sync error · retrying_.
+- Rows waiting in the _Sync Conflicts_ screen, and rows the cloud refused (too large), are left out of auto-saves
+  until the user picks a side or edits them again; they never hold up the other rows.
 - Save pushes every dirty row through `tally_push()`, in chunks of at most 500 rows and about 4 MB.
 - Each row carries the `seq` it was based on (`base_seq`).
 - After the push, Save pulls, so the device also gets what others saved in the meantime.
@@ -144,6 +165,24 @@ _Keep Theirs_ repairs it.
 - `tally_push` has `lock_timeout = 10s`.
 
 **Repair** (_Alt+Y → Repair_) rebuilds the local copy from the cloud. It stops if there are unsaved conflicts.
+
+**Offline app (PWA).** After one online visit, `/admin/tally` (and `/hi/admin/tally`) opens with no network: reload,
+new tab, or after a browser restart. The books come from IndexedDB as always; the page itself comes from a service
+worker.
+
+- `components/tally/pwa/TallyPwa.tsx` (production only; harness `?pwa`) registers `public/tally-sw.js`, scoped to
+  that path. Pages: network first, the last good copy when offline, after 8 s or on a 5xx; nothing cached → a short
+  "open it online once" page. `/_next/static` (only responses marked immutable): cache first. Images, icons, the
+  manifest: from cache, refreshed in the background. Never touched: non-GET, other origins (Supabase), `/api/`,
+  `/auth/`, RSC and Range requests.
+- The first visit hands its files to the worker (`tally-warm`), and the lazily loaded chunks (pdf-lib, xlsx, zip,
+  voucher extras) are imported once in idle time, so printing and exports work offline too.
+  `navigator.storage.persist()` asks the browser not to evict the books.
+- Caches are named `tally-<kind>-v1`; bump `VERSION` in the worker when its rules change. Constants and the
+  cache-delete helper: `lib/tally/pwa.ts`. Manifest: `public/tally.webmanifest`.
+- Sign-out (`lib/tally/signout.ts`) deletes every `tally-*` cache (cached pages hold the user's name), unregisters
+  the worker and removes `tally-cloud-user` (kept if _Cancel_ keeps unsaved books). `ForgetCloudCopy` does the same
+  once when the `accounts` permission is lost.
 
 ## 4. Tally XML import and export
 
@@ -246,7 +285,11 @@ mode, on `http://localhost:4517/admin/tally`.
 so IndexedDB starts empty.
 
 - `tests/e2e/tally/support.ts` has the helpers.
-- Pages expose `window.__tally` (store, sync, sample data, engine, navigation) in non-production builds.
+- Pages expose `window.__tally` (store, sync, auto-save, sample data, engine, navigation) in non-production builds.
+- Cloud mode in the harness: `?cloud=<namespace>` runs against a fake cloud kept by `serve.mjs`
+  (`harness/fake-cloud.mjs`, same rules as `tally_push`; browser side `harness/fake-remote.ts`). Two browser
+  contexts are two computers: `cloud-sync.spec.ts` (new device, auto-save both ways, offline, retry, long absence,
+  signed-out notice). `pwa.spec.ts` proves the offline open; auto-save logic: `tests/unit/tally-autosync.test.ts`.
 - Pass your own `--output` folder when several runs share a machine.
 - `smoke.spec.ts` is the quickest end-to-end check. It covers company → ledgers → GST invoice → receipt → reports
   → Save → reload, and opens every Go To entry (basic and advanced) with every feature on, checking for crashes.

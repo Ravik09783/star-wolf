@@ -1,13 +1,14 @@
 'use client';
 
 /**
- * "Changed on another computer" — shown automatically when a Save (app.save →
- * sync.save) reports conflicts: rows this computer edited that someone else saved
- * to the cloud in the meantime. For each row the user keeps their own version
+ * "Changed on another computer" — shown automatically when a save (auto-save or
+ * Ctrl+S → sync.save) reports conflicts: rows this computer edited that someone else
+ * saved to the cloud in the meantime. For each row the user keeps their own version
  * (it is uploaded over the other one) or takes the other computer's version.
  *
  * Keys: Up/Down move · M or Enter keep mine · T keep theirs · Alt+M / Alt+T for all ·
- * Esc close (the rows stay unsaved; the next Save asks again).
+ * Esc close (the rows stay unsaved and out of auto-saves until resolved here or in
+ * Alt+Y → Synchronisation Status, F5 Keep Mine / F6 Keep Theirs).
  */
 import { useState, useSyncExternalStore } from 'react';
 import { formatDate } from '@/lib/tally/format';

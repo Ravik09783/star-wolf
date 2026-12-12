@@ -315,4 +315,48 @@ describe('sign-out page (wipes the cloud copy of the books)', () => {
     expect(html.match(/<script>/g)).toHaveLength(1);
     expect(html).toContain('http-equiv="refresh"');
   });
+
+  it('also forgets the offline app (tally-* caches, the /admin/tally worker, the cloud marker) before leaving', async () => {
+    const deleted: string[] = [];
+    const unregistered: string[] = [];
+    const removed: string[] = [];
+    const regs = ['/admin/tally', '/hi/admin/tally', '/shop'].map((p) => ({
+      scope: `https://shop.test${p}`,
+      unregister: async () => {
+        unregistered.push(p);
+        return true;
+      },
+    }));
+    const caches = {
+      keys: async () => ['tally-pages-v1', 'tally-static-v1', 'site-images'],
+      delete: async (k: string) => {
+        deleted.push(k);
+        return true;
+      },
+    };
+    const run = new Function(
+      'window',
+      'caches',
+      'navigator',
+      'localStorage',
+      'location',
+      'setTimeout',
+      forgetBooksScript('u', '/home'),
+    ) as (...args: unknown[]) => void;
+    const went = await new Promise<string>((resolve) =>
+      // No IndexedDB here: it goes home at once, after the clean-up (the 1 s cap is not scheduled).
+      run(
+        { caches },
+        caches,
+        { serviceWorker: { getRegistrations: async () => regs } },
+        { removeItem: (k: string) => removed.push(k) },
+        { replace: resolve },
+        () => 0,
+      ),
+    );
+    expect(went).toBe('/home');
+    expect(deleted.sort()).toEqual(['tally-pages-v1', 'tally-static-v1']);
+    expect(unregistered.sort()).toEqual(['/admin/tally', '/hi/admin/tally']);
+    expect(removed).toEqual(['tally-cloud-user']);
+  });
 });

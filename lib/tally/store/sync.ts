@@ -3,8 +3,11 @@
  *
  *  pull()  downloads only rows with seq > store.lastSeq (everything on a new
  *          device, only the gap after a long absence), in pages.
- *  save()  pushes every dirty row (the Save button), reports conflicts, then
+ *  save()  pushes every dirty row (auto-save, or Ctrl+S), reports conflicts, then
  *          pulls so this device also gets what others saved meanwhile.
+ *
+ * AutoSync (./autosync.ts) decides WHEN: a few seconds after each edit, on reconnect,
+ * on focus and on a timer, with back-off after failures.
  *
  * The remote is an interface so the same engine runs against Supabase in the
  * browser and against an in-process Postgres (PGlite) in tests.
@@ -35,6 +38,24 @@ export interface TallyRemote {
   /** Rows with seq > since, ascending by seq, at most `limit`. */
   pull(since: number, limit: number): Promise<RemoteRow[]>;
   push(rows: PushRow[]): Promise<PushResult>;
+  /** Optional: how many rows have seq > since (download progress "X of Y"). */
+  count?(since: number): Promise<number>;
+}
+
+/** Save finished, but some rows were refused (too large, or by the server); everything else was saved. */
+export class RejectedRowsError extends Error {
+  constructor(
+    message: string,
+    readonly rows: readonly { id: string; rev: number }[],
+  ) {
+    super(message);
+    this.name = 'RejectedRowsError';
+  }
+}
+
+export interface SaveOptions {
+  /** Rows to leave out of this save (auto-save skips rows waiting in the conflicts screen). */
+  skip?: (row: LocalRow) => boolean;
 }
 
 export type SyncPhase = 'idle' | 'pulling' | 'pushing' | 'error';
@@ -45,6 +66,14 @@ export interface SyncStatus {
   downloaded: number;
   /** Rows uploaded so far in the current save. */
   uploaded: number;
+  /** Rows the current pull expects in all (null when unknown). */
+  total: number | null;
+  /** Last time a pull or save reached the cloud without error (ms since epoch). */
+  checkedAt: number | null;
+  /** Auto-save is on (cloud mode). */
+  auto: boolean;
+  /** After a failure: when the next automatic attempt runs (ms since epoch). */
+  retryAt: number | null;
   error: string | null;
   conflicts: RemoteRow[];
   online: boolean;
@@ -119,6 +148,10 @@ export class SyncEngine {
     phase: 'idle',
     downloaded: 0,
     uploaded: 0,
+    total: null,
+    checkedAt: null,
+    auto: false,
+    retryAt: null,
     error: null,
     conflicts: [],
     online: true,
@@ -143,6 +176,11 @@ export class SyncEngine {
 
   getStatus = (): SyncStatus => this.status;
 
+  /** AutoSync's part of the status (auto on/off, next retry). */
+  note(patch: Partial<Pick<SyncStatus, 'auto' | 'retryAt'>>): void {
+    this.set(patch);
+  }
+
   private set(patch: Partial<SyncStatus>): void {
     this.status = { ...this.status, ...patch };
     for (const l of this.listeners) l();
@@ -154,18 +192,26 @@ export class SyncEngine {
     return job;
   }
 
-  /** Download everything newer than what this device has. Safe to call repeatedly. */
-  async pull(): Promise<number> {
+  /**
+   * Download everything newer than what this device has. Safe to call repeatedly.
+   * `count`: first ask how many rows are waiting, for "X of Y" progress (new device, long absence).
+   */
+  async pull(opts: { count?: boolean } = {}): Promise<number> {
     if (!this.remote) return 0;
-    return this.serial(() => this.doPull());
+    return this.serial(() => this.doPull(opts.count ?? this.store.lastSeq === 0));
   }
 
-  private async doPull(): Promise<number> {
+  private async doPull(count = false): Promise<number> {
     const remote = this.remote!;
-    this.set({ phase: 'pulling', downloaded: 0, error: null });
+    this.set({ phase: 'pulling', downloaded: 0, total: null, error: null });
     let total = 0;
     try {
       let since = this.store.lastSeq;
+      if (count && remote.count) {
+        // Progress only: a failed count never stops the download.
+        const waiting = await remote.count(since).catch(() => null);
+        if (waiting !== null) this.set({ total: waiting });
+      }
       for (;;) {
         // TallyVault: rows of a vault company come encrypted; opened here when its key is known.
         const rows = await this.store.vault.openRemote(await remote.pull(since, PAGE));
@@ -182,10 +228,14 @@ export class SyncEngine {
         // and stopping on a short page would then silently skip rows.
       }
       await this.store.flushed();
-      this.set({ phase: 'idle', online: true });
+      // Everything the cloud had is now on this device (a cut-off first download is not).
+      await this.store.setComplete();
+      // Up to date even when nothing arrived (rows that did arrive already moved lastSyncAt).
+      if (total === 0) await this.store.markChecked();
+      this.set({ phase: 'idle', online: true, total: null, checkedAt: Date.now() });
       return total;
     } catch (error) {
-      this.set({ phase: 'error', error: messageOf(error), online: isOnline() });
+      this.set({ phase: 'error', error: messageOf(error), online: isOnline(), total: null });
       throw error;
     }
   }
@@ -196,26 +246,27 @@ export class SyncEngine {
    */
   saveLock: SaveLock = defaultSaveLock();
 
-  /** Save button: upload every local change, then download others' changes. */
-  async save(): Promise<{ saved: number; conflicts: RemoteRow[] }> {
+  /** Upload every local change (auto-save or Ctrl+S), then download others' changes. */
+  async save(opts: SaveOptions = {}): Promise<{ saved: number; conflicts: RemoteRow[] }> {
     if (!this.remote) return { saved: 0, conflicts: [] };
     return this.serial(() =>
       this.saveLock.run(`tally-save:${this.store.userKey}`, async () => {
         // Rows another tab saved while this one waited arrive through the store first.
         await this.store.flushed();
-        return this.doSave();
+        return this.doSave(opts);
       }),
     );
   }
 
-  private async doSave(): Promise<{ saved: number; conflicts: RemoteRow[] }> {
+  private async doSave(opts: SaveOptions): Promise<{ saved: number; conflicts: RemoteRow[] }> {
     const remote = this.remote!;
     this.set({ phase: 'pushing', uploaded: 0, error: null });
     const conflicts: RemoteRow[] = [];
     const rejected: LocalRow[] = [];
     let saved = 0;
     try {
-      const all = this.store.dirtyRows();
+      const skip = opts.skip;
+      const all = skip ? this.store.dirtyRows().filter((r) => !skip(r)) : this.store.dirtyRows();
       // Created and deleted again before ever reaching the cloud: nothing to upload. A row
       // whose earlier push may have reached the server (`sent`, answer lost) is not local-only.
       const isLocalOnly = (r: LocalRow) => r.deleted && r.seq === 0 && !r.sent;
@@ -336,7 +387,14 @@ export class SyncEngine {
         this.set({ uploaded: saved });
       }
       await this.store.flushed();
-      this.set({ conflicts });
+      // Conflicts of an earlier save whose rows were not sent this time (left out and still
+      // unresolved) stay listed until the user picks a side.
+      const pushed = new Set(dirty.map((r) => r.id));
+      const fresh = new Set(conflicts.map((c) => c.id));
+      const kept = this.status.conflicts.filter(
+        (c) => !pushed.has(c.id) && !fresh.has(c.id) && Boolean(this.store.getRow(c.id)?.dirty),
+      );
+      this.set({ conflicts: [...kept, ...conflicts] });
     } catch (error) {
       this.set({ phase: 'error', error: messageOf(error), online: isOnline() });
       throw error;
@@ -347,16 +405,20 @@ export class SyncEngine {
       const more = rejected.length > 3 ? ` and ${rejected.length - 3} more` : '';
       const message = `${rejected.length} record(s) are too large for the cloud (${names}${more}); everything else was saved`;
       this.set({ phase: 'error', error: message, uploaded: saved });
-      throw new Error(message);
+      throw new RejectedRowsError(
+        message,
+        rejected.map((r) => ({ id: r.id, rev: r.rev })),
+      );
     }
     return { saved, conflicts };
   }
 
   /** Resolve one conflict reported by save(). */
   resolve(conflict: RemoteRow, keep: 'mine' | 'theirs'): void {
+    // Off the list first: the store change below wakes auto-save, which must see it resolved.
+    this.set({ conflicts: this.status.conflicts.filter((c) => c.id !== conflict.id) });
     if (keep === 'theirs') this.store.acceptRemote(conflict);
     else this.store.keepLocal(conflict.id, conflict.seq);
-    this.set({ conflicts: this.status.conflicts.filter((c) => c.id !== conflict.id) });
   }
 }
 

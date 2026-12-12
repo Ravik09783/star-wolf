@@ -660,7 +660,8 @@ export function onAfterSave(listener: AfterSaveListener): () => void {
   };
 }
 
-function runAfterSave(store: TallyStore): void {
+/** Run the after-Save listeners (Ctrl+S here; auto-save in shell/CloudSync.tsx). */
+export function runAfterSave(store: TallyStore): void {
   for (const l of afterSaveListeners) {
     try {
       l(store);

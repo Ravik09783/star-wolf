@@ -1,5 +1,6 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { setRequestLocale } from 'next-intl/server';
+import { TallyPwa } from '@/components/tally/pwa/TallyPwa';
 import { TallyApp } from '@/components/tally/TallyApp';
 import { TALLY_PUBLIC, tallyUserKey } from '@/lib/tally/access';
 import { can } from '@/lib/auth/permissions';
@@ -12,7 +13,13 @@ import { ForgetCloudCopy } from './ForgetCloudCopy';
 export const metadata: Metadata = {
   title: 'Accounts',
   robots: { index: false, follow: false },
+  // Offline app (public/tally.webmanifest, public/tally-sw.js via TallyPwa).
+  manifest: '/tally.webmanifest',
+  appleWebApp: { capable: true, title: 'Accounts' },
 };
+
+/** The Tally top bar colour (--t-hdr-bg in components/tally/styles/base.css). */
+export const viewport: Viewport = { themeColor: '#2a67b1' };
 
 export const dynamic = 'force-dynamic';
 
@@ -40,6 +47,7 @@ export default async function TallyPage({ params }: { params: Promise<{ locale: 
     <>
       {/* Signed in without cloud access: their cached cloud copy (if any) must not stay on this device. */}
       {user && !cloud ? <ForgetCloudCopy userId={user.id} /> : null}
+      <TallyPwa />
       <TallyApp
         userKey={tallyUserKey(user?.id, cloud)}
         mode={cloud ? 'cloud' : 'local'}

@@ -18,6 +18,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { handleCloud } from './fake-cloud.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../../../..');
@@ -79,9 +80,20 @@ const types = {
   '.css': 'text/css',
   '.map': 'application/json',
   '.png': 'image/png',
+  '.webmanifest': 'application/manifest+json',
 };
-/** URL prefix → folder: the bundle, and the site's brand images (top-bar logo) as Next serves them from public/. */
-const folders = { '/dist/': outdir, '/brand/': path.join(repo, 'public', 'brand') };
+const publicDir = path.join(repo, 'public');
+/**
+ * URL prefix → folder: the bundle, and the site's brand images (top-bar logo) as Next serves
+ * them from public/. A key without a trailing slash is one exact file of that folder: the
+ * offline app's service worker and manifest (pwa.spec.ts, entry.tsx `?pwa`).
+ */
+const folders = {
+  '/dist/': outdir,
+  '/brand/': path.join(publicDir, 'brand'),
+  '/tally-sw.js': publicDir,
+  '/tally.webmanifest': publicDir,
+};
 
 const handler = (req, res) => {
   let url;
@@ -97,10 +109,17 @@ const handler = (req, res) => {
     res.end(JSON.stringify(status));
     return;
   }
-  const prefix = Object.keys(folders).find((p) => url.startsWith(p));
+  // Fake cloud for cloud-mode specs (./fake-cloud.mjs).
+  if (url.startsWith('/__cloud/')) {
+    void handleCloud(req, res, new URL(req.url ?? '/', 'http://harness')).then((handled) => {
+      if (!handled) res.writeHead(404).end('no such cloud call');
+    });
+    return;
+  }
+  const prefix = Object.keys(folders).find((p) => (p.endsWith('/') ? url.startsWith(p) : url === p));
   if (prefix) {
     const dir = folders[prefix];
-    const file = path.join(dir, url.slice(prefix.length));
+    const file = path.join(dir, prefix.endsWith('/') ? url.slice(prefix.length) : prefix);
     if (!file.startsWith(dir + path.sep)) {
       res.writeHead(403).end();
       return;

@@ -431,7 +431,9 @@ export function DataSync() {
     }
     app.sync.resolve(row.conflict, keep);
     app.notify(
-      keep === 'mine' ? 'Kept your version — press Save to upload it.' : 'Kept the version from the cloud.',
+      keep === 'mine'
+        ? 'Kept your version — it is saved to the cloud automatically.'
+        : 'Kept the version from the cloud.',
       'success',
     );
   };
