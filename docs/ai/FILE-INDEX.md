@@ -953,7 +953,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `nav.tsx` 220L — Breadcrumbs — "Insights › Sales and bills › Sales bill 45". — exports: Breadcrumbs, Tabs, FilterChips
 - `navigate.ts` 22L — Go to an insights URL: Next router in the app, a full page load in the harness. — exports: useNavigate
 - `tiles.tsx` 294L — StatTile — a question tile on the Insights home: the owner's question, ONE big answer, one sentence and "See details →". — exports: StatTile, KpiTile, ProgressBar, Sentence
-- `toolbar.tsx` 494L — Popover — a button that opens a panel under it; closes on outside click and Escape. — exports: Popover, SearchBar, CompanyPicker, PeriodPicker, NavEntry, SectionsMenu, ExportMenu, PrintButton, +1
+- `toolbar.tsx` 509L — Popover — a button that opens a panel under it; closes on outside click and Escape. — exports: Popover, SearchBar, CompanyPicker, PeriodPicker, NavEntry, SectionsMenu, ExportMenu, PrintButton, +1
 
 ## components/insights/views/
 

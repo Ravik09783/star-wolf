@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { FrameVM, NavItemVM } from '@/lib/insights/frame';
 import { cx } from './cx';
 import { exportTables } from './export-registry';
@@ -42,6 +42,20 @@ export function Popover({
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const id = useId();
+  const panel = useRef<HTMLDivElement>(null);
+  // Horizontal nudge that keeps the open panel inside the screen (an Export button at the left of a
+  // phone row would otherwise open its right-aligned panel off the left edge).
+  useLayoutEffect(() => {
+    const el = panel.current;
+    if (!open || !el) return;
+    el.style.transform = '';
+    const r = el.getBoundingClientRect();
+    const margin = 8;
+    let shift = 0;
+    if (r.right > window.innerWidth - margin) shift = window.innerWidth - margin - r.right;
+    if (r.left + shift < margin) shift = margin - r.left;
+    if (shift) el.style.transform = `translateX(${Math.round(shift)}px)`;
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {
@@ -79,6 +93,7 @@ export function Popover({
       </button>
       {open ? (
         <div
+          ref={panel}
           id={id}
           role="group"
           aria-label={label}
