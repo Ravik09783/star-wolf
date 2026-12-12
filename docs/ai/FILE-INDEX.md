@@ -5,7 +5,7 @@ One line per source file: name, line count (L), header-comment summary, exported
 files you need (with offset/limit for files over ~400 lines).
 
 Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.mjs`.
-1030 files. Skipped: public/, tests/fixtures/, generated types/database.ts.
+1031 files. Skipped: public/, tests/fixtures/, generated types/database.ts.
 
 ## .claude/hooks/
 
@@ -995,7 +995,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 ## components/tally/screens/company/
 
 - `CompanyScreens.tsx` 646L — Company screens (UI spec §3.2–3.4): company.select Select Company (F3 / Alt+K → Select): "List of Companies" with type-to-filter, Create… — exports: companyNumber, CompanyCreate, CompanyAlter, CompanySelect, CompanyChange, CompanyShut
-- `SyncConflicts.tsx` 222L — "Changed on another computer" — shown automatically when a Save (app.save → sync.save) reports conflicts: rows this computer edited that… — exports: SyncConflicts
+- `SyncConflicts.tsx` 223L — "Changed on another computer" — shown automatically when a save (auto-save or Ctrl+S → sync.save) reports conflicts: rows this computer e… — exports: SyncConflicts
 - `index.ts` 37L — exports: screens, gotoEntries
 - `loadSample.ts` 57L — "Load Sample Company": adds the sample garment manufacturer (masters and ~300 vouchers up to today, see lib/tally/sample.ts) as a new com… — exports: sampleCompanyName, loadSampleCompany
 - `loaded.ts` 42L — Several companies loaded at once, as in TallyPrime: F3 Change Company: pick among the loaded companies (Select Company when only one is l… — exports: changeCompany, shutCompanyKey, shutLoadedCompany
@@ -1158,7 +1158,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 ## components/tally/screens/utilities/
 
 - `Banking.tsx` 998L — Banking (Gateway → Banking): Bank Reconciliation, Cheque Register, Post-Dated Summary, Deposit Slip, and the "Select Bank" picker they sh… — exports: BankingMenu, BankSelect, BankReconciliation, ChequeRegister, PostDatedSummary, DepositSlip
-- `DataScreens.tsx` 862L — Data (Alt+Y): Backup, Restore, Synchronisation status, Repair. — exports: DataBackup, DataRestore, DataSync, DataRepair
+- `DataScreens.tsx` 864L — Data (Alt+Y): Backup, Restore, Synchronisation status, Repair. — exports: DataBackup, DataRestore, DataSync, DataRepair
 - `GlobalUtilityKeys.tsx` 382L — App-wide utility keys, mounted once in the Shell: Ctrl+E Export the current report (Export screen: Excel .xlsx, PDF, CSV, JSON, XML, HTML… — exports: GlobalUtilityKeys, exportCurrent, printCurrent, shareCurrent
 - `Help.tsx` 257L — Help (F1): Keyboard Shortcuts (filter as you type) and About. — exports: SHORTCUTS, HelpShortcuts, HelpAbout
 - `ImportExport.tsx` 917L — Import (Alt+O) and Export (Alt+E) of masters and transactions: · Tally XML (files exported from TallyPrime / Tally.ERP 9 — "Open Tally Fi… — exports: importTitle, DataImport, exportTitle, DataExport
@@ -1206,13 +1206,13 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 ## components/tally/shell/
 
 - `CloudSync.tsx` 232L — Cloud-mode pieces around the books (see components/tally/TallyApp.tsx): BootScreen before the books show: "Downloading… X of Y", offline… — exports: CLOUD_USER_KEY, rememberCloudUser, BootScreen, AutoSave, SignedOutNotice
-- `Shell.tsx` 1012L — The TallyPrime-style window (4.x–6.x chrome): ┌ header ─ brand ─ MANAGE: K:Company Y:Data Z:Exchange ─ [G:Go To] ─ O E M P F1 ─ ❐ ✕ ┐ ├ t… — exports: DEFAULT_BUTTONS, Shell, KeyCaption, layoutButtons
+- `Shell.tsx` 1017L — The TallyPrime-style window (4.x–6.x chrome): ┌ header ─ brand ─ MANAGE: K:Company Y:Data Z:Exchange ─ [G:Go To] ─ O E M P F1 ─ ❐ ✕ ┐ ├ t… — exports: DEFAULT_BUTTONS, Shell, KeyCaption, layoutButtons
 
 ## components/tally/ui/
 
 - `Dialog.tsx` 172L — Modal boxes: · DialogFrame — a TallyPrime sub-screen: white box with a bold underlined heading, drawn over the dimmed (#B6BCBF) main area… — exports: DialogFrame, CloseButton, ConfirmBox, AlertBox
 - `Dialogs.tsx` 403L — Common small dialogs: Change Date (F2), Change Period (Alt+F2), and the "Go To / Switch To" search list (Alt+G / Ctrl+G, §3.21). — exports: ChangeDateDialog, ChangePeriodDialog, changeDate, changePeriod, GotoDialog, dateLabel
-- `Form.tsx` 997L — Tally-style keyboard forms. — exports: useForm, TForm, FieldRow, FormSection, TextInput, MultiLineInput, YesNoInput, AmountInput, +5
+- `Form.tsx` 998L — Tally-style keyboard forms. — exports: useForm, TForm, FieldRow, FormSection, TextInput, MultiLineInput, YesNoInput, AmountInput, +5
 - `ListPopup.tsx` 274L — The Tally selection list ("List of Ledger Accounts", "List of Groups" …, §3.10) shown on the right side of the work area while a select f… — exports: SIDE_SLOT_ID, filterOptions, useListView, ListPopup, PickBox, PickValue
 - `MenuPanel.tsx` 208L — Tally menu box (Gateway of Tally, List of Masters, Display More Reports …). — exports: assignHotkeys, HotLabel, MenuPanel
 - `Report.tsx` 291L — Report building blocks (Day Book, Trial Balance, Ledger Vouchers, Stock Summary …). — exports: ReportTable, columnWidth, useRowPitch, ReportCaption
@@ -1310,7 +1310,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 
 - `actions.ts` 123L — Standard wrappers for Server Actions. — exports: saveProduct, staffAction, userAction, publicAction, formDataToObject, parseInput
 - `audit.ts` 46L — Write one row to `audit_log`. — exports: audit
-- `brand.ts` 12L — Built-in brand mark: the Star Wolf emblem (star + wolf + swoosh) in orange and white on a transparent background. — exports: BRAND_EMBLEM
+- `brand.ts` 24L — Built-in brand mark: the Star Wolf emblem (star + wolf + swoosh) in orange and white on a transparent background. — exports: BRAND_EMBLEM, BRAND_NAME, brandName
 - `cache.ts` 34L — Cache tags for on-demand revalidation (ISR). — exports: CACHE_TAGS, invalidate
 - `csv.ts` 76L — RFC-4180 CSV helpers (exports for your CA, product import/export). — exports: toCsv, csvResponse, parseCsv, parseCsvObjects
 - `env.ts` 97L — Central, typed access to environment variables. — exports: publicEnv, SITE_URL, isSupabaseConfigured, serverEnv, appSecret
@@ -1730,7 +1730,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `adv-accounts.spec.ts` 383L — adv-accounts: Cost Centres, Budget Variance, Interest Calculations (+ Interest Parameters), Sales Bills Pending and Ageing Analysis — dri…
 - `adv-gst.spec.ts` 583L — Advanced GST screens end-to-end on the sample company (keyboard first): GSTR-2B import (Alt+O, portal JSON) → reconciliation → mismatch d…
 - `adv-inventory.spec.ts` 523L — Advanced inventory (adv-inventory): Stock Query, batches, price levels / price lists, Bill of Materials — driven from the keyboard like T…
-- `chrome.spec.ts` 165L — Window chrome (header, title strip, right button bar, bottom bar, Go To, "Accept ?" box, list popups) — TallyPrime 4.x–6.x look and keys.
+- `chrome.spec.ts` 201L — Window chrome (header, title strip, right button bar, bottom bar, Go To, "Accept ?" box, list popups) — TallyPrime 4.x–6.x look and keys.
 - `cloud-sync.spec.ts` 494L — Cloud sync between computers (/admin/tally, cloud mode), end to end.
 - `company-tools.spec.ts` 287L — Company tools (components/tally/screens/company-tools) driven from the keyboard: · Group Company: Alt+K → Create → Alt+R, members from th…
 - `company.spec.ts` 387L — Company screens: create / alter / select / shut / delete from the keyboard, persistence in IndexedDB, live updates between tabs, the samp…
@@ -1740,8 +1740,8 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `gst-filing.spec.ts` 413L — GST return filing end-to-end on the sample company (keyboard first): Go To "GST Returns – Export JSON" → Alt+F2 April → sections → Ctrl+J…
 - `inventory-vouchers.spec.ts` 576L — Inventory vouchers (Stock Journal, Delivery Note, Physical Stock, orders) — entered with the keyboard only, like TallyPrime.
 - `job-work.spec.ts` 353L — Job Work (TallyPrime Job Order Processing) — the garment flow, keyboard only: F11 Enable Job Order Processing → Job Work Out Order to "St…
-- `masters-accounting.spec.ts` 555L — Accounting masters (Group, Ledger, Voucher Type, Currency, Cost Category / Centre, Budget, Scenario) — created, altered, displayed and de…
-- `masters.spec.ts` 1102L — Masters end to end, driven from the keyboard like a TallyPrime user: create / alter / display / delete every accounting master (group, le…
+- `masters-accounting.spec.ts` 556L — Accounting masters (Group, Ledger, Voucher Type, Currency, Cost Category / Centre, Budget, Scenario) — created, altered, displayed and de…
+- `masters.spec.ts` 1103L — Masters end to end, driven from the keyboard like a TallyPrime user: create / alter / display / delete every accounting master (group, le…
 - `navigation.spec.ts` 278L — Navigation coverage: every Gateway item, every Display More Reports leaf and every Go To (Alt+G) entry opens a real screen — never the "n…
 - `payroll-statutory.spec.ts` 494L — Payroll statutory end to end (keyboard first): · F11 "Enable Payroll Statutory" → "Set/alter payroll statutory details" → the Payroll Sta…
 - `payroll.spec.ts` 513L — Payroll end to end (keyboard first, like a TallyPrime user): · F11 "Maintain Payroll" activates the Attendance / Payroll voucher types an…
@@ -1755,13 +1755,13 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `smoke.spec.ts` 396L — Smoke pass over the whole app, the way the owner would try it by hand: 1.
 - `support.ts` 266L — Shared helpers for the /admin/tally end-to-end tests (tests/e2e/tally/*.spec.ts). — exports: TALLY_URL, openTally, waitReady, seedSample, selectCompany, createCompanyViaUI, press, pressAll, +12
 - `tally-xml.spec.ts` 629L — Tally XML end to end, through the UI: Open Tally File (Alt+O) → preview → import as a new company → Gateway → Trial Balance / Balance She…
-- `tds.spec.ts` 391L — TDS / TCS end to end (keyboard first, like a TallyPrime user): · F11 "Enable Tax Deducted at Source (TDS)" + "Set/alter TDS details" (TAN…
+- `tds.spec.ts` 394L — TDS / TCS end to end (keyboard first, like a TallyPrime user): · F11 "Enable Tax Deducted at Source (TDS)" + "Set/alter TDS details" (TAN…
 - `tools.spec.ts` 524L — "tools" area on the harness, from the keyboard: calculator pane (Ctrl+N) and in-field calculation, language (Ctrl+K / Ctrl+W), Notificati…
 - `ui-review.spec.ts` 388L — Regressions from the UI review: leaving a screen with unsaved input (Ctrl+Q / Ctrl+G / Ctrl+F3 ask "Quit ?"), Enter on a moved list bar,…
 - `utilities-data.spec.ts` 235L — Utilities & Data: Banking / BRS, Backup → Restore, Import (CSV, Tally XML), Export (Tally XML, Ctrl+E), Features (F11), Configure (F12),…
-- `utilities.spec.ts` 933L — Utilities end-to-end (Data / Import / Export / Banking / F11 / F12 / Help / top menus / Save): · Backup → Restore in a FRESH browser (emp…
+- `utilities.spec.ts` 952L — Utilities end-to-end (Data / Import / Export / Banking / F11 / F12 / Help / top menus / Save): · Backup → Restore in a FRESH browser (emp…
 - `visual-masters.spec.ts` 149L — Visual-fidelity checks for the chrome and master screens (SPEC §2–§3.10): the searchable "List of Masters", Go To's Common Reports and bl…
-- `vouchers.spec.ts` 993L — Accounting vouchers end-to-end, keyboard only (TallyPrime behaviour, UI spec §3.11–3.13, §4.4–4.5, §6.1–6.4): Contra, Payment and Receipt…
+- `vouchers.spec.ts` 1007L — Accounting vouchers end-to-end, keyboard only (TallyPrime behaviour, UI spec §3.11–3.13, §4.4–4.5, §6.1–6.4): Contra, Payment and Receipt…
 
 ## tests/e2e/tally/harness/
 
@@ -1794,6 +1794,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `auth-order-rules.test.ts` 73L
 - `auth-roles.test.ts` 39L — Role rules used by proxy.ts, the layout guards and the server-action wrappers.
 - `auth-schemas.test.ts` 296L
+- `brand.test.ts` 18L
 - `checkout-pricing.test.ts` 300L — The pure part of priceCheckout(): what the customer is charged at checkout.
 - `coupons.test.ts` 174L
 - `csv.test.ts` 160L

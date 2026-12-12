@@ -1,8 +1,9 @@
 # Accounts books (`/admin/tally`)
 
 `/admin/tally` is a TallyPrime-style accounting app built into the site: the same Gateway, menus, screens,
-labels, colours and keyboard behaviour as TallyPrime 4.x–6.x, with the site's own brand in the top bar (the logo
-from Settings → Brand, else the Star Wolf emblem in `lib/brand.ts`, on a dark chip; the name if it fails to load).
+labels, colours and keyboard behaviour as TallyPrime 4.x–6.x, with the site's own brand in the top bar: the logo
+(Settings → Brand, else the Star Wolf emblem in `lib/brand.ts`) on a tile in a deeper header blue, the brand name
+(`brandName()`: "Star Wolf" while Settings still holds the "Your Brand" placeholder) and LOCAL / CLOUD under it.
 It keeps the books of one or more companies: masters, accounting and inventory vouchers, GST, the usual reports,
 payroll, and Tally XML import/export so books can move between TallyPrime and this app.
 

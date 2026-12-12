@@ -244,12 +244,15 @@ function RestoreIcon() {
 
 /** x of each top-menu slot in design px (TallyPrime at 1920 wide). */
 const MANAGE_KEYS = new Set(['K', 'Y', 'Z']);
+/** Where MANAGE starts: after the brand (logo + name). Keep equal to `.t-top-group` left in base.css. */
+const MANAGE_X = 230;
 
 function slotStyle(m: TopMenuDef, index: number): CSSProperties {
   if (MANAGE_KEYS.has(m.key)) {
-    return { left: `calc(var(--t-u) * ${155 + index * 192})`, width: `calc(var(--t-u) * 192)` };
+    return { left: `calc(var(--t-u) * ${MANAGE_X + index * 192})`, width: `calc(var(--t-u) * 192)` };
   }
-  if (m.items === null) return { left: 'calc(var(--t-u) * 794)', width: 'calc(var(--t-u) * 122)' };
+  if (m.items === null)
+    return { left: `calc(var(--t-u) * ${MANAGE_X + 639})`, width: 'calc(var(--t-u) * 122)' };
   const rightIndex = TOP_MENUS.filter((x) => !MANAGE_KEYS.has(x.key) && x.items !== null).indexOf(m);
   const fromRight = 4 - rightIndex;
   return { right: `calc(var(--t-u) * ${53 + fromRight * 141})`, width: 'calc(var(--t-u) * 141)' };
@@ -273,23 +276,25 @@ function TopBar({
   return (
     <header className={`t-top ${app.mode === 'cloud' ? 'is-cloud' : ''}`}>
       <div
-        className={showLogo ? 't-brand has-logo' : 't-brand'}
+        className="t-brand"
         title={`${app.brand} · ${app.mode === 'cloud' ? 'Books are saved to the cloud' : 'Books are kept in this browser'}`}
       >
-        {/* The site's brand logo in TallyPrime's logo slot (the name when there is none or it fails to load). */}
+        {/* TallyPrime's logo slot: the site's logo (left out when there is none or it fails to load),
+            the brand name, and the edition (LOCAL / CLOUD) under it. */}
         {showLogo ? (
           // eslint-disable-next-line @next/next/no-img-element -- plain img: the test harness bundles without next/image
           <img
             className="t-brand-logo"
             src={app.logo!}
-            alt={app.brand}
+            alt=""
             onError={() => setLogoFailed(true)}
             data-testid="t-brand-logo"
           />
-        ) : (
+        ) : null}
+        <span className="t-brand-text">
           <span className="t-brand-name">{app.brand}</span>
-        )}
-        <span className="t-brand-sub">{app.mode === 'cloud' ? 'CLOUD' : 'LOCAL'}</span>
+          <span className="t-brand-sub">{app.mode === 'cloud' ? 'CLOUD' : 'LOCAL'}</span>
+        </span>
       </div>
       <div className="t-top-group" aria-hidden="true">
         MANAGE

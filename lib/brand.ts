@@ -9,3 +9,15 @@ export const BRAND_EMBLEM = {
   width: 320,
   height: 182,
 } as const;
+
+/** The name that goes with the emblem. */
+export const BRAND_NAME = 'Star Wolf';
+
+/**
+ * The brand name to show next to the emblem: the one saved in Settings → Brand, or BRAND_NAME while
+ * the settings still hold the "Your Brand" placeholder (a placeholder beside the real emblem looks fake).
+ */
+export function brandName(saved: string | null | undefined, isPlaceholder = false): string {
+  const name = saved?.trim();
+  return !name || isPlaceholder || name === 'Your Brand' ? BRAND_NAME : name;
+}

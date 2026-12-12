@@ -58,6 +58,42 @@ test.describe('tally chrome', () => {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 
+  test('brand: logo tile, name and edition fit in the header beside the menus at every size', async ({
+    page,
+  }) => {
+    await openTally(page);
+    await seedSample(page);
+    for (const [width, height] of [
+      [1366, 768],
+      [1920, 1080],
+      [390, 844],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      const brand = page.locator('.t-top .t-brand');
+      await expect(page.getByTestId('t-brand-logo')).toBeVisible();
+      await expect(brand.locator('.t-brand-name')).toHaveText('Harness Garments');
+      await expect(brand.locator('.t-brand-sub')).toHaveText('LOCAL');
+      const box = (await brand.boundingBox())!;
+      const header = (await page.locator('header.t-top').boundingBox())!;
+      // Inside the header, and clear of the first menu item.
+      expect(box.y, `${width}`).toBeGreaterThanOrEqual(header.y);
+      expect(box.y + box.height, `${width}`).toBeLessThanOrEqual(header.y + header.height + 0.5);
+      const parts = ['.t-brand-logo', '.t-brand-name', '.t-brand-sub'];
+      for (const part of parts) {
+        const p = (await brand.locator(part).boundingBox())!;
+        expect(p.y + p.height, `${width} ${part}`).toBeLessThanOrEqual(header.y + header.height + 0.5);
+      }
+      const k = (await page.getByTestId('t-top-K').boundingBox())!;
+      const right = Math.max(
+        ...(await Promise.all(parts.map(async (p) => (await brand.locator(p).boundingBox())!))).map(
+          (p) => p.x + p.width,
+        ),
+      );
+      const overlapsK = right > k.x && box.y < k.y + k.height && box.y + box.height > k.y;
+      expect(overlapsK, `${width}: brand ends at ${right}, K: Company starts at ${k.x}`).toBe(false);
+    }
+  });
+
   test('Go To: type to filter, Esc clears then closes, Enter opens', async ({ page }) => {
     await openTally(page);
     await seedSample(page);

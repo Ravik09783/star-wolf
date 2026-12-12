@@ -232,51 +232,73 @@
 .t-top.is-cloud {
   --t-edition: #bda55d;
 }
+/* TallyPrime's logo slot: the site's logo, the brand name, the edition (LOCAL / CLOUD).
+   It ends before MANAGE (`.t-top-group`, MANAGE_X in Shell.tsx). */
 .t-brand {
   position: absolute;
-  left: calc(var(--t-u) * 12);
-  top: calc(var(--t-u) * 22);
-  max-width: calc(var(--t-u) * 140);
+  left: calc(var(--t-u) * 14);
+  top: 0;
+  bottom: 0;
+  width: calc(var(--t-u) * 206);
   display: flex;
-  flex-direction: column;
-  gap: calc(var(--t-u) * 5);
+  align-items: center;
+  gap: calc(var(--t-u) * 11);
   line-height: 1;
 }
-.t-brand-name {
-  font-size: var(--t-fs-logo);
-  color: var(--t-logo);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* The site's logo in TallyPrime's logo slot, over the edition (LOCAL / CLOUD). */
-.t-brand.has-logo {
-  top: calc(var(--t-u) * 8);
-  gap: calc(var(--t-u) * 3);
-}
-/* On a dark chip, as in the site header: the emblem is orange and white and needs a dark backing. */
+/* An app-icon tile in a deeper shade of the header blue: the emblem is orange and white and
+   needs a dark backing, and a tile in the bar's own colour sits in the UI instead of on it. */
 .t-brand-logo {
+  flex: none;
   display: block;
   box-sizing: border-box;
-  height: max(20px, calc(var(--t-u) * 36));
+  height: max(30px, calc(var(--t-u) * 52));
   width: auto;
-  max-width: 100%;
-  padding: max(2px, calc(var(--t-u) * 3)) max(3px, calc(var(--t-u) * 6));
-  border-radius: max(3px, calc(var(--t-u) * 5));
-  background: #14161a;
+  max-width: max(64px, calc(var(--t-u) * 100));
+  padding: max(4px, calc(var(--t-u) * 7)) max(5px, calc(var(--t-u) * 9));
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: max(4px, calc(var(--t-u) * 8));
+  background: linear-gradient(180deg, #1d4b88 0%, #133661 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    0 1px 3px rgb(0 0 0 / 0.28);
   object-fit: contain;
-  object-position: left center;
+}
+.t-brand-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: max(4px, calc(var(--t-u) * 8));
+}
+.t-brand-name {
+  max-width: 100%;
+  font-size: max(13px, calc(var(--t-u) * 21));
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.25);
+  /* A long name takes two lines, then ends in "…". */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  line-height: 1.12;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  overflow: hidden;
 }
 .t-brand-sub {
-  font-size: var(--t-fs-edition);
+  padding: max(2px, calc(var(--t-u) * 3)) max(4px, calc(var(--t-u) * 7));
+  border: 1px solid currentColor;
+  border-radius: max(3px, calc(var(--t-u) * 4));
+  font-size: max(9px, calc(var(--t-u) * 11));
   font-weight: 700;
+  letter-spacing: 0.16em;
   color: var(--t-edition);
-  letter-spacing: -0.01em;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .t-top-group {
   position: absolute;
-  left: calc(var(--t-u) * 155);
+  left: calc(var(--t-u) * 230);
   top: calc(var(--t-u) * 22);
   width: calc(var(--t-u) * 574);
   height: calc(var(--t-u) * 26);
@@ -1474,21 +1496,37 @@ button.t-slot:disabled .t-slot-label {
       'rb'
       'bottom';
   }
+  /* One row above the menu row (which starts at 28px). */
   .t-brand {
     left: 8px;
-    top: 6px;
-    max-width: 40vw;
-    flex-direction: row;
-    align-items: baseline;
-    gap: 6px;
+    top: 3px;
+    bottom: auto;
+    height: 23px;
+    width: auto;
+    max-width: 62vw;
+    gap: 7px;
   }
-  .t-brand.has-logo {
-    top: 4px;
+  .t-brand-logo {
+    height: 23px;
+    max-width: 64px;
+    padding: 3px 5px;
+    border-radius: 5px;
+  }
+  .t-brand-text {
+    flex-direction: row;
     align-items: center;
     gap: 6px;
   }
-  .t-brand-logo {
-    height: 22px;
+  .t-brand-name {
+    display: block;
+    font-size: 14px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .t-brand-sub {
+    flex: none;
+    padding: 1px 4px;
+    font-size: 9px;
   }
   .t-top-group,
   .t-winctl .is-full {
