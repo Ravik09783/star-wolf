@@ -11,7 +11,7 @@ screens: [data.backup, security.vault]
 
 ## Local mode: this browser only
 
-When you open `/admin/tally` without signing in (or signed in without the **accounts** permission), the books are
+When the site runs without a cloud database (demo mode), the books are
 stored in **this browser on this computer**, in a browser database called IndexedDB. Nothing is sent to the
 server. Other tabs of the same browser see the same books live.
 
@@ -29,7 +29,7 @@ What follows from that:
 
 ## Cloud mode: this browser and the site's database
 
-Admins and staff with the **accounts** permission get a second copy in the site's database (Supabase). Every
+On the live site only admins can open the app, and they get a second copy in the site's database (Supabase). Every
 change is uploaded by itself within seconds, and every other signed-in computer downloads it within a minute.
 The local copy stays, so the app is just as fast and keeps working offline.
 

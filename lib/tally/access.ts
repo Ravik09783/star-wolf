@@ -10,7 +10,7 @@
  * To make it private: set TALLY_PUBLIC = false. Then proxy.ts sends anonymous
  * users to /login and the page requires the 'accounts' permission.
  */
-export const TALLY_PUBLIC = true;
+export const TALLY_PUBLIC = false; // made private on the owner's request, 2026-12-19 (admins only)
 
 export const TALLY_PATH = '/admin/tally';
 

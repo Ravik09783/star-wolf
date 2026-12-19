@@ -63,7 +63,7 @@ your books. Every change is listed, by date, in [What's new](/tally/doc/whats-ne
 | Mode       | Where the books are                                                               | Who can open them                                                               |
 | ---------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | Local mode | Only in this browser on this computer (IndexedDB). Nothing is sent to the server. | Anyone who uses this browser, unless you add users and passwords or TallyVault. |
-| Cloud mode | In this browser and in the site's database, shared with your other computers.     | People the site's owner gives the **accounts** permission.                      |
+| Cloud mode | In this browser and in the site's database, shared with your other computers.     | Admins of the site (the page is for admins only).                               |
 
 Full details: [Where your data lives, and is it safe](/tally/doc/getting-started/where-your-data-lives).
 
@@ -71,7 +71,7 @@ Full details: [Where your data lives, and is it safe](/tally/doc/getting-started
 
 - **Local mode** sends nothing: not your books, not what you do in the app.
 - **Cloud mode** stores the books in the site's database, which the site's owner runs. The database refuses anyone
-  without the **accounts** permission.
+  who is not an admin.
 - In cloud mode the app also notes _what was done_ for the owner's Insights view: the app was opened, a report was
   printed or exported, a file was imported, a backup ran, a security setting changed. These notes never carry
   party names or amounts ([What's new, 12-Dec-2026](/tally/doc/whats-new/2026-12)).

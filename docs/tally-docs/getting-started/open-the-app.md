@@ -12,8 +12,8 @@ keys: [T, L, C, N, Esc, F1]
 ## Steps
 
 1. In your browser open `/admin/tally` on the Star Wolf site (for example `https://star-wolf.vercel.app/admin/tally`).
-   You do not have to sign in; the page opens in **local mode**. Signed-in staff with the **accounts** permission
-   get **cloud mode** ([What this app is](/tally/doc/getting-started/what-is-this-app)).
+   The page is for **admins only**: sign in first with an admin account, and it opens in **cloud mode**
+   ([What this app is](/tally/doc/getting-started/what-is-this-app)). Anyone else is sent to the sign-in page.
 2. The first time, with no company yet, a **Welcome** box opens. It explains the four ideas (company, ledgers,
    vouchers, reports) and asks **What would you like to do?**
 
@@ -47,8 +47,7 @@ Every part is explained in [The screen, part by part](/tally/doc/navigation/scre
 
 ## Signing in for cloud mode
 
-If the owner has given you the **accounts** permission, sign in to the site first (the normal `/login` page), then
-open `/admin/tally`. The badge turns to **CLOUD**, the Gateway marks each company with **(c) Connected for online
+Sign in to the site first with an admin account (the normal `/login` page), then open `/admin/tally`. The badge turns to **CLOUD**, the Gateway marks each company with **(c) Connected for online
 access**, and the bottom bar shows `Synced just now`. Your books appear on every computer where you sign in.
 
 ## If something goes wrong

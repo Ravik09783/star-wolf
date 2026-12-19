@@ -1,13 +1,12 @@
 /**
- * proxy.ts and the public /admin/tally page (review-security): the page stays open
- * without signing in (TALLY_PUBLIC), but a signed-in visitor's Supabase session must
- * still be refreshed and its cookies written by the proxy, as on every other signed-in
- * route (the page's Server Component cannot write refreshed cookies).
+ * proxy.ts gate for /admin/* (owner's rule 2026-12-19): admins only, /admin/tally included
+ * (TALLY_PUBLIC = false). A signed-in admin's Supabase session is still refreshed and its
+ * cookies written by the proxy (the page's Server Component cannot write refreshed cookies).
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const state = vi.hoisted(() => ({ user: null as { id: string } | null, getUserCalls: 0 }));
+const state = vi.hoisted(() => ({ user: null as { id: string } | null, role: 'customer', getUserCalls: 0 }));
 
 vi.mock('@supabase/ssr', () => ({
   createServerClient: (
@@ -25,7 +24,7 @@ vi.mock('@supabase/ssr', () => ({
       },
     },
     from: () => ({
-      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { role: 'customer' } }) }) }),
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { role: state.role } }) }) }),
     }),
   }),
 }));
@@ -48,31 +47,40 @@ afterAll(() => {
 });
 beforeEach(() => {
   state.user = null;
+  state.role = 'customer';
   state.getUserCalls = 0;
 });
 
-describe('proxy: /admin/tally (public for now)', () => {
-  it('refreshes a signed-in session and writes the new cookies', async () => {
+describe('proxy: /admin/* is for admins only (Tally included)', () => {
+  it('sends anonymous visitors to /login, also from /admin/tally', async () => {
+    for (const url of [
+      'http://localhost/admin/tally',
+      'http://localhost/hi/admin/tally',
+      'http://localhost/admin/orders',
+    ]) {
+      const res = await proxy(new NextRequest(url));
+      expect(res.headers.get('location'), url).toContain('/login');
+    }
+  });
+
+  it('turns away signed-in customers and staff', async () => {
     state.user = { id: 'u1' };
-    const res = await proxy(new NextRequest('http://localhost/admin/tally'));
-    expect(state.getUserCalls).toBe(1);
-    expect(res.headers.get('location')).toBeNull();
-    expect(res.headers.get('set-cookie') ?? '').toContain('sb-test-auth-token=refreshed');
+    for (const role of ['customer', 'b2b', 'staff']) {
+      state.role = role;
+      for (const path of ['/admin', '/admin/orders', '/admin/tally', '/admin/insights']) {
+        const res = await proxy(new NextRequest(`http://localhost${path}`));
+        expect(res.headers.get('location'), `${role} ${path}`).toContain('denied=admin');
+      }
+    }
   });
 
-  it('still opens for anonymous visitors and for signed-in non-staff (no login / admin redirect)', async () => {
-    let res = await proxy(new NextRequest('http://localhost/admin/tally'));
-    expect(res.headers.get('location')).toBeNull();
-    state.user = { id: 'customer' };
-    res = await proxy(new NextRequest('http://localhost/hi/admin/tally'));
-    expect(res.headers.get('location')).toBeNull();
-  });
-
-  it('other /admin pages keep their gate', async () => {
-    const res = await proxy(new NextRequest('http://localhost/admin/orders'));
-    expect(res.headers.get('location')).toContain('/login');
-    state.user = { id: 'customer' };
-    const res2 = await proxy(new NextRequest('http://localhost/admin/orders'));
-    expect(res2.headers.get('location')).toContain('denied=admin');
+  it('lets an admin in and refreshes the session cookies', async () => {
+    state.user = { id: 'u1' };
+    state.role = 'admin';
+    for (const path of ['/admin/tally', '/admin/orders']) {
+      const res = await proxy(new NextRequest(`http://localhost${path}`));
+      expect(res.headers.get('location'), path).toBeNull();
+      expect(res.headers.get('set-cookie') ?? '').toContain('sb-test-auth-token=refreshed');
+    }
   });
 });

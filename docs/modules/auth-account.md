@@ -18,20 +18,20 @@ customer account area (orders, invoices, addresses, profile, B2B application, qu
 
 ## Code map
 
-| Path                            | Role                                                                                                   |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `lib/auth/session.ts`           | `getSessionUser()` (verified with `auth.getUser()`), `requireUser/Staff/Permission`, `assert*`         |
-| `lib/auth/permissions.ts`       | `PERMISSIONS`, `PERMISSION_LABELS`, `can(profile, area)`, `isStaffRole`                                |
-| `lib/auth/actions.ts`           | Server actions: password sign-in/up, phone OTP, `signInWithGoogleAction`, reset password               |
-| `lib/auth/schemas.ts`           | Zod + pure helpers (`normalizeIndianMobile`, `safeNextPath`, password rules)                           |
-| `lib/actions.ts`                | Action wrappers `staffAction` / `userAction` / `publicAction`, `parseInput`                            |
-| `lib/account/post-sign-in.ts`   | `afterSignIn()`: claims guest orders/quotes (`claim_guest_records`, service role) + profile tidy       |
-| `lib/account/{actions,data}.ts` | Account mutations (addresses, profile, password, B2B application) and reads                            |
-| `lib/account/order-rules.ts`    | What a customer may do with an order (pay, cancel, return window), pure                                |
-| `components/auth/*`             | `LoginForm`, `SignupForm`, `OtpForm`, `GoogleButton`, `PasswordForms`, `Turnstile`                     |
-| `components/account/*`          | `AccountNav`, `OrderList`, `OrderActions`, `AddressForm`, `BusinessForm`, `ProfileForms`               |
-| `proxy.ts`                      | Gate: `/account/*` needs a user, `/admin/*` needs role admin or staff (Tally is exempt, see AGENTS.md) |
-| `scripts/promote-admin.ts`      | `npm run admin:promote -- you@x.com [admin\|staff\|customer] [--permissions=a,b]`                      |
+| Path                            | Role                                                                                                         |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `lib/auth/session.ts`           | `getSessionUser()` (verified with `auth.getUser()`), `requireUser/Staff/Permission`, `assert*`               |
+| `lib/auth/permissions.ts`       | `PERMISSIONS`, `PERMISSION_LABELS`, `can(profile, area)`, `isStaffRole`                                      |
+| `lib/auth/actions.ts`           | Server actions: password sign-in/up, phone OTP, `signInWithGoogleAction`, reset password                     |
+| `lib/auth/schemas.ts`           | Zod + pure helpers (`normalizeIndianMobile`, `safeNextPath`, password rules)                                 |
+| `lib/actions.ts`                | Action wrappers `staffAction` / `userAction` / `publicAction`, `parseInput`                                  |
+| `lib/account/post-sign-in.ts`   | `afterSignIn()`: claims guest orders/quotes (`claim_guest_records`, service role) + profile tidy             |
+| `lib/account/{actions,data}.ts` | Account mutations (addresses, profile, password, B2B application) and reads                                  |
+| `lib/account/order-rules.ts`    | What a customer may do with an order (pay, cancel, return window), pure                                      |
+| `components/auth/*`             | `LoginForm`, `SignupForm`, `OtpForm`, `GoogleButton`, `PasswordForms`, `Turnstile`                           |
+| `components/account/*`          | `AccountNav`, `OrderList`, `OrderActions`, `AddressForm`, `BusinessForm`, `ProfileForms`                     |
+| `proxy.ts`                      | Gate: `/account/*` needs a user, `/admin/*` (Tally and Insights included) needs role admin (`canEnterAdmin`) |
+| `scripts/promote-admin.ts`      | `npm run admin:promote -- you@x.com [admin\|staff\|customer] [--permissions=a,b]`                            |
 
 ## Data
 

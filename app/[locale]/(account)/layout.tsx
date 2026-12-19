@@ -22,7 +22,7 @@ import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
 import { Logo } from '@/components/layout/Logo';
 import { CustomerNotificationBell } from '@/components/notifications/CustomerNotificationBell';
 import { Badge } from '@/components/ui/badge';
-import { isStaffRole } from '@/lib/auth/permissions';
+import { canEnterAdmin } from '@/lib/auth/permissions';
 import { isApprovedB2B, requireUser } from '@/lib/auth/session';
 import { getSiteSettings } from '@/lib/data/settings';
 import { pickMessages } from '@/lib/i18n/messages';
@@ -126,7 +126,7 @@ export default async function AccountLayout({
               </div>
               <AccountNav items={items} label={t('nav.label')} orientation="vertical" />
               <div className="mt-5 space-y-0.5 border-t border-border pt-5 text-sm">
-                {isStaffRole(user.profile.role) ? (
+                {canEnterAdmin(user.profile.role) ? (
                   // admin is English-only → plain link, no locale prefix
                   <NextLink
                     href="/admin"

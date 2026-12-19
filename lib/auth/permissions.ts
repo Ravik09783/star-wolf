@@ -58,3 +58,11 @@ export function can(profile: RoleLike | null | undefined, permission: Permission
 export function isStaffRole(role: string | null | undefined): boolean {
   return role === 'admin' || role === 'staff';
 }
+
+/**
+ * Who may open /admin/* (including /admin/tally and /admin/insights): admins only, by the owner's
+ * rule of 2026-12-19. Staff keep their trusted-buyer perks (cart, checkout) but not the admin area.
+ */
+export function canEnterAdmin(role: string | null | undefined): boolean {
+  return role === 'admin';
+}

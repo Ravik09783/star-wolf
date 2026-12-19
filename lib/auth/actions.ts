@@ -33,7 +33,7 @@
 import { unstable_rethrow } from 'next/navigation';
 import { actionI18n, parseForm, type Translator } from '@/lib/account/i18n';
 import { afterSignIn } from '@/lib/account/post-sign-in';
-import { isStaffRole } from '@/lib/auth/permissions';
+import { canEnterAdmin } from '@/lib/auth/permissions';
 import { SITE_URL, isSupabaseConfigured } from '@/lib/env';
 import { localePath, type Locale } from '@/lib/i18n/routing';
 import { botFieldsFromFormData, checkBot } from '@/lib/security/bot';
@@ -70,9 +70,9 @@ async function authAction<T>(
   }
 }
 
-/** Where to go after sign-in: the validated `?next=`, else /admin for staff, else /account. */
+/** Where to go after sign-in: the validated `?next=`, else /admin for admins, else /account. */
 function destination(next: string | undefined, locale: Locale, role: string | null): string {
-  return safeNextPath(next) ?? localePath(locale, isStaffRole(role) ? '/admin' : '/account');
+  return safeNextPath(next) ?? localePath(locale, canEnterAdmin(role) ? '/admin' : '/account');
 }
 
 /** Supabase redirects back here (PKCE); the route handler exchanges the code and forwards to `next`. */

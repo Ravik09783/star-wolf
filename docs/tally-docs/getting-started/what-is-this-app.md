@@ -29,10 +29,10 @@ Read [Accounting basics](/tally/doc/getting-started/accounting-basics) if these 
 The app always keeps a copy of the books **in this browser** (a store called IndexedDB), so every key and report
 is instant, even with tens of thousands of vouchers. What differs is whether a second copy lives in the cloud.
 
-| Mode           | Who gets it                                                                                   | Where the books are                                                         | What the bottom bar says             |
-| -------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------ |
-| **Local mode** | Anyone who opens the page without signing in, or signs in without the **accounts** permission | Only in this browser on this computer. Nothing is sent anywhere.            | `Local mode`                         |
-| **Cloud mode** | Admins, and staff given the **accounts** permission (Admin → Team & roles)                    | In this browser **and** in the site's database, shared with other computers | `Synced just now`, `Saving soon · 3` |
+| Mode           | Who gets it                                                                      | Where the books are                                                         | What the bottom bar says             |
+| -------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------ |
+| **Local mode** | Only a copy of the site that runs without a cloud database (demo mode)           | Only in this browser on this computer. Nothing is sent anywhere.            | `Local mode`                         |
+| **Cloud mode** | Admins. On the live site the page is for admins only, so this is always the mode | In this browser **and** in the site's database, shared with other computers | `Synced just now`, `Saving soon · 3` |
 
 - In local mode, clearing the browser's site data deletes the books. Take backups
   ([Backup and restore](/tally/doc/company/backup-restore)).

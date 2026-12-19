@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { isSupabaseConfigured } from '@/lib/env';
 import { createClient } from '@/lib/supabase/server';
 import type { Tables } from '@/types/database';
-import { can, isStaffRole, type Permission } from './permissions';
+import { can, canEnterAdmin, type Permission } from './permissions';
 
 export type Profile = Tables<'profiles'>;
 
@@ -61,10 +61,11 @@ export async function requireUser(nextPath?: string): Promise<SessionUser> {
   return user;
 }
 
+/** The admin area (/admin/*) is for admins only (`canEnterAdmin`); staff are sent to /account. */
 export async function requireStaff(): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user) redirect('/login?next=/admin');
-  if (!isStaffRole(user.profile.role)) redirect('/account?denied=admin');
+  if (!canEnterAdmin(user.profile.role)) redirect('/account?denied=admin');
   return user;
 }
 

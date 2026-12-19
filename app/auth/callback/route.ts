@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { afterSignIn } from '@/lib/account/post-sign-in';
 import { cookieLocale, seeOther } from '@/lib/account/redirect';
-import { isStaffRole } from '@/lib/auth/permissions';
+import { canEnterAdmin } from '@/lib/auth/permissions';
 import { safeNextPath } from '@/lib/auth/schemas';
 import { isSupabaseConfigured } from '@/lib/env';
 import { localePath, splitLocale } from '@/lib/i18n/routing';
@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
     // than the one that started the flow (the PKCE verifier lives in a cookie).
     if (error || !data.user) return toLogin('link');
     const { role } = await afterSignIn(supabase, data.user);
-    return seeOther(next ?? localePath(locale, isStaffRole(role) ? '/admin' : '/account'));
+    return seeOther(next ?? localePath(locale, canEnterAdmin(role) ? '/admin' : '/account'));
   } catch (error) {
     console.error('[auth] callback failed', error);
     return toLogin('link');

@@ -3,13 +3,14 @@
  *
  *  1. Admin-managed 301/302 redirects (`redirects` table, cached 60 s).
  *  2. Locale routing: `/…` = English, `/hi/…` = Hindi (next-intl).
- *  3. Auth: `/account/*` needs a signed-in user, `/admin/*` needs role admin|staff.
+ *  3. Auth: `/account/*` needs a signed-in user, `/admin/*` (Tally included) needs role admin.
  *     Public pages do NO auth work here, so they stay static and fast.
  *     (Pages and server actions re-check on the server — this is only the first gate.)
  */
 import { createServerClient } from '@supabase/ssr';
 import createIntlMiddleware from 'next-intl/middleware';
 import { NextResponse, type NextRequest } from 'next/server';
+import { canEnterAdmin } from '@/lib/auth/permissions';
 import { localePath, routing, splitLocale } from '@/lib/i18n/routing';
 import { TALLY_PATH, TALLY_PUBLIC } from '@/lib/tally/access';
 import type { Database } from '@/types/database';
@@ -120,7 +121,7 @@ export async function proxy(request: NextRequest) {
 
   if (isAdmin) {
     const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
-    if (!profile || (profile.role !== 'admin' && profile.role !== 'staff')) {
+    if (!canEnterAdmin(profile?.role)) {
       return redirectWithCookies(request, response, `${localePath(locale, '/account')}?denied=admin`);
     }
   }

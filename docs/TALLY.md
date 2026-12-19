@@ -41,10 +41,14 @@ admin shell layout.
 `lib/tally/access.ts` holds one switch:
 
 ```ts
-export const TALLY_PUBLIC = true; // PUBLIC FOR NOW
+export const TALLY_PUBLIC = false; // private since 2026-12-19 (admins only)
 ```
 
-**While `TALLY_PUBLIC` is `true`** (the current setting, at the owner's request), the page opens without signing in:
+**Current setting: private.** On 2026-12-19 the owner asked that only admins open `/admin/*`. `proxy.ts` sends
+signed-out visitors to `/login?next=/admin/tally` and every role except admin to `/account?denied=admin`
+(`canEnterAdmin`). Admins always work in cloud mode. Local mode remains for demo mode (no Supabase) and the harness.
+
+**If `TALLY_PUBLIC` were set back to `true`** (the earlier setting), the page would open without signing in:
 
 - Anyone who is **not** signed in with the `accounts` permission works in **local mode**. Their books stay in their
   own browser, and nothing is read from or sent to the server.
@@ -54,10 +58,10 @@ export const TALLY_PUBLIC = true; // PUBLIC FOR NOW
   `tally_push()`) refuses everyone who lacks `accounts`, whatever the page does.
 - `proxy.ts` still refreshes the Supabase session on `/admin/tally`; only the login and role gate is skipped.
 
-**To make it private**, set `TALLY_PUBLIC = false` and deploy. Then:
+**With `TALLY_PUBLIC = false`** (now):
 
 - `proxy.ts` sends signed-out visitors to `/login?next=/admin/tally`.
-- The page calls `requirePermission('accounts')`, so only admins and staff with `accounts` get in, always in cloud mode.
+- The page calls `requirePermission('accounts')`, and the admin-only gate (`requireStaff` → `canEnterAdmin`) lets only admins in, always in cloud mode.
 - Nothing else needs to change.
 
 **Demo mode** (no Supabase keys configured) always works in local mode.

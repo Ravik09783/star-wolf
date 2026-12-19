@@ -14,14 +14,14 @@ of month-end.
 
 ## How it runs
 
-| TallyPrime                                  | This app                                                                                                                                                                          |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A program installed on a Windows computer.  | A web page at `/admin/tally`. Nothing to install; it also works offline after one online visit.                                                                                   |
-| Books in a data folder on the disk.         | Books in the browser's database, plus a cloud copy when you sign in with the **accounts** permission ([Where your data lives](/tally/doc/getting-started/where-your-data-lives)). |
-| Numbered releases you download and install. | No version numbers. A reload brings the newest version; changes are listed by date in [What's new](/tally/doc/whats-new).                                                         |
-| Licences, Tally.NET and remote access.      | No licence. Several people share the same books through cloud mode ([Cloud sync](/tally/doc/company/cloud-sync)).                                                                 |
-| TDL and TCP add-ons.                        | No add-ons. **TDL & Add-On Details** says "Not supported"; the features are built in ([Notifications, build and add-on details](/tally/doc/data/tools-info)).                     |
-| Several display languages.                  | English only. `Ctrl+K` and `Ctrl+W` say "not available".                                                                                                                          |
+| TallyPrime                                  | This app                                                                                                                                                      |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A program installed on a Windows computer.  | A web page at `/admin/tally`. Nothing to install; it also works offline after one online visit.                                                               |
+| Books in a data folder on the disk.         | Books in the browser's database, plus a cloud copy when you sign in as an admin ([Where your data lives](/tally/doc/getting-started/where-your-data-lives)).  |
+| Numbered releases you download and install. | No version numbers. A reload brings the newest version; changes are listed by date in [What's new](/tally/doc/whats-new).                                     |
+| Licences, Tally.NET and remote access.      | No licence. Several people share the same books through cloud mode ([Cloud sync](/tally/doc/company/cloud-sync)).                                             |
+| TDL and TCP add-ons.                        | No add-ons. **TDL & Add-On Details** says "Not supported"; the features are built in ([Notifications, build and add-on details](/tally/doc/data/tools-info)). |
+| Several display languages.                  | English only. `Ctrl+K` and `Ctrl+W` say "not available".                                                                                                      |
 
 ## Not available yet
 

@@ -51,8 +51,8 @@ purchase, a payment. The [Glossary](/tally/doc/reference/glossary) explains ever
 
 ### Where is my data kept?
 
-Always in **this browser on this computer** (a browser database called IndexedDB). If you are signed in with the
-**accounts** permission, a second copy is kept in the site's database and shared with your other computers. The
+Always in **this browser on this computer** (a browser database called IndexedDB). If you are signed in as an
+admin, a second copy is kept in the site's database and shared with your other computers. The
 badge at the top left says **LOCAL** or **CLOUD** ([Where your data lives](/tally/doc/getting-started/where-your-data-lives)).
 
 ### Can anyone else see my books?
@@ -225,7 +225,7 @@ Press `Ctrl+E` on the report and choose Excel ([Export a report](/tally/doc/data
 
 ### Can my accountant and I work on the same books?
 
-Yes, in cloud mode. The site owner gives each person the **accounts** permission (Admin → Team & roles). Every
+Yes, in cloud mode. The app is for admins only, so the site owner makes each person an admin (Admin → Team & roles). Every
 change reaches the other computers within a minute. If you both change the same entry, the app asks which one to
 keep ([Cloud sync](/tally/doc/company/cloud-sync)).
 

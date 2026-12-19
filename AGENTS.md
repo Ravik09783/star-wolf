@@ -53,9 +53,9 @@ Never read, grep, glob, cat or list these on your own. They are vendor or genera
 A TallyPrime-style accounting app inside the site: the same screens, keyboard shortcuts and reports. Full docs are
 in `docs/TALLY.md`. Read only the section you need; §7 lists the known gaps.
 
-**Access.** The page is PUBLIC until the owner says "make it private". The switch is `TALLY_PUBLIC` in
-`lib/tally/access.ts`, with a matching exemption in `proxy.ts`. Do not change either. Anonymous visitors get local
-mode; cloud mode needs the `accounts` permission. The page shows the site's brand, never Tally's logo.
+**Access.** Private since 2026-12-19: the owner said "/admin* pages only admin". `TALLY_PUBLIC = false` in
+`lib/tally/access.ts`, and `proxy.ts` lets only role admin into `/admin/*` (`canEnterAdmin` in `lib/auth/permissions.ts`).
+Do not reopen either without the owner. Admins always get cloud mode; local mode is only for demo mode (no Supabase). The page shows the site's brand, never Tally's logo.
 
 **Map**
 
@@ -161,7 +161,7 @@ Site e2e specs (`tests/e2e/backend`, `tests/e2e/demo`) need a running server; ne
 
 ## Current state (update when it changes)
 
-- `/admin/tally` is public (`TALLY_PUBLIC` in `lib/tally/access.ts`) until the owner says "make it private".
+- `/admin/*`, `/admin/tally` included, is for role admin only (since 2026-12-19). Staff accounts no longer open it.
 - Deployed on Vercel Hobby from GitHub `Ravik09783/star-wolf` (`main`). The old remote is `vermavishu457-sketch/garments`.
 - One cron only: `/api/cron/run-all` daily at 03:30 UTC (`vercel.json`), which runs all five jobs.
 - Brand emblem: `lib/brand.ts` → `public/brand/star-wolf-emblem.png` (orange and white, needs a dark backing).
