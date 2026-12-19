@@ -26,19 +26,23 @@ describe('parseSettings – nothing configured yet', () => {
     expect(settings.isPlaceholder).toBe(true);
   });
 
-  it('brand defaults are obvious placeholders, not an invented company', () => {
-    expect(settings.brand.name).toBe('Your Brand');
-    expect(settings.brand.city).toBe('Your City');
-    expect(settings.brand.state).toBe('');
+  it('brand defaults are the real company (owner-supplied), nothing invented', () => {
+    expect(settings.brand.name).toBe('Star Wolf');
+    expect(settings.brand.legal_name).toBe('Star Wolf Apparels Pvt Ltd');
+    expect(settings.brand.city).toBe('Bhankharpur');
+    expect(settings.brand.state).toBe('Punjab');
     expect(settings.brand.founded_year).toBeNull();
     expect(settings.brand.logo_url).toBeNull();
     expect(settings.brand.tagline_hi).toMatch(/[ऀ-ॿ]/);
   });
 
-  it('contact defaults are unmistakably fake (zeros / example.com)', () => {
-    expect(settings.contact.phone).toBe('+91 00000 00000');
+  it('contact: real phone and address, e-mail still unmistakably fake (example.com)', () => {
+    expect(settings.contact.phone).toBe('+91 88474 89268');
+    expect(settings.contact.whatsapp).toBe('+91 88474 89268');
     expect(settings.contact.email).toMatch(/@example\.com$/);
-    expect(settings.contact.pincode).toBe('000000');
+    expect(settings.contact.address_line1).toBe('771 Vishwakarma Colony');
+    expect(settings.contact.city).toBe('Bhankharpur');
+    expect(settings.contact.pincode).toBe('140201');
     expect(settings.contact.map_embed_url).toBeNull();
   });
 

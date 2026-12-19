@@ -40,7 +40,8 @@ and the top critical red flags, linking into /admin/insights).
 ## Settings (`site_settings`, one row per key)
 
 `brand contact legal social bank stats commerce shipping customization catalog announcement seo notifications`.
-Defaults are placeholders ("Your Brand", "Your City"); a yellow banner shows until Brand is saved. Private values via
+Defaults: the company name and address are real (Star Wolf Apparels Pvt Ltd, 771 Vishwakarma Colony, On Issapur Road,
+Bhankharpur, Punjab 140201); phone/WhatsApp +91 88474 89268 is real; e-mail, stats etc. are placeholders. A yellow banner shows until Brand is saved. Private values via
 `getPrivateSetting`. After saving: `invalidate(CACHE_TAGS.settings)`.
 
 ## Pattern for any admin feature

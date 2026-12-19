@@ -27,8 +27,8 @@ robots, sitemaps, Google Merchant feed, `llms.txt`, programmatic landing pages, 
   (`/admin/tally` is noindex and disallowed in robots).
 - All absolute URLs come from `SITE_URL` (`NEXT_PUBLIC_SITE_URL`). In production it must be the real domain,
   otherwise sitemap, canonical and OG links point to the wrong host.
-- Titles and descriptions use the brand/city from Settings; placeholder values ("Your Brand", "Your City") must be
-  replaced before launch. Keep titles about 60 characters.
+- Titles and descriptions use the brand/city from Settings; the defaults are the real "Star Wolf" /
+  "Bhankharpur, Punjab"; city-based SEO facts stay hidden until Brand is saved in Admin. Keep titles about 60 characters.
 - One `<h1>` per page, alt text on every image, no invented reviews or stats ("Never fabricate" in ARCHITECTURE).
 
 ## Quick checks (dev server must already be running)

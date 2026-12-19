@@ -3,7 +3,8 @@
  * Admin → Settings. Every field has a default so the site renders before anything
  * is configured.
  *
- * ⚠️  The defaults below are PLACEHOLDERS, not facts. The brief forbids inventing
+ * The company name and address defaults are the real ones (Star Wolf Apparels Pvt Ltd,
+ * Bhankharpur, Punjab). ⚠️  The other defaults are PLACEHOLDERS, not facts. The brief forbids inventing
  * statistics, certifications or prices — replace them in the admin panel. While
  * the `brand` row has never been saved, the site shows a "placeholder content"
  * ribbon and marks sample figures.
@@ -21,10 +22,11 @@ const nullableStr = z
 const money = (fallback: number) => z.coerce.number().min(0).default(fallback);
 
 export const brandSchema = z.object({
-  name: str('Your Brand'), // [BRAND NAME]
-  legal_name: str('Your Brand Garments Pvt. Ltd.'),
-  city: str('Your City'), // [CITY]
-  state: str(''), // [STATE] – must match a name in lib/india/states.ts (drives CGST/SGST vs IGST)
+  // Real company details (owner, 2026-12-19). The brand shown on the site is "Star Wolf".
+  name: str('Star Wolf'),
+  legal_name: str('Star Wolf Apparels Pvt Ltd'),
+  city: str('Bhankharpur'),
+  state: str('Punjab'), // must match a name in lib/india/states.ts (drives CGST/SGST vs IGST)
   tagline_en: str('Factory-direct garments, made to order'),
   tagline_hi: str('फ़ैक्टरी से सीधे, ऑर्डर पर बने कपड़े'),
   description_en: str(
@@ -38,15 +40,15 @@ export const brandSchema = z.object({
 });
 
 export const contactSchema = z.object({
-  phone: str('+91 00000 00000'),
-  whatsapp: str('+91 00000 00000'),
+  phone: str('+91 88474 89268'),
+  whatsapp: str('+91 88474 89268'),
   email: str('sales@example.com'),
   support_email: str('support@example.com'),
-  address_line1: str('Plot No. 00, Industrial Area'),
-  address_line2: str(''),
-  city: str('Your City'),
-  state: str(''),
-  pincode: str('000000'),
+  address_line1: str('771 Vishwakarma Colony'),
+  address_line2: str('On Issapur Road'),
+  city: str('Bhankharpur'),
+  state: str('Punjab'),
+  pincode: str('140201'),
   hours_en: str('Mon–Sat, 9:30 am – 6:30 pm'),
   hours_hi: str('सोम–शनि, सुबह 9:30 – शाम 6:30'),
   opening_hours_schema: str('Mo-Sa 09:30-18:30'),
