@@ -36,10 +36,11 @@ describe('parseSettings – nothing configured yet', () => {
     expect(settings.brand.tagline_hi).toMatch(/[ऀ-ॿ]/);
   });
 
-  it('contact: real phone and address, e-mail still unmistakably fake (example.com)', () => {
+  it('contact: real phone, e-mail and address (owner-supplied)', () => {
     expect(settings.contact.phone).toBe('+91 88474 89268');
     expect(settings.contact.whatsapp).toBe('+91 88474 89268');
-    expect(settings.contact.email).toMatch(/@example\.com$/);
+    expect(settings.contact.email).toBe('ravik09783@gmail.com');
+    expect(settings.contact.support_email).toBe('ravik09783@gmail.com');
     expect(settings.contact.address_line1).toBe('771 Vishwakarma Colony');
     expect(settings.contact.city).toBe('Bhankharpur');
     expect(settings.contact.pincode).toBe('140201');

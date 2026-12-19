@@ -42,8 +42,8 @@ export const brandSchema = z.object({
 export const contactSchema = z.object({
   phone: str('+91 88474 89268'),
   whatsapp: str('+91 88474 89268'),
-  email: str('sales@example.com'),
-  support_email: str('support@example.com'),
+  email: str('ravik09783@gmail.com'),
+  support_email: str('ravik09783@gmail.com'),
   address_line1: str('771 Vishwakarma Colony'),
   address_line2: str('On Issapur Road'),
   city: str('Bhankharpur'),

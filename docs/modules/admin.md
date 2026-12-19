@@ -41,7 +41,7 @@ and the top critical red flags, linking into /admin/insights).
 
 `brand contact legal social bank stats commerce shipping customization catalog announcement seo notifications`.
 Defaults: the company name and address are real (Star Wolf Apparels Pvt Ltd, 771 Vishwakarma Colony, On Issapur Road,
-Bhankharpur, Punjab 140201); phone/WhatsApp +91 88474 89268 is real; e-mail, stats etc. are placeholders. A yellow banner shows until Brand is saved. Private values via
+Bhankharpur, Punjab 140201); phone/WhatsApp +91 88474 89268 and e-mail ravik09783@gmail.com are real; GSTIN, stats etc. are placeholders. A yellow banner shows until Brand is saved. Private values via
 `getPrivateSetting`. After saving: `invalidate(CACHE_TAGS.settings)`.
 
 ## Pattern for any admin feature

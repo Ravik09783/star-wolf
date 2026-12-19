@@ -168,7 +168,7 @@ Site e2e specs (`tests/e2e/backend`, `tests/e2e/demo`) need a running server; ne
   Header, footer, favicon, OG image and e-mails use it unless an uploaded `brand.logo_url` is set.
 - Settings defaults (`lib/data/settings-schema.ts`) hold the real company: brand "Star Wolf", legal name "Star Wolf
   Apparels Pvt Ltd", 771 Vishwakarma Colony, On Issapur Road, Bhankharpur, Punjab 140201 (seller state Punjab drives
-  CGST/SGST vs IGST). Phone/WhatsApp +91 88474 89268. E-mail, GSTIN and stats are still placeholders until the owner saves them in Admin.
+  CGST/SGST vs IGST). Phone/WhatsApp +91 88474 89268, e-mail ravik09783@gmail.com. GSTIN and stats are still placeholders until the owner saves them in Admin.
 - Migration 13 (insights history, events, flag reviews, settings) is applied on live Supabase (2026-12-12). New schema
   changes go in `20260101000014_*.sql`. `/admin/insights` (owner view of the Tally books) needs the `insights`
   permission; admins have it.
