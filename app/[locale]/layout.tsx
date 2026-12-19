@@ -5,6 +5,7 @@ import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getMessages, setRequestLocale } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { LazyToaster } from '@/components/ui/LazyToaster';
+import { RouteProgress } from '@/components/ui/RouteProgress';
 import { getSiteSettings } from '@/lib/data/settings';
 import { SITE_URL } from '@/lib/env';
 import { pickMessages } from '@/lib/i18n/messages';
@@ -74,6 +75,7 @@ export default async function RootLayout({
       className={`${display.variable} ${sans.variable} ${devanagari.variable}`}
     >
       <body>
+        <RouteProgress />
         {/* Only the namespaces client components need → small RSC payload on every page. */}
         <NextIntlClientProvider
           locale={locale}

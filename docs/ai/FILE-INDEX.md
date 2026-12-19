@@ -5,7 +5,7 @@ One line per source file: name, line count (L), header-comment summary, exported
 files you need (with offset/limit for files over ~400 lines).
 
 Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.mjs`.
-1304 files. Skipped: public/, tests/fixtures/, generated types/database.ts.
+1305 files. Skipped: public/, tests/fixtures/, generated types/database.ts.
 
 ## .claude/hooks/
 
@@ -447,7 +447,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 ## app/[locale]/
 
 - `error.tsx` 31L — exports: ErrorPage
-- `layout.tsx` 89L — exports: generateStaticParams, generateMetadata, viewport, RootLayout
+- `layout.tsx` 91L — exports: generateStaticParams, generateMetadata, viewport, RootLayout
 - `not-found.tsx` 23L — exports: NotFound
 
 ## app/api/admin/export/[report]/
@@ -1408,6 +1408,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 ## components/ui/
 
 - `LazyToaster.tsx` 25L — Mounts the toast container after the page is idle. — exports: LazyToaster
+- `RouteProgress.tsx` 110L — Thin brand-coloured bar at the top of the window while the next page loads. — exports: RouteProgress
 - `SonnerToaster.tsx` 20L — The toast container. — exports: SonnerToaster
 - `accordion.tsx` 56L — exports: Accordion, AccordionContent, AccordionItem, AccordionTrigger
 - `badge.tsx` 33L — exports: Badge, badgeVariants
@@ -1606,7 +1607,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `catalog.ts` 632L — What an anonymous visitor may see of the wholesale tiers, per the admin setting. — exports: productImageSchema, productSpecSchema, sizeChartRowsSchema, productHref, toCategoryView, toProductCard, getCategories, getCategory, +13
 - `content.ts` 182L — Published posts in the requested language (falls back to English posts when no Hindi posts exist). — exports: getTestimonials, getClientLogos, getBlogPosts, getBlogPost, getNavigation
 - `pages.ts` 170L — true when the requested locale has no real translation and English is shown instead — exports: defaultToView, getPublishedPage, listPublicPages, pathToSlug, slugToPath
-- `settings-schema.ts` 237L — Site settings: one row per section in `site_settings` (key → jsonb), edited in Admin → Settings. — exports: brandSchema, contactSchema, legalSchema, socialSchema, bankSchema, statSchema, statsSchema, commerceSchema, +9
+- `settings-schema.ts` 239L — Site settings: one row per section in `site_settings` (key → jsonb), edited in Admin → Settings. — exports: brandSchema, contactSchema, legalSchema, socialSchema, bankSchema, statSchema, statsSchema, commerceSchema, +9
 - `settings.ts` 54L — Public site settings (brand, contact, GSTIN, bank details, shipping rules …), cached + tag-revalidated. — exports: getSiteSettings, getPrivateSetting, brandLocation
 
 ## lib/demo/
@@ -2165,7 +2166,7 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `pagebuilder-validation.test.ts` 365L — A field set that exercises every field type the walker has to treat differently.
 - `pdf.test.ts` 323L
 - `sanitize.test.ts` 243L — Nothing executable may survive, whatever the sanitiser is.
-- `settings.test.ts` 247L
+- `settings.test.ts` 252L
 - `shipping-rules.test.ts` 247L
 - `state-machine.test.ts` 347L — The full matrix, written out by hand so a change to the machine must be a conscious one.
 - `tally-adv-accounts.test.ts` 641L — adv-accounts: interest, cost centres, budget variance, bills pending and ageing.
