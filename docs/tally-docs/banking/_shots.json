@@ -1,0 +1,69 @@
+[
+  {
+    "name": "banking-menu",
+    "keys": ["N"],
+    "caption": "Banking menu: Bank Reconciliation and Import Bank Statement under Reconciliation; Cheque Printing, Cheque Register, Post-Dated Summary and Deposit Slip under Banking Activities"
+  },
+  {
+    "name": "banking-bank-ledger",
+    "keys": ["A", "L"],
+    "steps": [
+      "type:HDFC Bank",
+      "press:Enter",
+      "click:[data-testid=\"t-ledger-cheque-books\"]",
+      "press:y",
+      "press:Enter",
+      "type:000101",
+      "press:Enter",
+      "type:000150",
+      "press:Enter",
+      "press:y"
+    ],
+    "caption": "Ledger Alteration of HDFC Bank A/c: Bank Account Details with Set cheque books Yes, range 000101 to 000150 (Number of cheques : 50) and Enable cheque printing Yes"
+  },
+  {
+    "name": "banking-cheque-config",
+    "keys": ["A", "L"],
+    "steps": [
+      "type:HDFC Bank",
+      "press:Enter",
+      "click:[data-testid=\"t-ledger-cheque-books\"]",
+      "press:y",
+      "press:Enter",
+      "type:000101",
+      "press:Enter",
+      "type:000150",
+      "press:Enter",
+      "press:y",
+      "press:Enter",
+      "press:y",
+      "press:Enter"
+    ],
+    "clip": "dialog",
+    "caption": "Cheque Printing Configuration for HDFC Bank A/c with the CTS-2010 size (202 × 92 mm) and the left, top and width of each printed field"
+  },
+  {
+    "name": "banking-brs",
+    "goto": "Bank Reconciliation",
+    "steps": ["type:HDFC", "press:Enter"],
+    "caption": "Bank Reconciliation of HDFC Bank A/c: unreconciled entries with Transaction Type, Instrument No. and the Bank Date column, and the Balance as per Company Books, Amounts not reflected in Bank and Balance as per Bank lines"
+  },
+  {
+    "name": "banking-cheque-printing",
+    "goto": "Cheque Printing",
+    "steps": ["type:HDFC", "press:Enter"],
+    "caption": "Cheque Printing for HDFC Bank A/c showing that cheque printing is not enabled on the ledger yet"
+  },
+  {
+    "name": "banking-cheque-register",
+    "goto": "Cheque Register",
+    "steps": ["press:Enter"],
+    "caption": "Cheque Register for All Banks with instrument numbers, bank dates (or Not cleared) and the issued and received amounts"
+  },
+  {
+    "name": "banking-deposit-slip",
+    "goto": "Deposit Slip",
+    "steps": ["type:State", "press:Enter"],
+    "caption": "Deposit Slip for State Bank of India A/c with the account number, IFSC and the cheques received that are not yet in the bank"
+  }
+]

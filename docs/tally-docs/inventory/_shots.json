@@ -1,0 +1,153 @@
+[
+  {
+    "name": "inventory-stock-group-create",
+    "goto": "Create Stock Group",
+    "steps": ["type:Kurtis", "press:Enter", "press:Enter", "type:Fin"],
+    "caption": "Stock Group Creation for Kurtis with the List of Stock Groups open on Under"
+  },
+  {
+    "name": "inventory-stock-group-list",
+    "goto": "List of Stock Groups",
+    "caption": "List of Stock Groups: Fabric, Finished Goods and Trims with their item counts"
+  },
+  {
+    "name": "inventory-stock-category-create",
+    "goto": "Create Stock Category",
+    "steps": ["type:Summer 2026", "press:Enter", "press:Enter"],
+    "caption": "Stock Category Creation with the name Summer 2026"
+  },
+  {
+    "name": "inventory-unit-create",
+    "goto": "Create Unit",
+    "steps": ["press:Enter", "type:Dzn", "press:Enter", "type:Dozen", "press:Enter", "type:DOZ"],
+    "caption": "Unit Creation of Dzn with the List of UQCs open"
+  },
+  {
+    "name": "inventory-unit-compound",
+    "goto": "Alter Unit",
+    "steps": ["type:Box of 12", "press:Enter"],
+    "caption": "Unit Alteration of the compound unit Box of 12 Pcs: first unit Box, conversion 12, second unit Pcs"
+  },
+  {
+    "name": "inventory-godown-create",
+    "goto": "Create Godown",
+    "steps": [
+      "type:Raj Stitching Works",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "type:Dharavi, Mumbai",
+      "press:Enter",
+      "press:Enter",
+      "type:y"
+    ],
+    "caption": "Godown Creation for Raj Stitching Works with Our stock with third party set to Yes"
+  },
+  {
+    "name": "inventory-godown-list",
+    "goto": "List of Godowns",
+    "caption": "List of Godowns: Factory, Main Location and Showroom with their addresses"
+  },
+  {
+    "name": "inventory-stock-item-create",
+    "goto": "Create Stock Item",
+    "steps": [
+      "type:Ladies Cotton Kurti",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "type:Finished",
+      "press:Enter",
+      "type:Pcs",
+      "press:Enter",
+      "type:Box",
+      "press:Enter",
+      "press:Enter",
+      "type:12",
+      "press:Enter"
+    ],
+    "caption": "Stock Item Creation for Ladies Cotton Kurti: Units Pcs, alternate unit Box (1 Box = 12 Pcs), Costing Methods list open"
+  },
+  {
+    "name": "inventory-stock-item-config",
+    "goto": "Create Stock Item",
+    "steps": ["press:F12"],
+    "clip": "dialog",
+    "caption": "F12 Configuration box of the stock item form"
+  },
+  {
+    "name": "inventory-stock-item-alter",
+    "goto": "Alter Stock Item",
+    "steps": ["type:Men's Formal", "press:Enter"],
+    "caption": "Stock Item Alteration of Men's Formal Shirt with slab-wise GST and the earlier rate shown below"
+  },
+  {
+    "name": "inventory-stock-item-list",
+    "goto": "List of Stock Items",
+    "caption": "List of Stock Items grouped as Fabric, Finished Goods and Trims with units and opening stock"
+  },
+  {
+    "name": "inventory-f11-batches",
+    "keys": ["F11"],
+    "steps": [
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "type:y"
+    ],
+    "caption": "F11 Company Features with Enable Batches set to Yes (not saved)"
+  },
+  {
+    "name": "inventory-price-levels",
+    "goto": "Price Levels",
+    "steps": ["type:Wholesale", "press:Enter", "type:Retail"],
+    "caption": "Price Levels screen with Wholesale and Retail typed in"
+  },
+  {
+    "name": "inventory-bom",
+    "goto": "Bill of Materials",
+    "steps": [
+      "type:Men's Formal",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "type:Cotton Poplin",
+      "press:Enter",
+      "type:Factory",
+      "press:Enter",
+      "type:1.6",
+      "press:Enter",
+      "type:Shirt Buttons",
+      "press:Enter",
+      "press:Enter",
+      "type:0.75"
+    ],
+    "caption": "Bill of Materials of Men’s Formal Shirt with fabric and buttons lines"
+  },
+  {
+    "name": "inventory-f11-job-work",
+    "keys": ["F11"],
+    "steps": [
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "type:y"
+    ],
+    "caption": "F11 Company Features with Enable Job Order Processing set to Yes (not saved)"
+  }
+]

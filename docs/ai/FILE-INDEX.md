@@ -5,7 +5,7 @@ One line per source file: name, line count (L), header-comment summary, exported
 files you need (with offset/limit for files over ~400 lines).
 
 Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.mjs`.
-1283 files. Skipped: public/, tests/fixtures/, generated types/database.ts.
+1304 files. Skipped: public/, tests/fixtures/, generated types/database.ts.
 
 ## .claude/hooks/
 
@@ -363,6 +363,14 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 ## app/[locale]/(auth)/signup/
 
 - `page.tsx` 40L — /signup — name, e-mail, password, optional phone. — exports: generateMetadata, SignupPage
+
+## app/[locale]/(docs)/
+
+- `layout.tsx` 40L — Tally user docs (/tally/doc): own shell, like nextjs.org/docs. — exports: DocsLayout
+
+## app/[locale]/(docs)/tally/doc/[[...slug]]/
+
+- `page.tsx` 241L — /tally/doc home: search, section cards, "Start here" /tally/doc/<section> the section's index.md, or a list of its pages /tally/doc/<s>/<… — exports: generateStaticParams, generateMetadata, TallyDocPage
 
 ## app/[locale]/(public)/[...slug]/
 
@@ -1059,6 +1067,17 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 ## components/seo/programmatic/
 
 - `ProgrammaticLanding.tsx` 372L — View for the programmatic SEO landing pages (lib/seo/programmatic.tsx builds the model from the catalog). — exports: ProgrammaticLanding
+
+## components/tally-doc/
+
+- `DocHeader.tsx` 50L — Slim top bar of the docs: brand, "Tally Docs", search, "Open Tally". — exports: DocHeader
+- `Embed.tsx` 73L — Reference tables rendered from the app's data (frontmatter `embed:`), below the page body. — exports: Embed
+- `NavDrawer.tsx` 56L — The sidebar container: a sticky column on desktop, a drawer with a "Menu" button under 900 px. — exports: NavDrawer
+- `SearchButton.tsx` 30L — Opens the SearchDialog (mounted once in the docs layout) by dispatching a window event. — exports: SearchButton
+- `SearchDialog.tsx` 298L — Docs search (Ctrl+K / Cmd+K, "/", or the SearchButton). — exports: SearchDialog
+- `Sidebar.tsx` 34L — Left navigation: every section open (native <details>, so it collapses without JS). — exports: SidebarNav
+- `Toc.tsx` 20L — "On this page": h2 and h3 of the page. — exports: Toc
+- `TocSpy.tsx` 52L — Highlights the "On this page" link of the heading in view and scrolls the sidebar to the current page. — exports: TocSpy
 
 ## components/tally/
 
@@ -1848,6 +1867,16 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `public.ts` 24L — Cookie-less anon client for PUBLIC, cacheable reads (published products, categories, pages, blog). — exports: createPublicClient
 - `server.ts` 42L — Cookie-bound server client: acts AS THE SIGNED-IN USER, so RLS applies. — exports: createClient
 
+## lib/tally-doc/
+
+- `build.ts` 436L — Builds the Tally docs from docs/tally-docs: reads _sections.json and every <section>/*.md, renders the Markdown, checks frontmatter, link… — exports: CONTENT_FILE, SEARCH_FILE, DEFAULT_DOCS_DIR, resolveDocsDir, formatIssue, stableStringify, buildDocs, compareWithDisk
+- `content.ts` 64L — Server-side reader of the generated docs content (content.generated.json, written by `node scripts/tally-docs.mjs build`). — exports: getSections, getSection, getPage, pageCount, allSlugs, startHere, popularPages, DOC_BASE
+- `embed.ts` 132L — Reference tables built from the app's own data (the Help screen's shortcuts and feature guide, the Learn glossary), so the docs never dri… — exports: EMBED_KINDS, isEmbedKind, embedTables, embedHeadings, embedSearchEntries
+- `markdown.ts` 588L — Markdown subset → HTML for the Tally user docs (docs/tally-docs/README.md §4): headings h2–h4 with anchor ids, paragraphs, bold, italic,… — exports: escapeHtml, slugId, isKeyCombo, keyComboHtml, parseFrontmatter, renderMarkdown
+- `paths.ts` 23L — URL constants and helpers of the Tally docs, shared by the build, the route and the client search (pure, no imports). — exports: DOC_BASE, SHOTS_BASE, SEARCH_INDEX_URL, SEARCH_EVENT, sectionUrl, pageUrl, pageKey
+- `search.ts` 271L — Fuzzy search over the Tally docs (client-safe, no dependencies). — exports: normalize, tokenize, prepareIndex, editDistance, matchQuality, search, pageSearchEntry, buildSearchIndex
+- `types.ts` 101L — Types shared by the Tally user docs (/tally/doc): the generated content file (lib/tally-doc/content.generated.json), the search index (pu…
+
 ## lib/tally/
 
 - `access.ts` 33L — Who may open /admin/tally. — exports: TALLY_PUBLIC, TALLY_PATH, tallyUserKey, localBooksKeyFor
@@ -1947,6 +1976,8 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `gen-types.ts` 252L — npm run db:types Generates types/database.ts (same shape as `supabase gen types typescript`) by applying the migrations to an in-memory P… — exports: Constants
 - `promote-admin.ts` 201L — npm run admin:promote -- you@example.com → admin npm run admin:promote -- helper@example.com staff --permissions=orders,dispatch npm run…
 - `seed.ts` 605L — npm run db:seed insert clearly-labelled DEMO data + the built-in pages npm run db:seed -- --dry-run show what would be written, touch not… — exports: SAMPLE_ZONE_PREFIX, buildSeedPlan
+- `tally-docs-shots.mjs` 595L — Takes the screenshots for the Tally user documentation (docs/tally-docs) from the e2e harness.
+- `tally-docs.mjs` 84L — Builds the Tally user docs (docs/tally-docs → /tally/doc): node scripts/tally-docs.mjs build writes lib/tally-doc/content.generated.json…
 
 ## scripts/lib/
 
@@ -2148,6 +2179,8 @@ Regenerate after adding, moving or deleting files: `node scripts/gen-file-index.
 - `tally-classnames.test.ts` 109L — Guard against glued class names in the Tally UI. — exports: A, B
 - `tally-company-tools.test.ts` 516L — Company tools (lib/tally/engine/consolidate.ts): Group Company consolidation, Split Company Data carry-forward, Create Company from exist…
 - `tally-credit-cheque.test.ts` 404L — Credit limits, cheque printing and reminder letters (pure logic + PDFs).
+- `tally-doc-markdown.test.ts` 207L — The docs Markdown renderer (lib/tally-doc/markdown.ts): headings with ids, key caps, lists, tables, callouts, images, links, fenced code,…
+- `tally-doc.test.ts` 256L — Tally user docs (/tally/doc): the committed build is current, every link and image resolves, every Go To label and shortcut is documented…
 - `tally-edit-log.test.ts` 427L — Edit Log (lib/tally/store/edit-log.ts): the audit trail kept by the store write hook.
 - `tally-engine.test.ts` 351L
 - `tally-events.test.ts` 136L — components/tally/core/events.ts: the activity-event helper the Tally screens call.

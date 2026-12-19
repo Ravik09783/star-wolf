@@ -1,0 +1,51 @@
+[
+  {
+    "name": "getting-started-gateway",
+    "keys": [],
+    "caption": "Gateway of Tally with the sample company open: period and date on the left, the menu on the right"
+  },
+  {
+    "name": "getting-started-learn",
+    "goto": "Learn Tally",
+    "caption": "Learn Tally list with lesson 1 highlighted and its task shown"
+  },
+  {
+    "name": "getting-started-lesson-dock",
+    "goto": "Learn Tally",
+    "steps": ["press:Enter", "wait:400"],
+    "caption": "The lesson panel at the bottom of the Gateway with What it means, How to do it and Your task"
+  },
+  {
+    "name": "getting-started-help-menu",
+    "keys": [],
+    "steps": ["press:F1"],
+    "caption": "The F1 Help drop-down open over the Gateway"
+  },
+  {
+    "name": "getting-started-shortcuts",
+    "goto": "Keyboard Shortcuts",
+    "caption": "Keyboard Shortcuts opened from the Gateway, with What is this screen? at the top"
+  },
+  {
+    "name": "getting-started-feature-guide",
+    "goto": "Feature Guide",
+    "steps": ["type:backup"],
+    "caption": "Feature Guide filtered to backup"
+  },
+  {
+    "name": "getting-started-glossary",
+    "goto": "Glossary",
+    "steps": ["type:debit"],
+    "caption": "Glossary filtered to the word debit"
+  },
+  {
+    "name": "getting-started-about",
+    "goto": "About",
+    "caption": "The About screen: product, mode, user, companies and record count"
+  },
+  {
+    "name": "getting-started-select-company",
+    "goto": "Select Company",
+    "caption": "Select Company listing the sample company with its number and period"
+  }
+]

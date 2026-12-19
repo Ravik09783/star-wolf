@@ -1,0 +1,160 @@
+[
+  {
+    "name": "gst-features-f11",
+    "keys": ["F11"],
+    "caption": "Company Features screen with the Taxation section: Enable Goods and Services Tax (GST)"
+  },
+  {
+    "name": "gst-company-settings",
+    "keys": ["Alt+K", "A"],
+    "steps": ["press:Up", "press:Up", "press:Up", "press:Up", "press:Up", "press:Up"],
+    "caption": "Company Alteration with the Statutory Details: Enable GST, Registration type, GSTIN/UIN, LUT / Bond No., e-Invoicing applicable"
+  },
+  {
+    "name": "gst-item-gst-details",
+    "keys": ["A", "I"],
+    "steps": ["type:Men's Bl", "press:Enter"],
+    "caption": "Stock Item Alteration of Men's Blazer: HSN 6203, slab-wise rates 5% up to 2,500 and 18% above, with the rate history line"
+  },
+  {
+    "name": "gst-ledger-gstin-check",
+    "keys": ["A", "L"],
+    "steps": ["type:Mumbai Fash", "press:Enter", "press:Alt+L"],
+    "clip": "dialog",
+    "caption": "Validate GSTIN box opened with Alt+L on the Mumbai Fashion House ledger"
+  },
+  {
+    "name": "gst-rate-setup",
+    "goto": "GST Rate Setup",
+    "caption": "GST Rate Setup listing stock groups, stock items and ledgers with HSN/SAC, taxability, GST rate and the rate source"
+  },
+  {
+    "name": "gst-sales-tax-analysis",
+    "keys": ["V", "F8"],
+    "steps": [
+      "type:Mumbai Fash",
+      "press:Enter",
+      "press:Enter",
+      "type:Cotton Pop",
+      "press:Enter",
+      "press:Enter",
+      "type:10",
+      "press:Enter",
+      "type:300",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Alt+A"
+    ],
+    "clip": "dialog",
+    "caption": "Tax Analysis of a sales invoice: HSN 5208 at 5%, taxable 3,000.00, CGST 75.00, SGST 75.00"
+  },
+  {
+    "name": "gst-party-details",
+    "keys": ["V", "F8"],
+    "steps": ["type:Mumbai Fash", "press:Enter", "press:Ctrl+I"],
+    "caption": "Party Details of a sales invoice: Buyer address, State, Country, GST Registration Type, GSTIN/UIN and Place of Supply"
+  },
+  {
+    "name": "gst-invoice-print",
+    "goto": "GSTR-1",
+    "steps": [
+      "press:Down",
+      "press:Down",
+      "press:Down",
+      "press:Down",
+      "press:Enter",
+      "press:Enter",
+      "press:Ctrl+P"
+    ],
+    "caption": "Printed Tax Invoice of a B2B sale with GSTIN, state code, HSN/SAC per line and the tax table"
+  },
+  {
+    "name": "gst-einvoice",
+    "goto": "e-Invoice",
+    "caption": "e-Invoice register with Pending, IRN Generated and Cancelled counts and the B2B documents of the year"
+  },
+  {
+    "name": "gst-einvoice-details",
+    "goto": "e-Invoice",
+    "steps": ["press:Enter"],
+    "clip": "dialog",
+    "caption": "e-Invoice Details box with IRN, Ack No., Ack Date and IRN Cancelled"
+  },
+  {
+    "name": "gst-eway-bill",
+    "goto": "e-Way Bill",
+    "caption": "e-Way Bill register with Pending, Generated, Not Applicable and the threshold of 50,000"
+  },
+  {
+    "name": "gst-eway-details",
+    "goto": "e-Way Bill",
+    "steps": ["press:Enter"],
+    "clip": "dialog",
+    "caption": "e-Way Bill Details box: number, date, valid upto, transporter, mode, vehicle and distance"
+  },
+  {
+    "name": "gst-gstr1",
+    "goto": "GSTR-1",
+    "caption": "GSTR-1 summary: Returns Summary counts and the Return View tables with taxable value and tax"
+  },
+  {
+    "name": "gst-gstr3b",
+    "goto": "GSTR-3B",
+    "caption": "GSTR-3B with tables 3.1, 3.2, 4, 5 and the 6.1 Payment of Tax block"
+  },
+  {
+    "name": "gst-gstr3b-payment",
+    "goto": "GSTR-3B",
+    "steps": ["press:End", "press:Enter"],
+    "caption": "GSTR-3B Payment of Tax: tax payable, paid through ITC per head and tax paid in cash"
+  },
+  {
+    "name": "gst-hsn-summary",
+    "goto": "HSN/SAC Summary",
+    "caption": "HSN/SAC Summary of outward supplies: code, description, UQC, quantity, rate, taxable value and tax"
+  },
+  {
+    "name": "gst-export-json",
+    "goto": "GST Returns – Export JSON",
+    "caption": "GSTR-1 Export JSON screen: Return, Period, Status, Ready and Not ready counts, Return View (JSON) tables"
+  },
+  {
+    "name": "gst-not-ready",
+    "goto": "GST Returns – Export JSON",
+    "steps": ["press:Ctrl+J"],
+    "caption": "Not Ready for Filing list with the Correction needed and Correct in columns"
+  },
+  {
+    "name": "gst-return-status",
+    "goto": "Return Filing Status",
+    "caption": "Return Filing Status: each month of the year with GSTR-1 and GSTR-3B status, ARN and Filed On"
+  },
+  {
+    "name": "gst-stat-payment",
+    "keys": ["V", "F5"],
+    "steps": ["press:Ctrl+F"],
+    "clip": "dialog",
+    "caption": "Stat Payment box in a Payment voucher: Tax Type GST, period, Type of Payment and Challan Details (CPIN, CIN, BRN, bank)"
+  },
+  {
+    "name": "gst-challan-recon",
+    "goto": "Challan Reconciliation",
+    "caption": "Challan Reconciliation: statutory payments with CPIN, challan date, CIN / BRN and Reconciled status"
+  },
+  {
+    "name": "gst-gstr2b",
+    "goto": "GSTR-2B",
+    "caption": "GSTR-2B reconciliation summary: vouchers in books, portal count, Matched / Mismatched / only in Portal / only in Books, ITC difference"
+  },
+  {
+    "name": "gst-gstr9",
+    "goto": "GSTR-9",
+    "caption": "GSTR-9 annual return with Part II tables 4 and 5 and Part III table 6 filled from the books"
+  },
+  {
+    "name": "gst-composition",
+    "goto": "CMP-08",
+    "caption": "CMP-08 screen of a regular company explaining that only a composition dealer files it and how to switch"
+  }
+]

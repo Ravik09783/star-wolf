@@ -8,3 +8,4 @@ test-results
 .lighthouseci
 supabase/.temp
 docs/brief
+lib/tally-doc/content.generated.json

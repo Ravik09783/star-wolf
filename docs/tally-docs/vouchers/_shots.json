@@ -1,0 +1,249 @@
+[
+  {
+    "name": "vouchers-sales-invoice",
+    "keys": ["V", "F8"],
+    "steps": [
+      "type:Pune",
+      "press:Enter",
+      "press:Enter",
+      "type:Hoodie",
+      "press:Enter",
+      "press:Enter",
+      "type:10",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter"
+    ],
+    "caption": "Sales voucher for Pune Retail Mart: Hoodie Sweatshirt, Main Location, 10 Pcs at 690.00, and the Output CGST and Output SGST lines of 172.50 each"
+  },
+  {
+    "name": "vouchers-change-mode",
+    "keys": ["V", "F8"],
+    "steps": ["press:Ctrl+H"],
+    "caption": "Change Mode list opened with Ctrl+H in a sales voucher: Item Invoice, Accounting Invoice and As Voucher"
+  },
+  {
+    "name": "vouchers-tax-analysis",
+    "keys": ["V", "F8"],
+    "steps": [
+      "type:Pune",
+      "press:Enter",
+      "press:Enter",
+      "type:Hoodie",
+      "press:Enter",
+      "press:Enter",
+      "type:10",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Alt+A"
+    ],
+    "clip": "dialog",
+    "caption": "Tax Analysis of the sale: place of supply Maharashtra, HSN 6110 at 5 %, taxable value 6,900.00, CGST 172.50 and SGST 172.50"
+  },
+  {
+    "name": "vouchers-party-details",
+    "keys": ["V", "F8"],
+    "steps": ["type:Pune", "press:Enter", "press:Ctrl+I"],
+    "caption": "Party Details opened with Ctrl+I: Dispatch Details, Order Details, Buyer (Bill to) and Consignee (Ship to) filled from the Pune Retail Mart ledger"
+  },
+  {
+    "name": "vouchers-print-preview",
+    "keys": ["V", "F8"],
+    "steps": [
+      "type:Pune",
+      "press:Enter",
+      "press:Enter",
+      "type:Hoodie",
+      "press:Enter",
+      "press:Enter",
+      "type:10",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Ctrl+P",
+      "wait:400"
+    ],
+    "caption": "Print preview of the unsaved sale as a Tax Invoice with the company block, consignee, buyer, the item with HSN 6110 and the tax table"
+  },
+  {
+    "name": "vouchers-bill-wise",
+    "keys": ["V", "F8"],
+    "steps": [
+      "type:Pune",
+      "press:Enter",
+      "press:Enter",
+      "type:Hoodie",
+      "press:Enter",
+      "press:Enter",
+      "type:10",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "wait:300"
+    ],
+    "caption": "Bill-wise Details for Pune Retail Mart in a sale: New Ref with the bill name, the due date and 7,245.00 Dr"
+  },
+  {
+    "name": "vouchers-receipt-agst-ref",
+    "keys": ["V", "F6"],
+    "steps": [
+      "type:HDFC",
+      "press:Enter",
+      "type:Pune",
+      "press:Enter",
+      "type:50000",
+      "press:Enter",
+      "wait:300",
+      "press:Enter",
+      "wait:200"
+    ],
+    "caption": "Bill-wise Details in a receipt from Pune Retail Mart: Agst Ref with the Pending Bills table listing bills 42, 43 and 45 with their balances"
+  },
+  {
+    "name": "vouchers-bank-allocations",
+    "keys": ["V", "F5"],
+    "steps": [
+      "type:HDFC Bank",
+      "press:Enter",
+      "type:Rent",
+      "press:Enter",
+      "type:25000",
+      "press:Enter",
+      "press:Enter",
+      "wait:300"
+    ],
+    "caption": "Bank Allocations for HDFC Bank A/c in a payment of 25,000.00: Transaction Type list (Cheque/DD, e-Fund Transfer, Others), Inst No., Inst Date and Bank Date"
+  },
+  {
+    "name": "vouchers-stat-payment",
+    "keys": ["V", "F5"],
+    "steps": ["press:Ctrl+F", "wait:300"],
+    "clip": "dialog",
+    "caption": "Stat Payment box opened with Ctrl+F in a payment: Tax Type GST, Period From and To, Type of Payment and the Challan Details"
+  },
+  {
+    "name": "vouchers-journal",
+    "keys": ["V", "F7"],
+    "steps": [
+      "press:Enter",
+      "type:Depreciation",
+      "press:Enter",
+      "type:5000",
+      "press:Enter",
+      "press:Enter",
+      "type:Computers",
+      "press:Enter"
+    ],
+    "caption": "Journal voucher: By Depreciation 5,000.00 debit and To Computers 5,000.00 credit"
+  },
+  {
+    "name": "vouchers-purchase",
+    "keys": ["V", "F9"],
+    "steps": [
+      "type:INV-2211",
+      "press:Enter",
+      "press:Enter",
+      "type:Shah",
+      "press:Enter",
+      "press:Enter",
+      "type:Cotton Poplin",
+      "press:Enter",
+      "press:Enter",
+      "type:200",
+      "press:Enter",
+      "type:120",
+      "press:Enter",
+      "press:Enter"
+    ],
+    "caption": "Purchase voucher with supplier invoice INV-2211 from Shah Fabrics: Cotton Poplin Fabric, Factory, 200 at 120.00 = 24,000.00"
+  },
+  {
+    "name": "vouchers-credit-note",
+    "keys": ["V", "Alt+F6"],
+    "steps": ["type:64", "press:Enter", "press:Enter", "type:Pune", "press:Enter"],
+    "caption": "Credit Note voucher with the Original Invoice No. field and the party Pune Retail Mart"
+  },
+  {
+    "name": "vouchers-delivery-note",
+    "keys": ["V", "Alt+F8"],
+    "steps": ["type:Pune", "press:Enter"],
+    "caption": "Delivery Note voucher for Pune Retail Mart with the Order No(s) and reference fields"
+  },
+  {
+    "name": "vouchers-sales-order",
+    "goto": "Sales Order Voucher",
+    "steps": ["type:Pune", "press:Enter"],
+    "caption": "Sales Order voucher for Pune Retail Mart with the reference number and the item lines with the Due on column"
+  },
+  {
+    "name": "vouchers-rejections-in",
+    "goto": "Rejections In Voucher",
+    "steps": ["type:Pune", "press:Enter"],
+    "caption": "Rejections In voucher for Pune Retail Mart with the Order No(s) field"
+  },
+  {
+    "name": "vouchers-physical-stock",
+    "goto": "Physical Stock Voucher",
+    "steps": ["type:Hoodie", "press:Enter"],
+    "caption": "Physical Stock voucher with Hoodie Sweatshirt in Main Location and its cost rate"
+  },
+  {
+    "name": "vouchers-stock-journal",
+    "goto": "Stock Journal Voucher",
+    "steps": ["type:Cotton Poplin", "press:Enter", "press:Enter", "type:100", "press:Enter"],
+    "caption": "Stock Journal with Cotton Poplin Fabric 100 in Source (Consumption) and the empty Destination (Production) half below"
+  },
+  {
+    "name": "vouchers-manufacturing-details",
+    "goto": "Stock Journal Voucher",
+    "steps": [
+      "press:Enter",
+      "type:Kids T",
+      "press:Enter",
+      "press:Enter",
+      "type:10",
+      "press:Alt+V",
+      "wait:300"
+    ],
+    "clip": "dialog",
+    "caption": "Manufacturing Details opened with Alt+V for Kids T-Shirt, 10 Pcs, saying the item has no Bill of Materials yet"
+  },
+  {
+    "name": "vouchers-memorandum",
+    "goto": "Memorandum Voucher",
+    "caption": "Memorandum voucher: a journal-style screen with By/To, Particulars, Debit and Credit"
+  },
+  {
+    "name": "vouchers-other-vouchers",
+    "goto": "Other Vouchers",
+    "caption": "List of Voucher Types opened with F10: accounting, inventory, order and other vouchers, each with its key"
+  },
+  {
+    "name": "vouchers-pos-first-run",
+    "goto": "POS Invoice",
+    "caption": "POS Invoice the first time: it offers to create the POS Sales voucher type"
+  },
+  {
+    "name": "vouchers-change-date",
+    "keys": ["V", "F7"],
+    "steps": ["press:F2"],
+    "clip": "dialog",
+    "caption": "Change Voucher Date box opened with F2 in a journal voucher"
+  },
+  {
+    "name": "vouchers-alter-voucher",
+    "keys": ["K"],
+    "steps": ["press:Enter", "wait:300"],
+    "caption": "A saved voucher opened from the Day Book for alteration, with its lines, bill references and narration"
+  }
+]

@@ -1,0 +1,48 @@
+[
+  {
+    "name": "data-import-tally-xml",
+    "goto": "Open Tally File (Import XML)",
+    "caption": "Open Tally File (XML) screen with the File format and File to import fields and the drop area"
+  },
+  {
+    "name": "data-export-tally-xml",
+    "goto": "Export in Tally Format (XML)",
+    "caption": "Export in Tally Format (XML) screen with Export, Vouchers and Encoding fields and the record counts"
+  },
+  {
+    "name": "data-excel-import",
+    "goto": "Import Transactions",
+    "steps": ["type:excel", "press:Enter"],
+    "caption": "Import Transactions screen with the Excel format chosen, before a file is picked"
+  },
+  {
+    "name": "data-export-dialog",
+    "goto": "Day Book",
+    "steps": ["press:Ctrl+E"],
+    "clip": "dialog",
+    "caption": "Export box over the Day Book: Report, Lines, File Format, File Name and the file that will be saved"
+  },
+  {
+    "name": "data-print-dialog",
+    "goto": "Trial Balance",
+    "steps": ["press:Ctrl+P"],
+    "clip": "dialog",
+    "caption": "Print box over the Trial Balance with Report, Period, Lines, Paper and the P, S and Esc buttons"
+  },
+  {
+    "name": "data-print-invoice",
+    "goto": "Sales Register",
+    "steps": ["press:Enter", "press:Enter", "press:Ctrl+P"],
+    "caption": "Print preview of a tax invoice from the sample company with the P, S and Esc keys at the top"
+  },
+  {
+    "name": "data-export-others",
+    "goto": "Export Others (Multi-report)",
+    "caption": "Export Others screen with the list of reports, Period, Export as and File name"
+  },
+  {
+    "name": "data-multi-voucher-printing",
+    "goto": "Multi Voucher Printing",
+    "caption": "Multi Voucher Printing screen with Voucher Type, From, To, the voucher count and Output"
+  }
+]

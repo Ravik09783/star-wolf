@@ -1,0 +1,196 @@
+[
+  {
+    "name": "reports-anatomy",
+    "keys": ["K"],
+    "caption": "Day Book of the sample company with the title strip, column headings, the highlight bar and the right button bar"
+  },
+  {
+    "name": "reports-f12-config",
+    "goto": "Day Book",
+    "steps": ["press:F12"],
+    "clip": "dialog",
+    "caption": "F12 Configuration of the Day Book: Show Narrations, Show in Detailed format, Show Inventory details, Show Bill-wise details, Enable Stripe View"
+  },
+  {
+    "name": "reports-day-book",
+    "goto": "Day Book",
+    "caption": "Day Book of the sample company for one day: Date, Particulars, Vch Type, Vch No., Debit and Credit with one payment line"
+  },
+  {
+    "name": "reports-day-book-phone",
+    "goto": "Day Book",
+    "viewport": "phone",
+    "caption": "Day Book on a phone: the voucher line with Date, Particulars and Vch Type, and the key rows at the bottom"
+  },
+  {
+    "name": "reports-cash-bank",
+    "goto": "Cash/Bank Book(s)",
+    "caption": "Cash/Bank Summary of the sample company: Cash-in-Hand and Bank Accounts with Opening, Debit, Credit and Closing Balance"
+  },
+  {
+    "name": "reports-ledger-vouchers",
+    "goto": "Ledger Vouchers",
+    "steps": ["type:HDFC Bank A", "press:Enter"],
+    "caption": "Ledger Vouchers of HDFC Bank A/c: Date, Particulars, Vch Type, Vch No., Debit, Credit, Opening, Current Total and Closing Balance"
+  },
+  {
+    "name": "reports-group-summary",
+    "goto": "Group Summary",
+    "steps": ["type:Bank Accounts", "press:Enter"],
+    "caption": "Group Summary of Bank Accounts: the bank ledgers with their closing balances and a Grand Total"
+  },
+  {
+    "name": "reports-trial-balance",
+    "goto": "Trial Balance",
+    "caption": "Trial Balance of the sample company: groups with Closing Balance Debit and Credit, equal Grand Total"
+  },
+  {
+    "name": "reports-trial-balance-detailed",
+    "goto": "Trial Balance",
+    "steps": ["press:Alt+F1"],
+    "caption": "Trial Balance in the detailed view (Alt+F1): every group opened to its ledgers"
+  },
+  {
+    "name": "reports-profit-loss",
+    "goto": "Profit & Loss A/c",
+    "caption": "Profit & Loss A/c of the sample company: trading part, Gross Profit, then Indirect Expenses and Nett Profit"
+  },
+  {
+    "name": "reports-balance-sheet",
+    "goto": "Balance Sheet",
+    "caption": "Balance Sheet of the sample company: Liabilities on the left, Assets on the right, equal totals"
+  },
+  {
+    "name": "reports-ratio-analysis",
+    "goto": "Ratio Analysis",
+    "caption": "Ratio Analysis of the sample company: Principal Groups on the left and Principal Ratios on the right"
+  },
+  {
+    "name": "reports-cash-flow",
+    "goto": "Cash Flow",
+    "caption": "Cash Flow of the sample company: one line per month with Inflow, Outflow and Nett Flow"
+  },
+  {
+    "name": "reports-dashboard",
+    "goto": "Dashboard",
+    "caption": "Dashboard of the sample company: trends, cash flow, trading details, receivables and payables, ratios"
+  },
+  {
+    "name": "reports-sales-register",
+    "goto": "Sales Register",
+    "caption": "Sales Register of the sample company: one line per month with Debit, Credit and Closing Balance"
+  },
+  {
+    "name": "reports-delivery-note-register",
+    "goto": "Delivery Note Register",
+    "caption": "Delivery Note Register of the sample company, month-wise, with a Grand Total"
+  },
+  {
+    "name": "reports-bills-receivable",
+    "goto": "Bills Receivable",
+    "caption": "Bills Receivable of the sample company: Date, Ref. No., Party's Name, Pending Amount, Due on, Overdue by days"
+  },
+  {
+    "name": "reports-ageing-analysis",
+    "goto": "Ageing Analysis (Bills)",
+    "caption": "Ageing Analysis of receivables: parties with Pending Amount split into age columns"
+  },
+  {
+    "name": "reports-reminder-letter",
+    "goto": "Bills Receivable",
+    "steps": ["press:F9"],
+    "caption": "Reminder Letters preview for Nashik Uniform Centre opened with F9 on Bills Receivable, with the P, D, M and W keys at the top"
+  },
+  {
+    "name": "reports-credit-limits",
+    "goto": "Credit Limits",
+    "steps": ["press:F8"],
+    "caption": "Credit Limits of the sample company with all debtors: Credit Period, Credit Limit, Closing Balance, Available, Status"
+  },
+  {
+    "name": "reports-voucher-clearing",
+    "goto": "Voucher Clearing Statement",
+    "caption": "Voucher Clearing Statement of the sample company: Date, Particulars, Bill Ref., Vch Type, Vch No., Amount Cleared"
+  },
+  {
+    "name": "reports-statistics",
+    "goto": "Statistics",
+    "caption": "Statistics of the sample company: Types of Vouchers with counts, then Types of Accounts"
+  },
+  {
+    "name": "reports-list-of-accounts",
+    "goto": "List of Accounts",
+    "caption": "List of Accounts of the sample company: groups and ledgers with Under and Opening Balance"
+  },
+  {
+    "name": "reports-exceptions-popup",
+    "goto": "Day Book",
+    "steps": ["press:Ctrl+J"],
+    "caption": "Exception Reports popup opened with Ctrl+J from the Day Book: Optional, Cancelled, Post-Dated and Memorandum Vouchers and Voucher Verification"
+  },
+  {
+    "name": "reports-stock-summary",
+    "goto": "Stock Summary",
+    "caption": "Stock Summary of the sample company: stock groups with Closing Balance Quantity, Rate and Value"
+  },
+  {
+    "name": "reports-stock-summary-profit",
+    "goto": "Stock Summary",
+    "steps": ["press:F7"],
+    "caption": "Stock Summary with F7 Show Profit: Consumption, Gross Profit and Perc % columns"
+  },
+  {
+    "name": "reports-stock-item-monthly",
+    "goto": "Stock Item",
+    "steps": ["type:Corrugated", "press:Enter"],
+    "caption": "Stock Item Monthly Summary of Corrugated Cartons: Inwards, Outwards and Closing Balance per month"
+  },
+  {
+    "name": "reports-godown-summary",
+    "goto": "Godown Summary",
+    "caption": "Godown Summary of Main Location: stock groups and items in that godown with closing quantity, rate and value",
+    "steps": ["press:Enter"]
+  },
+  {
+    "name": "reports-movement-analysis",
+    "goto": "Movement Analysis",
+    "caption": "Movement Analysis of the sample company: items with inward and outward quantity, rate and value"
+  },
+  {
+    "name": "reports-reorder-status",
+    "goto": "Reorder Status",
+    "caption": "Reorder Status of the sample company: closing stock, pending orders, reorder level, shortfall, order to be placed"
+  },
+  {
+    "name": "reports-sales-order-outstandings",
+    "goto": "Sales Order Outstandings",
+    "caption": "Sales Order Outstandings of the sample company: pending orders with ordered, balance quantity, value and due date"
+  },
+  {
+    "name": "reports-stock-query",
+    "goto": "Stock Query",
+    "steps": ["type:Hoodie", "press:Enter"],
+    "caption": "Stock Query of Hoodie Sweatshirt: item details, godown-wise stock, last purchases and sales, pending orders"
+  },
+  {
+    "name": "reports-batch-summary",
+    "goto": "Batch Summary",
+    "caption": "Batch Summary of the sample company with batches off: the notice, the columns and No batch-wise stock"
+  },
+  {
+    "name": "reports-stock-ageing",
+    "goto": "Stock Ageing Analysis",
+    "caption": "Stock Ageing Analysis of the sample company: closing stock split into age buckets"
+  },
+  {
+    "name": "reports-display-more",
+    "keys": ["D"],
+    "caption": "Display More Reports menu: Account Books, Statements of Accounts, Inventory Books, Statements of Inventory and more"
+  },
+  {
+    "name": "reports-stock-summary-columns",
+    "goto": "Stock Summary",
+    "steps": ["press:Alt+N", "press:Down", "press:Enter"],
+    "caption": "Stock Summary with Alt+N Quarterly columns: the closing value at the end of each quarter beside the year"
+  }
+]

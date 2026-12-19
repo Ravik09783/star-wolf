@@ -1,0 +1,84 @@
+[
+  {
+    "name": "tds-goto-list",
+    "keys": [],
+    "steps": ["press:Alt+G", "type:TDS"],
+    "clip": "dialog",
+    "caption": "Go To list filtered to TDS: the TDS masters and reports"
+  },
+  {
+    "name": "tds-f11-enable",
+    "keys": ["F11"],
+    "steps": ["click:[data-testid=\"t-feature-tds\"]", "press:y"],
+    "caption": "Company Features (F11) with Enable Tax Deducted at Source (TDS) set to Yes"
+  },
+  {
+    "name": "tds-deductor-details",
+    "keys": ["F11"],
+    "steps": [
+      "click:[data-testid=\"t-feature-tds\"]",
+      "press:y",
+      "click:[data-testid=\"t-feature-tds-details\"]",
+      "press:y",
+      "type:MUMS12345A",
+      "press:Enter"
+    ],
+    "clip": "dialog",
+    "caption": "TDS Deductor Details dialog with the TAN typed in"
+  },
+  {
+    "name": "tds-nature-create",
+    "goto": "Create TDS Nature of Payment",
+    "steps": [
+      "type:Stitching Job Work",
+      "press:Enter",
+      "type:194C",
+      "press:Enter",
+      "press:Enter",
+      "type:1",
+      "press:Enter",
+      "type:2",
+      "press:Enter"
+    ],
+    "caption": "TDS Nature of Payment Creation with the name, section and rates typed in"
+  },
+  {
+    "name": "tds-form-26q-exceptions",
+    "goto": "Form 26Q",
+    "steps": ["press:F7"],
+    "caption": "Form 26Q (Form 140) Exceptions view listing what blocks the statement"
+  },
+  {
+    "name": "tds-challan-reconciliation",
+    "goto": "Challan Reconciliation (TDS)",
+    "caption": "Challan Reconciliation (TDS) with its columns and buttons"
+  },
+  {
+    "name": "tds-tcs-f11-enable",
+    "keys": ["F11"],
+    "steps": [
+      "click:[data-testid=\"t-feature-tcs\"]",
+      "press:y",
+      "click:[data-testid=\"t-feature-tcs-details\"]",
+      "press:y",
+      "type:MUMS12345A",
+      "press:Enter"
+    ],
+    "clip": "dialog",
+    "caption": "TCS Collector Details dialog opened from F11 after Enable TCS"
+  },
+  {
+    "name": "tds-tcs-nature-create",
+    "goto": "Create TCS Nature of Goods",
+    "steps": [
+      "type:Cotton Waste",
+      "press:Enter",
+      "press:Enter",
+      "type:6CE",
+      "press:Enter",
+      "type:2",
+      "press:Enter"
+    ],
+    "caption": "TCS Nature of Goods Creation with a name, code and rate typed in"
+  }
+]

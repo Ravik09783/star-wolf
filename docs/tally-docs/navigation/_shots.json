@@ -1,0 +1,108 @@
+[
+  {
+    "name": "navigation-screen-anatomy",
+    "goto": "Day Book",
+    "caption": "Day Book of the sample company showing the frame: top menu, title strip, button bar on the right, bottom bar"
+  },
+  {
+    "name": "navigation-gateway-menu-hint",
+    "keys": [],
+    "steps": ["press:Home", "press:Down", "press:Down", "press:Down", "press:Down"],
+    "caption": "Gateway menu with Day Book highlighted and its hint at the foot of the left panel"
+  },
+  {
+    "name": "navigation-list-popup",
+    "goto": "Create Ledger",
+    "steps": ["type:Rahul Garments", "press:Enter", "press:Enter", "type:sun"],
+    "caption": "Ledger Creation with the Under field active and the List of Groups filtered to sun"
+  },
+  {
+    "name": "navigation-goto",
+    "keys": [],
+    "steps": ["press:Alt+G", "type:comp"],
+    "clip": "dialog",
+    "caption": "Go To box filtered to comp, showing the Company screens with their groups"
+  },
+  {
+    "name": "navigation-switch-to",
+    "keys": [],
+    "steps": ["press:Ctrl+G"],
+    "clip": "dialog",
+    "caption": "Switch To box, the same list as Go To"
+  },
+  {
+    "name": "navigation-top-menu-company",
+    "keys": [],
+    "steps": ["press:Alt+K"],
+    "caption": "The K: Company drop-down open over the Gateway"
+  },
+  {
+    "name": "navigation-top-menu-data",
+    "keys": [],
+    "steps": ["press:Alt+Y"],
+    "caption": "The Y: Data drop-down"
+  },
+  {
+    "name": "navigation-change-date",
+    "keys": [],
+    "steps": ["press:F2"],
+    "clip": "dialog",
+    "caption": "The Change Date box opened with F2"
+  },
+  {
+    "name": "navigation-change-period",
+    "keys": [],
+    "steps": ["press:Alt+F2"],
+    "clip": "dialog",
+    "caption": "The Change Period box opened with Alt+F2"
+  },
+  {
+    "name": "navigation-change-company",
+    "goto": "Change Company",
+    "caption": "Change Company listing the loaded companies"
+  },
+  {
+    "name": "navigation-configuration-f12",
+    "goto": "Configuration (F12)",
+    "caption": "The Configuration (F12) screen with its three sections"
+  },
+  {
+    "name": "navigation-notifications",
+    "goto": "Notifications",
+    "caption": "The Notifications screen for the sample company"
+  },
+  {
+    "name": "navigation-build-information",
+    "goto": "Build Information",
+    "caption": "Build Information for the sample company"
+  },
+  {
+    "name": "navigation-tdl",
+    "goto": "TDL & Add-On Details",
+    "caption": "TDL & Add-On Details listing the built-in modules"
+  },
+  {
+    "name": "navigation-quit-box",
+    "keys": [],
+    "steps": ["press:Esc"],
+    "caption": "The Quit? box on the Gateway"
+  },
+  {
+    "name": "navigation-calculator",
+    "keys": [],
+    "steps": ["press:Ctrl+N", "type:1250*12+500", "press:Enter"],
+    "caption": "The calculator pane at the bottom of the screen with a sum worked out"
+  },
+  {
+    "name": "navigation-phone-gateway",
+    "keys": [],
+    "viewport": "phone",
+    "caption": "The Gateway on a phone: one column, the menu full width"
+  },
+  {
+    "name": "navigation-phone-day-book",
+    "goto": "Day Book",
+    "viewport": "phone",
+    "caption": "The Day Book on a phone, scrolling sideways"
+  }
+]

@@ -1,0 +1,191 @@
+[
+  {
+    "name": "learn-in-app-lessons",
+    "keys": ["F1", "L"],
+    "caption": "The Learn Tally list inside the app, with lesson 1 highlighted and its task shown"
+  },
+  {
+    "name": "learn-list-of-groups",
+    "keys": ["H"],
+    "steps": ["press:Enter"],
+    "caption": "List of Groups of the sample company with the Under and Nature columns"
+  },
+  {
+    "name": "learn-gateway",
+    "keys": [],
+    "caption": "Gateway of Tally with the sample company open"
+  },
+  {
+    "name": "learn-goto-ledger",
+    "keys": [],
+    "steps": ["press:Alt+G", "type:ledger"],
+    "clip": "dialog",
+    "caption": "Go To box with ledger typed and the matching screens listed"
+  },
+  {
+    "name": "learn-ledger-under",
+    "goto": "Create Ledger",
+    "steps": ["type:Sharma Fashions", "press:Enter", "press:Enter", "type:Sundry Deb"],
+    "caption": "Ledger Creation with Sharma Fashions typed and the List of Groups filtered to Sundry Debtors"
+  },
+  {
+    "name": "learn-stock-item",
+    "goto": "Create Stock Item",
+    "steps": [
+      "type:Ladies Cotton Kurti",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "type:Fin",
+      "wait:200",
+      "press:Enter"
+    ],
+    "caption": "Stock Item Creation with Ladies Cotton Kurti under Finished Goods and the List of Units open"
+  },
+  {
+    "name": "learn-sales-invoice",
+    "keys": ["V", "F8"],
+    "steps": [
+      "type:Mumbai",
+      "wait:200",
+      "press:Enter",
+      "press:Enter",
+      "type:Hoodie",
+      "wait:200",
+      "press:Enter",
+      "press:Enter",
+      "type:10",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "wait:300",
+      "click:[data-testid=\"t-vch-narration\"]",
+      "type:10 hoodies sold on credit",
+      "wait:200"
+    ],
+    "caption": "Sales invoice to Mumbai Fashion House: 10 Hoodie Sweatshirts at 690 with Output CGST and SGST added"
+  },
+  {
+    "name": "learn-purchase",
+    "keys": ["V", "F9"],
+    "steps": [
+      "type:INV-2211",
+      "press:Enter",
+      "press:Enter",
+      "type:Shah",
+      "wait:200",
+      "press:Enter",
+      "press:Enter",
+      "type:Cotton Poplin",
+      "wait:200",
+      "press:Enter",
+      "press:Enter",
+      "type:200",
+      "press:Enter",
+      "type:120",
+      "press:Enter",
+      "press:Enter",
+      "wait:200",
+      "press:Enter",
+      "wait:300",
+      "click:[data-testid=\"t-vch-narration\"]",
+      "type:Cotton poplin for school shirts, bill INV-2211",
+      "wait:200"
+    ],
+    "caption": "Purchase from Shah Fabrics: 200 Mtr Cotton Poplin Fabric at 120 with Input IGST 5 % added"
+  },
+  {
+    "name": "learn-receipt-billwise",
+    "keys": ["V", "F6"],
+    "steps": [
+      "type:HDFC",
+      "wait:200",
+      "press:Enter",
+      "type:Pune",
+      "wait:200",
+      "press:Enter",
+      "type:26040",
+      "press:Enter",
+      "wait:300",
+      "press:Enter",
+      "wait:300"
+    ],
+    "caption": "Receipt from Pune Retail Mart with the Bill-wise Details box listing its pending bills"
+  },
+  {
+    "name": "learn-voucher-alteration",
+    "keys": ["K"],
+    "steps": ["wait:300", "press:Enter", "wait:400"],
+    "caption": "A voucher opened from the Day Book for alteration"
+  },
+  {
+    "name": "learn-trial-balance",
+    "goto": "Trial Balance",
+    "caption": "Trial Balance of the sample company with equal Debit and Credit totals"
+  },
+  {
+    "name": "learn-profit-loss",
+    "goto": "Profit & Loss A/c",
+    "caption": "Profit & Loss A/c with the trading part on top and Nett Profit below"
+  },
+  {
+    "name": "learn-ageing",
+    "goto": "Ageing Analysis (Bills)",
+    "caption": "Ageing Analysis of receivables by customer in 0-30 to over 180 days columns"
+  },
+  {
+    "name": "learn-movement-analysis",
+    "goto": "Movement Analysis",
+    "caption": "Movement Analysis with inward and outward quantity, effective rate and value per item"
+  },
+  {
+    "name": "learn-gstr-3b",
+    "goto": "GSTR-3B",
+    "caption": "GSTR-3B of the sample company with Net Tax Payable in Cash"
+  },
+  {
+    "name": "learn-tds-deductor",
+    "keys": ["F11"],
+    "steps": [
+      "click:[data-testid=\"t-feature-tds\"]",
+      "press:y",
+      "wait:200",
+      "click:[data-testid=\"t-feature-tds-details\"]",
+      "press:y",
+      "wait:300"
+    ],
+    "clip": "dialog",
+    "caption": "TDS Deductor Details box opened from Company Features"
+  },
+  {
+    "name": "learn-payroll-features",
+    "keys": ["F11"],
+    "steps": [
+      "click:[data-testid=\"t-feature-payroll\"]",
+      "press:y",
+      "wait:200",
+      "click:[data-testid=\"t-feature-payrollStatutory\"]",
+      "press:y",
+      "wait:200"
+    ],
+    "caption": "Company Features with Maintain Payroll and Enable Payroll Statutory set to Yes"
+  },
+  {
+    "name": "learn-bank-reconciliation",
+    "goto": "Bank Reconciliation",
+    "steps": ["type:HDFC", "wait:200", "press:Enter", "wait:500"],
+    "caption": "Bank Reconciliation of HDFC Bank A/c with uncleared entries and the balances"
+  },
+  {
+    "name": "learn-backup",
+    "goto": "Backup",
+    "caption": "Backup screen with the current company, format, record count and file name"
+  },
+  {
+    "name": "learn-export-xml",
+    "goto": "Export in Tally Format (XML)",
+    "caption": "Export in Tally Format (XML) with Masters and Transactions and the record counts"
+  }
+]

@@ -1,0 +1,101 @@
+[
+  {
+    "name": "masters-list-of-masters",
+    "keys": ["C"],
+    "caption": "List of Masters opened with C from the Gateway: Accounting Masters, Inventory Masters and Statutory Details"
+  },
+  {
+    "name": "masters-group-list",
+    "goto": "Chart of Accounts: Groups",
+    "caption": "List of Groups with Particulars, Under and Nature columns and the 28 default groups"
+  },
+  {
+    "name": "masters-group-create",
+    "goto": "Create Group",
+    "steps": ["type:Wholesale Buyers", "press:Enter", "press:Enter"],
+    "caption": "Group Creation with the name Wholesale Buyers typed and the List of Groups open on Under"
+  },
+  {
+    "name": "masters-ledger-create",
+    "goto": "Create Ledger",
+    "steps": ["type:Rahul Garments", "press:Enter", "press:Enter", "type:Sundry Debtors", "press:Enter"],
+    "caption": "Ledger Creation for Rahul Garments under Sundry Debtors showing the party fields"
+  },
+  {
+    "name": "masters-ledger-secondary-group",
+    "goto": "Create Ledger",
+    "steps": [
+      "type:Rahul Garments",
+      "press:Enter",
+      "press:Enter",
+      "type:Wholesale Buyers",
+      "press:Alt+C",
+      "wait:500"
+    ],
+    "caption": "Group Creation (Secondary) opened with Alt+C from the Under field of a ledger"
+  },
+  {
+    "name": "masters-ledger-alter-billwise",
+    "goto": "Alter Ledger",
+    "steps": ["type:Mumbai Fashion House", "press:Enter"],
+    "caption": "Ledger Alteration of Mumbai Fashion House with bill-wise details on and two opening bills"
+  },
+  {
+    "name": "masters-ledger-opening-bills",
+    "goto": "Alter Ledger",
+    "steps": [
+      "type:Mumbai Fashion House",
+      "press:Enter",
+      "click:[data-testid=\"t-ledger-opening\"]",
+      "press:Enter"
+    ],
+    "clip": "dialog",
+    "caption": "Bill-wise Details box for the opening balance of Mumbai Fashion House"
+  },
+  {
+    "name": "masters-ledger-list",
+    "goto": "Chart of Accounts: Ledgers",
+    "caption": "List of Ledgers grouped by group with Opening Balance and Closing Balance columns"
+  },
+  {
+    "name": "masters-voucher-type-create",
+    "goto": "Create Voucher Type",
+    "steps": ["type:Export Sales", "press:Enter", "press:Enter"],
+    "caption": "Voucher Type Creation for Export Sales with the list of voucher kinds open"
+  },
+  {
+    "name": "masters-voucher-type-list",
+    "goto": "Chart of Accounts: Voucher Types",
+    "caption": "List of Voucher Types with Type of Voucher, Abbr., Numbering and Active columns"
+  },
+  {
+    "name": "masters-cost-category-create",
+    "goto": "Create Cost Category",
+    "steps": ["type:Projects"],
+    "caption": "Cost Category Creation with the Allocate revenue items and Allocate non-revenue items switches"
+  },
+  {
+    "name": "masters-cost-centre-create",
+    "goto": "Create Cost Centre",
+    "steps": ["type:Mumbai Branch", "press:Enter", "press:Enter"],
+    "caption": "Cost Centre Creation with the List of Cost Centres open on Under"
+  },
+  {
+    "name": "masters-budget-create",
+    "goto": "Create Budget",
+    "steps": ["type:FY 26-27 Budget", "press:Enter"],
+    "caption": "Budget Creation with the period and the Budgets of Groups and Budgets of Ledgers grids"
+  },
+  {
+    "name": "masters-scenario-create",
+    "goto": "Create Scenario",
+    "steps": ["type:Provisional"],
+    "caption": "Scenario Creation with Include Actuals and the Include and Exclude voucher type lists"
+  },
+  {
+    "name": "masters-currency-create",
+    "goto": "Create Currency",
+    "steps": ["type:$", "press:Enter", "type:US Dollar"],
+    "caption": "Currency Creation for the US Dollar with the base currency shown at the bottom"
+  }
+]

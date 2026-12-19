@@ -1,0 +1,85 @@
+[
+  {
+    "name": "payroll-f11-enable",
+    "keys": ["F11"],
+    "steps": [
+      "click:[data-testid=\"t-feature-payroll\"]",
+      "press:y",
+      "click:[data-testid=\"t-feature-payrollStatutory\"]",
+      "press:y"
+    ],
+    "caption": "F11 Company Features with Maintain Payroll and Enable Payroll Statutory set to Yes"
+  },
+  {
+    "name": "payroll-employee-group-create",
+    "goto": "Create Employee Group",
+    "steps": ["type:Stitching Unit", "press:Enter", "press:Enter", "press:Enter", "press:y"],
+    "caption": "Employee Group Creation with Define salary details set to Yes"
+  },
+  {
+    "name": "payroll-employee-create",
+    "goto": "Create Employee",
+    "steps": [
+      "type:Sunita Devi",
+      "click:[data-testid=\"t-pr-employee-no\"]",
+      "type:SU-01",
+      "click:[data-testid=\"t-pr-employee-designation\"]",
+      "type:Tailor",
+      "click:[data-testid=\"t-pr-employee-uan\"]",
+      "type:100200300401",
+      "click:[data-testid=\"t-pr-employee-esi\"]",
+      "type:3100123456"
+    ],
+    "caption": "Employee Creation form with the name, employee number, designation, UAN and ESI number filled in"
+  },
+  {
+    "name": "payroll-attendance-type-create",
+    "goto": "Create Attendance/Production Type",
+    "steps": [
+      "type:Pieces Stitched",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "type:Prod",
+      "press:Enter"
+    ],
+    "caption": "Attendance/Production Type Creation for Pieces Stitched with the list of units open"
+  },
+  {
+    "name": "payroll-pay-head-types",
+    "goto": "Create Pay Head",
+    "steps": ["type:Basic Pay", "press:Enter", "press:Enter"],
+    "caption": "Pay Head Creation with the list of pay head types open"
+  },
+  {
+    "name": "payroll-pay-head-calc",
+    "goto": "Create Pay Head",
+    "steps": [
+      "type:Basic Pay",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter",
+      "press:Enter"
+    ],
+    "caption": "Pay Head Creation with the list of calculation types open"
+  },
+  {
+    "name": "payroll-statutory-details",
+    "goto": "Payroll Statutory Details",
+    "steps": ["type:MHBAN0012345000"],
+    "caption": "Payroll Statutory Details with the PF, ESI, professional tax and income tax sections"
+  },
+  {
+    "name": "payroll-reports-menu",
+    "screen": "report.more",
+    "params": { "path": "payroll-reports" },
+    "caption": "Payroll Reports menu with Pay Slip, Pay Sheet, Payroll Statement, Payroll Register and the attendance reports"
+  },
+  {
+    "name": "payroll-pf-monthly",
+    "goto": "PF Monthly Statement",
+    "caption": "PF Monthly Statement with its columns and the F8 ECR File button"
+  }
+]

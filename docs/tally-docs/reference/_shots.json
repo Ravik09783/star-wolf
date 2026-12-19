@@ -1,0 +1,12 @@
+[
+  {
+    "name": "reference-help-f1",
+    "goto": "Keyboard Shortcuts",
+    "caption": "Keyboard Shortcuts help screen (F1 → K or Ctrl+F1) with the search field and the first key groups"
+  },
+  {
+    "name": "reference-feature-guide",
+    "goto": "Feature Guide",
+    "caption": "Feature Guide (F1 → F) listing 117 features by group with what, open and how for the highlighted one"
+  }
+]

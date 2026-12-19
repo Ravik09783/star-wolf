@@ -1,0 +1,92 @@
+[
+  {
+    "dir": "getting-started",
+    "title": "Getting started",
+    "blurb": "Open the app, make or load a company, learn the screen.",
+    "order": 10
+  },
+  {
+    "dir": "learn",
+    "title": "Learn Tally from scratch",
+    "blurb": "A chapter-by-chapter course: from your first company to filing GST, with checkpoints.",
+    "order": 15
+  },
+  {
+    "dir": "navigation",
+    "title": "Moving around",
+    "blurb": "Gateway, menus, Go To, keys, settings and help.",
+    "order": 20
+  },
+  {
+    "dir": "company",
+    "title": "Company & data safety",
+    "blurb": "Companies, users, backups, cloud sync, offline use.",
+    "order": 30
+  },
+  {
+    "dir": "masters",
+    "title": "Accounts masters",
+    "blurb": "Groups, ledgers, cost centres, budgets, currencies, voucher types.",
+    "order": 40
+  },
+  {
+    "dir": "inventory",
+    "title": "Stock & inventory",
+    "blurb": "Items, units, godowns, batches, manufacturing, job work, price lists.",
+    "order": 50
+  },
+  {
+    "dir": "vouchers",
+    "title": "Vouchers (daily entries)",
+    "blurb": "Sales, purchase, receipt, payment, journal and every other entry.",
+    "order": 60
+  },
+  {
+    "dir": "reports",
+    "title": "Reports",
+    "blurb": "Day Book, Trial Balance, P&L, Balance Sheet, outstanding, stock.",
+    "order": 70
+  },
+  {
+    "dir": "gst",
+    "title": "GST",
+    "blurb": "Rates, invoices, e-invoice, e-way bill, GSTR-1, GSTR-3B, GSTR-9.",
+    "order": 80
+  },
+  {
+    "dir": "tds-tcs",
+    "title": "TDS & TCS",
+    "blurb": "Deduct tax on payments, pay challans, file the quarterly forms.",
+    "order": 90
+  },
+  {
+    "dir": "payroll",
+    "title": "Payroll",
+    "blurb": "Employees, attendance, salary, PF, ESI, PT, income tax.",
+    "order": 100
+  },
+  {
+    "dir": "banking",
+    "title": "Banking",
+    "blurb": "Bank reconciliation, cheque printing, deposit slips, statements.",
+    "order": 110
+  },
+  {
+    "dir": "data",
+    "title": "Import, export & printing",
+    "blurb": "Tally XML, Excel, PDF, backups, moving data between computers.",
+    "order": 120
+  },
+  {
+    "dir": "reference",
+    "title": "Reference",
+    "blurb": "Every keyboard shortcut, every screen, glossary, FAQ, differences from TallyPrime.",
+    "order": 130
+  },
+  {
+    "dir": "whats-new",
+    "title": "What’s new",
+    "blurb": "Release notes: every change to the app, newest first, and how it affects your work.",
+    "order": 140
+  }
+]
